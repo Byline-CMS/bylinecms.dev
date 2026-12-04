@@ -43,7 +43,7 @@
     "index.js"
   ],
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.10",
     "typescript": "^7.0.2"
   },
   "publishConfig": {
