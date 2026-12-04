@@ -35,6 +35,11 @@ export {
 } from './localized-toggle.js'
 export { flattenFieldSetData } from './storage-flatten.js'
 export {
+  reconstructStoredFields,
+  type StoredMetaRow,
+  unionRowsToFlattenedStores,
+} from './storage-reconstruct.js'
+export {
   extractFlattenedFieldValue,
   type RestoreOptions,
   type RestoreResult,

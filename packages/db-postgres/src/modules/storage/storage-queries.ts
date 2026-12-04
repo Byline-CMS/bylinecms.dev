@@ -13,8 +13,6 @@ import type {
   DocumentFilter,
   FieldFilter,
   FieldSort,
-  FlattenedFieldValue,
-  FlattenedStore,
   ICollectionQueries,
   IDocumentQueries,
   LocaleVisibility,
@@ -30,18 +28,15 @@ import type {
 // logger. A future refactor could inject the logger at construction time by
 // either deferring adapter construction or accepting a lazy logger parameter.
 import {
-  conversionLocales,
-  deriveVersionLocaleLedger,
   ERR_DATABASE,
   ERR_NOT_FOUND,
-  extractFlattenedFieldValue,
   getLogger,
   orderByContentLocale,
+  reconstructStoredFields,
   resolveIdentityField,
-  resolveReadLocale,
   resolveStoreTypes,
-  restoreFieldSetData,
-  type UnavailableBlock,
+  type StoredMetaRow,
+  unionRowsToFlattenedStores,
 } from '@byline/core'
 import { and, desc, eq, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
@@ -81,13 +76,6 @@ import {
   storeSelectList,
   storeTableNames,
 } from './storage-store-manifest.js'
-
-interface MetaRow {
-  type: string
-  path: string
-  item_id: string
-  meta: Record<string, any> | null
-}
 
 /**
  * SQL references to the columns the predicate compiler may need from the
@@ -145,23 +133,6 @@ interface FilterLocalePolicy {
   visibility?: LocaleVisibility
   /** `advertiseLocales` for the read's collection and every relation-hop target. */
   advertiseByCollectionId: Map<string, boolean>
-}
-
-/**
- * Per-version inputs to a read's language decision: the resolved locale
- * visibility, the version's completeness ledger, and the document's saved
- * editorial checkbox set. See `resolveReadLocale` in `@byline/core`.
- */
-interface VersionLocaleContext {
-  visibility?: LocaleVisibility
-  ledger?: VersionLocaleLedger
-  availableLocales?: readonly string[]
-  /**
-   * The read loaded only some store tables (selective field loading). A
-   * map-shaped read then adds the ledger's locales to the conversion set,
-   * since the loaded rows may not show every locale (spec 4.1, decision 7).
-   */
-  projected?: boolean
 }
 
 /**
@@ -374,24 +345,6 @@ export class DocumentQueries implements IDocumentQueries {
     readMode: ReadMode | undefined
   ): typeof currentDocumentsView | typeof currentPublishedDocumentsView {
     return readMode === 'published' ? currentPublishedDocumentsView : currentDocumentsView
-  }
-
-  /**
-   * Build the locale priority chain for fallback resolution:
-   * `[requested, floor]`, deduplicated when both are the same. The floor is
-   * the document's own `source_locale` anchor when known (so a re-anchored
-   * document, or any document read after the global default is switched, falls
-   * back to the locale it was actually authored in) — otherwise the configured
-   * global default, which is correct for not-yet-anchored rows and for
-   * row-less lookups (findByPath). See docs/08-internationalization/index.md.
-   */
-  private buildLocaleChain(
-    requestedLocale: string | undefined,
-    sourceLocale?: string | null
-  ): string[] {
-    const floor = sourceLocale ?? this.defaultContentLocale
-    const requested = requestedLocale ?? floor
-    return requested === floor ? [requested] : [requested, floor]
   }
 
   /**
@@ -875,126 +828,6 @@ export class DocumentQueries implements IDocumentQueries {
   }
 
   /**
-   * Reconstruct document fields from unified row values using schema-aware
-   * restoration. Meta rows (from store_meta) are converted to
-   * FlattenedFieldValue entries so that restoreFieldSetData can inject
-   * _id and _type for blocks and array items inline.
-   *
-   * Returns `{ fields, warnings }`. When `lenient` is false (default), any
-   * non-empty `warnings` are promoted to a thrown `BylineError` — preserving
-   * the original strict behaviour. When `lenient` is true, the caller
-   * receives the partial reconstruction and the warnings list and decides
-   * how to surface them (the admin edit path uses this to render a
-   * "best-effort load" banner against an out-of-date document).
-   */
-  private reconstructFromUnifiedRows(
-    unifiedFieldValues: UnifiedFieldValue[],
-    definition: CollectionDefinition,
-    locale: string,
-    metaRows?: MetaRow[],
-    lenient = false,
-    onMissingLocale?: MissingLocalePolicy,
-    sourceLocale?: string | null,
-    localeContext?: VersionLocaleContext,
-    identity?: { documentId: string; versionId: string }
-  ): {
-    fields: any
-    warnings: string[]
-    unavailableBlocks: UnavailableBlock[]
-    resolvedLocale: string | null
-    localeAgnostic: boolean
-  } {
-    const flattenedData: FlattenedFieldValue[] = unifiedFieldValues.map((row) =>
-      extractFlattenedFieldValue(row)
-    )
-
-    if (metaRows) {
-      for (const meta of metaRows) {
-        flattenedData.push({
-          locale: 'all',
-          field_path: meta.path.split('.'),
-          field_type: 'meta',
-          type: meta.type as 'group' | 'array_item',
-          item_id: meta.item_id,
-        })
-      }
-    }
-
-    // One language decision per version, made from the whole version before
-    // any field projection (`resolveReadLocale` in `@byline/core`). The
-    // completeness ledger covers every store table, so a projected read decides
-    // exactly as a full read would; a version with no ledger rows (written
-    // before the ledger and not yet backfilled) derives one from the loaded
-    // rows. Omitted visibility is `'editorial'`: direct adapter reads are
-    // trusted primitives. Under `'public'`, an exact read of an ineligible
-    // locale withholds every value of a currently localized field, judged by
-    // the field's declaration rather than the row's stored locale (see
-    // `withholdLocalized` below). `'all'` keeps the per-locale map shape.
-    // The selected version's ledger, derived from the loaded rows only when
-    // the version has no ledger rows. Also the source of `localeAgnostic`,
-    // which every reconstructed result reports, multi-locale reads included.
-    const floor = sourceLocale ?? this.defaultContentLocale
-    const ledger = localeContext?.ledger ?? deriveVersionLocaleLedger(flattenedData, floor)
-    let resolveLocale: string | undefined
-    let resolvedLocale: string | null = null
-    let withholdLocalized = false
-    if (locale !== 'all') {
-      const decision = resolveReadLocale({
-        locale,
-        chain: this.buildLocaleChain(locale, sourceLocale),
-        onMissingLocale,
-        eligibility: {
-          visibility: localeContext?.visibility ?? 'editorial',
-          sourceLocale: floor,
-          ledger,
-          advertiseLocales: definition.advertiseLocales === true,
-          availableLocales: localeContext?.availableLocales ?? [],
-        },
-      })
-      resolveLocale = decision.restoreLocale
-      resolvedLocale = decision.resolvedLocale
-      withholdLocalized = decision.withholdLocalized
-    }
-    // Rows written under a previous `localized` flag are converted by
-    // restore (spec 4.1, 4.2): a now-shared field reads its source-locale
-    // row, and a map-shaped read reports a now-localized field's shared row
-    // under every locale in the conversion set. A full read loads every store
-    // table, so its loaded rows give the exact set; a projected read also
-    // takes the ledger's locales (decision 7). Withholding is judged by each
-    // field's current declaration inside restore (4.2a), not by row locale.
-    const loadedLocales = flattenedData.map((row) => row.locale)
-    const { data, warnings, unavailableBlocks } = restoreFieldSetData(
-      definition.fields,
-      flattenedData,
-      resolveLocale,
-      identity ? { collectionPath: definition.path, ...identity } : undefined,
-      {
-        sourceLocale: floor,
-        conversionLocales: conversionLocales(
-          localeContext?.projected ? [...loadedLocales, ...ledger.availableLocales] : loadedLocales,
-          floor
-        ),
-        withholdLocalized,
-      }
-    )
-
-    if (!lenient && warnings.length > 0) {
-      throw ERR_DATABASE({
-        message: `document reconstruction failed with ${warnings.length} warnings`,
-        details: { reason: 'document_reconstruction_failed', warnings },
-      }).log(getLogger())
-    }
-
-    return {
-      fields: data,
-      warnings,
-      unavailableBlocks,
-      resolvedLocale,
-      localeAgnostic: ledger.localeAgnostic,
-    }
-  }
-
-  /**
    * getCurrentVersionMetadata — narrow metadata fetch for the current version.
    *
    * Hits `current_documents` only; no field reconstruction, no meta fetch,
@@ -1233,17 +1066,22 @@ export class DocumentQueries implements IDocumentQueries {
         document.document_id
       )
       const { fields, warnings, unavailableBlocks, resolvedLocale, localeAgnostic } =
-        this.reconstructFromUnifiedRows(
-          unifiedFieldValues,
+        reconstructStoredFields({
+          rows: unifiedFieldValues,
           definition,
           locale,
-          metaRows as MetaRow[],
+          defaultContentLocale: this.defaultContentLocale,
+          metaRows: metaRows as StoredMetaRow[],
           lenient,
           onMissingLocale,
-          document.source_locale,
-          { visibility: localeVisibility, ledger: availability, availableLocales: advertised },
-          { documentId: document.document_id, versionId: document.id }
-        )
+          sourceLocale: document.source_locale,
+          localeContext: {
+            visibility: localeVisibility,
+            ledger: availability,
+            availableLocales: advertised,
+          },
+          identity: { documentId: document.document_id, versionId: document.id },
+        })
 
       return {
         document_version_id: document.id,
@@ -1265,7 +1103,7 @@ export class DocumentQueries implements IDocumentQueries {
       }
     }
     // Non-reconstructed: return raw flattened values
-    const fieldValues = this.convertUnionRowToFlattenedStores(unifiedFieldValues)
+    const fieldValues = unionRowsToFlattenedStores(unifiedFieldValues)
     return {
       document_version_id: document.id,
       document_id: document.document_id,
@@ -1393,18 +1231,23 @@ export class DocumentQueries implements IDocumentQueries {
       const advertised = (await this.getAdvertisedLocalesByDocument([document.document_id])).get(
         document.document_id
       )
-      const { fields, unavailableBlocks, resolvedLocale, localeAgnostic } =
-        this.reconstructFromUnifiedRows(
-          unifiedFieldValues,
+      const { fields, unavailableBlocks, resolvedLocale, localeAgnostic } = reconstructStoredFields(
+        {
+          rows: unifiedFieldValues,
           definition,
           locale,
-          metaRows as MetaRow[],
-          false,
+          defaultContentLocale: this.defaultContentLocale,
+          metaRows: metaRows as StoredMetaRow[],
           onMissingLocale,
-          document.source_locale,
-          { visibility: localeVisibility, ledger: availability, availableLocales: advertised },
-          { documentId: document.document_id, versionId: document.id }
-        )
+          sourceLocale: document.source_locale,
+          localeContext: {
+            visibility: localeVisibility,
+            ledger: availability,
+            availableLocales: advertised,
+          },
+          identity: { documentId: document.document_id, versionId: document.id },
+        }
+      )
 
       return {
         document_version_id: document.id,
@@ -1425,7 +1268,7 @@ export class DocumentQueries implements IDocumentQueries {
       }
     }
     // Non-reconstructed: return raw flattened values
-    const fieldValues = this.convertUnionRowToFlattenedStores(unifiedFieldValues)
+    const fieldValues = unionRowsToFlattenedStores(unifiedFieldValues)
     return {
       document_version_id: document.id,
       document_id: document.document_id,
@@ -1510,18 +1353,16 @@ export class DocumentQueries implements IDocumentQueries {
       .where(eq(metaStore.document_version_id, document.id))
 
     const ledger = (await this.getAvailableLocalesByVersion([document.id])).get(document.id)
-    const { fields, unavailableBlocks, resolvedLocale, localeAgnostic } =
-      this.reconstructFromUnifiedRows(
-        unifiedFieldValues,
-        definition,
-        locale,
-        metaRows as MetaRow[],
-        false,
-        undefined,
-        document.source_locale,
-        { ledger },
-        { documentId: document.document_id, versionId: document.id }
-      )
+    const { fields, unavailableBlocks, resolvedLocale, localeAgnostic } = reconstructStoredFields({
+      rows: unifiedFieldValues,
+      definition,
+      locale,
+      defaultContentLocale: this.defaultContentLocale,
+      metaRows: metaRows as StoredMetaRow[],
+      sourceLocale: document.source_locale,
+      localeContext: { ledger },
+      identity: { documentId: document.document_id, versionId: document.id },
+    })
 
     const documentWithFields = {
       document_version_id: document.id,
@@ -2314,7 +2155,7 @@ export class DocumentQueries implements IDocumentQueries {
       .from(metaStore)
       .where(inArray(metaStore.document_version_id, versionIds))
 
-    const metaByVersion = new Map<string, MetaRow[]>()
+    const metaByVersion = new Map<string, StoredMetaRow[]>()
     for (const row of allMetaRows) {
       const list = metaByVersion.get(row.document_version_id) ?? []
       list.push({
@@ -2332,24 +2173,25 @@ export class DocumentQueries implements IDocumentQueries {
     const result: any[] = []
     for (const doc of documents) {
       const versionFieldValues = fieldValuesByVersion.get(doc.id) || []
-      const docMetaRows = (metaByVersion.get(doc.id) ?? []) as MetaRow[]
-      const { fields, unavailableBlocks, resolvedLocale, localeAgnostic } =
-        this.reconstructFromUnifiedRows(
-          versionFieldValues,
+      const docMetaRows = metaByVersion.get(doc.id) ?? []
+      const { fields, unavailableBlocks, resolvedLocale, localeAgnostic } = reconstructStoredFields(
+        {
+          rows: versionFieldValues,
           definition,
           locale,
-          docMetaRows,
-          false,
+          defaultContentLocale: this.defaultContentLocale,
+          metaRows: docMetaRows,
           onMissingLocale,
-          doc.source_locale,
-          {
+          sourceLocale: doc.source_locale,
+          localeContext: {
             visibility: localeVisibility,
             ledger: versionLedgers?.get(doc.id),
             projected: storeTypes != null,
             availableLocales: documentAdvertised?.get(doc.document_id),
           },
-          { documentId: doc.document_id, versionId: doc.id }
-        )
+          identity: { documentId: doc.document_id, versionId: doc.id },
+        }
+      )
 
       // When specific fields were requested, trim the reconstructed object
       // to only those fields. Store-level filtering avoids querying unused
@@ -3115,105 +2957,6 @@ export class DocumentQueries implements IDocumentQueries {
     }
     const col = columnMap[orderBy] ?? 'd.created_at'
     return direction === 'desc' ? sql`${sql.raw(col)} DESC` : sql`${sql.raw(col)} ASC`
-  }
-
-  /**
-   * Converts a union field row - back into an array of FlattenedStore
-   * that the reconstruction utilities expect
-   */
-  private convertUnionRowToFlattenedStores(unionRowValues: UnifiedFieldValue[]): FlattenedStore[] {
-    return unionRowValues.map((row) => {
-      const baseValue = {
-        field_path: row.field_path,
-        field_name: row.field_name,
-        locale: row.locale,
-        parent_path: row.parent_path ?? undefined,
-      }
-
-      switch (row.field_type) {
-        case 'text':
-          return {
-            ...baseValue,
-            field_type: 'text' as const,
-            value: row.text_value,
-          }
-
-        case 'richText':
-          return {
-            ...baseValue,
-            field_type: 'richText' as const,
-            value: row.json_value,
-          }
-
-        case 'numeric':
-          return {
-            ...baseValue,
-            field_type: row.number_type as 'float' | 'integer' | 'decimal',
-            number_type: row.number_type,
-            value_integer: row.value_integer,
-            value_decimal: row.value_decimal,
-            value_float: row.value_float,
-          }
-
-        case 'boolean':
-          return {
-            ...baseValue,
-            field_type: 'boolean' as const,
-            value: row.boolean_value,
-          }
-
-        case 'time':
-        case 'date':
-        case 'datetime':
-          return {
-            ...baseValue,
-            field_type: row.date_type as 'time' | 'date' | 'datetime',
-            date_type: row.date_type,
-            value_time: row.value_time,
-            value_date: row.value_date,
-            value_timestamp_tz: row.value_timestamp_tz,
-          }
-
-        case 'image':
-        case 'file':
-          return {
-            ...baseValue,
-            field_type: row.field_type as 'image' | 'file',
-            file_id: row.file_id,
-            filename: row.filename,
-            original_filename: row.original_filename,
-            mime_type: row.mime_type,
-            file_size: row.file_size,
-            storage_provider: row.storage_provider,
-            storage_path: row.storage_path,
-            storage_url: row.storage_url,
-            file_hash: row.file_hash,
-            storage_validator_kind: row.storage_validator_kind,
-            storage_validator_value: row.storage_validator_value,
-            image_width: row.image_width,
-            image_height: row.image_height,
-            image_format: row.image_format,
-            processing_status: row.processing_status,
-            thumbnail_generated: row.thumbnail_generated,
-          }
-
-        case 'relation':
-          return {
-            ...baseValue,
-            field_type: 'relation' as const,
-            target_document_id: row.target_document_id,
-            target_collection_id: row.target_collection_id,
-            relationship_type: row.relationship_type,
-            cascade_delete: row.cascade_delete,
-          }
-
-        default:
-          throw ERR_DATABASE({
-            message: `unknown field type: ${row.field_type}`,
-            details: { fieldType: row.field_type },
-          }).log(getLogger())
-      }
-    }) as FlattenedStore[]
   }
 }
 
