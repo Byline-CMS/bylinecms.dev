@@ -600,6 +600,38 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
     documentId: string,
     options: FindByIdOptions<F> = {}
   ): Promise<ClientDocument<F> | null> {
+    return this.readOneDocument<F>(options, (read) =>
+      this.client.db.queries.documents.getDocumentById({
+        collection_id: read.collectionId,
+        document_id: documentId,
+        locale: read.locale,
+        reconstruct: true,
+        readMode: read.readMode,
+        filters: read.filters,
+        lenient: options.lenient,
+        onMissingLocale: options.onMissingLocale ?? 'fallback',
+        localeVisibility: read.localeVisibility,
+      })
+    )
+  }
+
+  /**
+   * The read pipeline shared by `findById` and `findByPath`, in security order:
+   * resolve the read mode, context and locale visibility, assert the read,
+   * resolve `beforeRead` filters and the collection id, run the adapter read,
+   * then trim to `select`, populate, and finish (rich-text populate and
+   * `afterRead` hooks) before shaping. Only the adapter call differs.
+   */
+  private async readOneDocument<F>(
+    options: FindByIdOptions<F> | FindByPathOptions<F>,
+    fetch: (read: {
+      collectionId: string
+      locale: string
+      readMode: ReadMode
+      filters: DocumentFilter[] | undefined
+      localeVisibility: LocaleVisibility
+    }) => Promise<Record<string, any> | null>
+  ): Promise<ClientDocument<F> | null> {
     const readMode = resolveReadMode(options.status)
     const readCtx = options._readContext ?? createReadContext()
     const localeVisibility = resolveLocaleVisibility(options.status, options.localeVisibility)
@@ -618,40 +650,23 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
     )
     const collectionId = await this.client.resolveCollectionId(this.definition.path)
 
-    const raw = await this.client.db.queries.documents.getDocumentById({
-      collection_id: collectionId,
-      document_id: documentId,
-      locale,
-      reconstruct: true,
-      readMode,
-      filters,
-      lenient: options.lenient,
-      onMissingLocale: options.onMissingLocale ?? 'fallback',
-      localeVisibility,
-    })
+    const raw = await fetch({ collectionId, locale, readMode, filters, localeVisibility })
 
     if (raw == null) return null
 
     // Trim to selected fields BEFORE populate so populate doesn't waste work
     // on relations the caller filtered out. Mutates `raw.fields` in place.
     if (options.select?.length) {
-      trimFields(raw as Record<string, any>, options.select as string[])
+      trimFields(raw, options.select as string[])
     }
 
-    await this.populateIfRequested(
-      collectionId,
-      [raw as Record<string, any>],
-      locale,
-      readMode,
-      requestContext,
-      {
-        ...options,
-        _readContext: readCtx,
-      }
-    )
+    await this.populateIfRequested(collectionId, [raw], locale, readMode, requestContext, {
+      ...options,
+      _readContext: readCtx,
+    })
 
     await this.finishReadDocuments(
-      [raw as Record<string, any>],
+      [raw],
       readCtx,
       requestContext,
       locale,
@@ -662,7 +677,7 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
       localeVisibility
     )
 
-    return this.shapeWithPopulated<F>(raw as Record<string, any>)
+    return this.shapeWithPopulated<F>(raw)
   }
 
   async findByIdForEdit<F = TFields>(
@@ -769,66 +784,18 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
     path: string,
     options: FindByPathOptions<F> = {}
   ): Promise<ClientDocument<F> | null> {
-    const readMode = resolveReadMode(options.status)
-    const readCtx = options._readContext ?? createReadContext()
-    const localeVisibility = resolveLocaleVisibility(options.status, options.localeVisibility)
-    const requestContext = await this.resolveAndAssertRead(
-      readMode,
-      readCtx,
-      localeVisibility,
-      options.locale
+    return this.readOneDocument<F>(options, (read) =>
+      this.client.db.queries.documents.getDocumentByPath({
+        collection_id: read.collectionId,
+        path,
+        locale: read.locale,
+        reconstruct: true,
+        readMode: read.readMode,
+        filters: read.filters,
+        onMissingLocale: options.onMissingLocale ?? 'fallback',
+        localeVisibility: read.localeVisibility,
+      })
     )
-    const { locale = this.client.defaultLocale } = options
-
-    const filters = await this.resolveBeforeReadFilters(
-      requestContext,
-      readCtx,
-      options._bypassBeforeRead
-    )
-    const collectionId = await this.client.resolveCollectionId(this.definition.path)
-
-    const raw = await this.client.db.queries.documents.getDocumentByPath({
-      collection_id: collectionId,
-      path,
-      locale,
-      reconstruct: true,
-      readMode,
-      filters,
-      onMissingLocale: options.onMissingLocale ?? 'fallback',
-      localeVisibility,
-    })
-
-    if (raw == null) return null
-
-    if (options.select?.length) {
-      trimFields(raw as Record<string, any>, options.select as string[])
-    }
-
-    await this.populateIfRequested(
-      collectionId,
-      [raw as Record<string, any>],
-      locale,
-      readMode,
-      requestContext,
-      {
-        ...options,
-        _readContext: readCtx,
-      }
-    )
-
-    await this.finishReadDocuments(
-      [raw as Record<string, any>],
-      readCtx,
-      requestContext,
-      locale,
-      readMode,
-      options._bypassBeforeRead,
-      options.select as string[] | undefined,
-      readMaterialization(options.populate, options.depth),
-      localeVisibility
-    )
-
-    return this.shapeWithPopulated<F>(raw as Record<string, any>)
   }
 
   // -------------------------------------------------------------------------
