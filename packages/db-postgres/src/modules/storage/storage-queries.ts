@@ -2629,10 +2629,12 @@ export class DocumentQueries implements IDocumentQueries {
     }
 
     // -- Count query ----------------------------------------------------------
+    // The sort's LEFT JOIN LATERAL … LIMIT 1 yields at most one row per
+    // document and never removes one, so it cannot change the count; leaving
+    // it out saves evaluating it for every matching document.
     const countQuery = sql`
       SELECT count(*)::int AS total
       FROM ${sourceTable} d
-      ${sortJoin}
       WHERE ${whereClause}
     `
     const countResult: { rows: { total: number }[] } = await this.db.execute(countQuery)

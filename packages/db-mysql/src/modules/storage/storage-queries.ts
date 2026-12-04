@@ -2707,10 +2707,12 @@ export class DocumentQueries implements IDocumentQueries {
 
     // -- Count query ----------------------------------------------------------
     // `count(*)::int` → `CAST(COUNT(*) AS SIGNED)` (design spec §2).
+    // The sort's LEFT JOIN LATERAL … LIMIT 1 yields at most one row per
+    // document and never removes one, so it cannot change the count; leaving
+    // it out saves evaluating it for every matching document.
     const countQuery = sql`
       SELECT CAST(COUNT(*) AS SIGNED) AS total
       FROM ${sourceTable} d
-      ${sortJoin}
       WHERE ${whereClause}
     `
     const countResult = (await this.db.execute(countQuery)) as unknown as [
