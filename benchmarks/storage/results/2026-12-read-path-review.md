@@ -216,4 +216,21 @@ Tony and the reviewer agreed a plan from these proposals. The following landed o
 - **What it costs elsewhere.** For small collections the count is now about 0.3–0.5 ms.
 - **When to revisit.** If a real large-collection deployment reports slow admin lists. That is #40's existing trigger.
 
-**Still open:** P3 stages 1–2, a maintenance track. P3 stage 3, P6, P7 and P8 are deferred. P8 should be re-measured now that P5 has landed.
+**Since then:** P3 stages 1–2 landed, giving shared `reconstructStoredFields` in core and single-document reads through one-row `reconstructDocuments`, pinned by the `single-read-parity` snapshot suite.
+
+**P8 re-measured after P5.** This is PostgreSQL 18.4, 10,000 articles plus 200 media, a steady-state seed, and one `EXPLAIN (ANALYZE, BUFFERS)` of the `findDocuments` page-of-20 statement (`bench:trace --plans`). Node times are inclusive.
+
+| Plan node | Rows × loops | Inclusive actual time |
+|---|---|---|
+| Seq Scan on `byline_document_versions` (collection-filtered window input) | 10,000 × 1 | 0.61 ms |
+| WindowAgg, then Subquery Scan `rn = 1` | 10,000 × 1 | 4.03 ms |
+| Index Scan on `byline_documents_pkey` (pre-`LIMIT` join) | 1 × 10,000 | inside the Nested Loop below |
+| Nested Loop (window rows joined to `byline_documents`) | 10,000 × 1 | 8.29 ms |
+| Sort (top-N, `created_at DESC`) then Limit 20 | 20 × 1 | 9.51 ms |
+| Execution time | | 9.56 ms |
+
+- **Planner estimate.** The planner estimated 49 rows for the windowed subquery against 10,000 actual. That misestimate may have favoured the nested loop, but one plan does not establish the cause.
+- **What the join accounts for.** In this one plan, the 4.26 ms between the Subquery Scan (4.03 ms) and the Nested Loop (8.29 ms) is the pre-`LIMIT` `byline_documents` lookups plus loop overhead. How much a deferred join would save in wall time has not been measured.
+- **Disposition: P8 stays deferred.** At realistic scale the page statement now runs in about 10 ms on PostgreSQL for a 10,000-document collection. Revisit P8 under #40's existing trigger: a real large-collection deployment reporting slow admin list pagination. On MySQL the join is already deferred past `LIMIT`, so P8 does not apply there.
+
+**Still deferred:** P3 stage 3 (shared query-building SQL), P4 (page and total in one statement), P6 (concurrent independent reads), and the `select` passdown part of P7.
