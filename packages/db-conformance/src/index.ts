@@ -22,6 +22,7 @@ import { documentTreeSuite } from './suites/document-tree.js'
 import { documentTreeAuditSuite } from './suites/document-tree-audit.js'
 import { editableSnapshotsSuite } from './suites/editable-snapshots.js'
 import { fieldTypesSuite } from './suites/field-types.js'
+import { findDocumentsListSuite } from './suites/find-documents-list.js'
 import { findDocumentsSortSuite } from './suites/find-documents-sort.js'
 import { guardedSavesSuite } from './suites/guarded-saves.js'
 import { localeFallbackSuite } from './suites/locale-fallback.js'
@@ -234,6 +235,7 @@ export function runAdapterConformanceSuite(hooks: ConformanceHooks): void {
   versioningSuite(hooks)
   fieldTypesSuite(hooks)
   findDocumentsSortSuite(hooks)
+  findDocumentsListSuite(hooks)
   documentPathsSuite(hooks)
   documentTreeSuite(hooks)
   documentTreeAuditSuite(hooks)
