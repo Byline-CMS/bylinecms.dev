@@ -303,6 +303,55 @@ export function findDocumentsListSuite(hooks: ConformanceHooks): void {
       })
     })
 
+    describe('skipTotal (page without its count)', () => {
+      // `total` is unspecified under the hint (an adapter may still count), so
+      // these cases assert the page only.
+      it('returns the same page as a counted read', async () => {
+        const counted = await list({ filters: [storageFilter], sort: rankDesc, pageSize: 2 })
+        const uncounted = await list({
+          filters: [storageFilter],
+          sort: rankDesc,
+          pageSize: 2,
+          skipTotal: true,
+        })
+        expect(uncounted.documents.map((d: any) => d.document_version_id)).toEqual(
+          counted.documents.map((d: any) => d.document_version_id)
+        )
+        expect(counted.total).toBe(4)
+      })
+
+      it('returns the first match for a one-row page in each read mode', async () => {
+        const current = await list({
+          filters: [storageFilter],
+          sort: rankDesc,
+          pageSize: 1,
+          skipTotal: true,
+        })
+        const published = await list({
+          filters: [storageFilter],
+          sort: rankDesc,
+          pageSize: 1,
+          skipTotal: true,
+          readMode: 'published',
+        })
+        expect(current.documents.map((d: any) => d.fields.title)).toEqual(['Golf Storage Draft'])
+        expect(published.documents.map((d: any) => d.fields.title)).toEqual(['Golf Storage'])
+      })
+
+      it('returns no documents when nothing matches', async () => {
+        const result = await list({
+          filters: [{ ...storageFilter, value: 'no-such-title' }],
+          skipTotal: true,
+        })
+        expect(result.documents).toEqual([])
+      })
+
+      it('returns no documents for a page past the end', async () => {
+        const result = await list({ page: 3, pageSize: 5, skipTotal: true })
+        expect(result.documents).toEqual([])
+      })
+    })
+
     describe('one row per live document of the listed collection', () => {
       it('returns each document once, at its current version', async () => {
         const result = await list()

@@ -203,6 +203,24 @@ describe("status: 'any' override", () => {
     expect(getDocumentByPath).toHaveBeenCalledWith(expect.objectContaining({ readMode: 'any' }))
   })
 
+  it('findOne asks the adapter to skip its count; find does not', async () => {
+    const { db, findDocuments } = makeAdapter()
+    const client = createBylineClient({
+      db,
+      requestContext: superAdmin,
+      collections: allCollections,
+    })
+
+    await client.collection('posts').findOne({ status: 'any' })
+    await client.collection('posts').find({ status: 'any' })
+
+    expect(findDocuments).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ pageSize: 1, skipTotal: true })
+    )
+    expect(findDocuments.mock.calls[1]?.[0]).not.toHaveProperty('skipTotal')
+  })
+
   it('findOne forwards the status option through to find', async () => {
     const { db, findDocuments } = makeAdapter()
     const client = createBylineClient({

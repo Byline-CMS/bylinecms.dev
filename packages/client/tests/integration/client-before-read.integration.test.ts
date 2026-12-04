@@ -328,6 +328,30 @@ describe('beforeRead — find', () => {
   })
 })
 
+describe('beforeRead — findOne', () => {
+  it('returns null for an anonymous actor when the hook returns false', async () => {
+    setActor(null)
+    const doc = await ctx.client.collection(postsDefinition.path).findOne({ status: 'published' })
+    expect(doc).toBeNull()
+  })
+
+  it('returns only a row the predicate admits', async () => {
+    setActor('alice')
+    const own = await ctx.client
+      .collection(postsDefinition.path)
+      .findOne({ status: 'any', where: { status: 'draft' } })
+    expect(own?.fields.title).toBe('Alice draft')
+  })
+
+  it('returns null when the predicate excludes every match', async () => {
+    setActor('bob')
+    const hidden = await ctx.client
+      .collection(postsDefinition.path)
+      .findOne({ status: 'any', where: { title: 'Alice draft' } })
+    expect(hidden).toBeNull()
+  })
+})
+
 describe('beforeRead — findById', () => {
   it('returns null when the predicate excludes the row', async () => {
     setActor('alice')

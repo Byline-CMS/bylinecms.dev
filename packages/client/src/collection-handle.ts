@@ -144,6 +144,15 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
    * (LATERAL JOINs).
    */
   async find<F = TFields>(options: FindOptions<F> = {}): Promise<FindResult<F>> {
+    return this.findPage<F>(options, false)
+  }
+
+  /**
+   * The shared body of `find` and `findOne`. `skipTotal` asks the adapter for
+   * the page alone, without its count query; only `findOne`, which discards
+   * `meta`, passes it.
+   */
+  private async findPage<F>(options: FindOptions<F>, skipTotal: boolean): Promise<FindResult<F>> {
     const readMode = resolveReadMode(options.status)
     const readCtx = options._readContext ?? createReadContext()
     const localeVisibility = resolveLocaleVisibility(options.status, options.localeVisibility)
@@ -191,6 +200,7 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
       readMode,
       onMissingLocale: options.onMissingLocale ?? 'fallback',
       localeVisibility,
+      ...(skipTotal ? { skipTotal: true } : {}),
     })
 
     await this.populateIfRequested(
@@ -322,20 +332,24 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
    * document matches.
    */
   async findOne<F = TFields>(options: FindOneOptions<F> = {}): Promise<ClientDocument<F> | null> {
-    const result = await this.find<F>({
-      where: options.where,
-      select: options.select,
-      locale: options.locale,
-      page: 1,
-      pageSize: 1,
-      populate: options.populate,
-      depth: options.depth,
-      status: options.status,
-      localeVisibility: options.localeVisibility,
-      onMissingLocale: options.onMissingLocale,
-      _readContext: options._readContext,
-      _bypassBeforeRead: options._bypassBeforeRead,
-    })
+    // One-row page; `meta` is discarded, so the adapter skips its count query.
+    const result = await this.findPage<F>(
+      {
+        where: options.where,
+        select: options.select,
+        locale: options.locale,
+        page: 1,
+        pageSize: 1,
+        populate: options.populate,
+        depth: options.depth,
+        status: options.status,
+        localeVisibility: options.localeVisibility,
+        onMissingLocale: options.onMissingLocale,
+        _readContext: options._readContext,
+        _bypassBeforeRead: options._bypassBeforeRead,
+      },
+      true
+    )
     return result.docs[0] ?? null
   }
 

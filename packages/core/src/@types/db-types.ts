@@ -1469,6 +1469,14 @@ export interface IDocumentQueries {
     /** See `getDocumentById.localeVisibility`. Under `'public'` with `'omit'`,
      *  the checkbox gate is compiled into SQL before count and pagination. */
     localeVisibility?: LocaleVisibility
+    /**
+     * A hint that the caller needs the page alone, such as the client's
+     * `findOne`. An adapter may then skip its count query. A caller that sets
+     * it must not rely on `total`: an adapter may still return the full match
+     * count, and the built-in PostgreSQL and MySQL adapters return the number
+     * of documents in the page. Omitted ⇒ `total` is the full match count.
+     */
+    skipTotal?: boolean
   }): Promise<{
     documents: any[]
     total: number

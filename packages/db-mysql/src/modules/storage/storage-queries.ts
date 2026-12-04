@@ -2540,6 +2540,7 @@ export class DocumentQueries implements IDocumentQueries {
     readMode,
     onMissingLocale,
     localeVisibility,
+    skipTotal = false,
   }: {
     collection_id: string
     filters?: DocumentFilter[]
@@ -2556,6 +2557,7 @@ export class DocumentQueries implements IDocumentQueries {
     readMode?: ReadMode
     onMissingLocale?: MissingLocalePolicy
     localeVisibility?: LocaleVisibility
+    skipTotal?: boolean
   }): Promise<{ documents: any[]; total: number }> {
     const offset = (page - 1) * pageSize
     const sourceTable =
@@ -2710,19 +2712,23 @@ export class DocumentQueries implements IDocumentQueries {
     // The sort's LEFT JOIN LATERAL … LIMIT 1 yields at most one row per
     // document and never removes one, so it cannot change the count; leaving
     // it out saves evaluating it for every matching document.
-    const countQuery = sql`
-      SELECT CAST(COUNT(*) AS SIGNED) AS total
-      FROM ${sourceTable} d
-      WHERE ${whereClause}
-    `
-    const countResult = (await this.db.execute(countQuery)) as unknown as [
-      Array<{ total: number }>,
-      unknown,
-    ]
-    const total = Number(countResult[0][0]?.total) || 0
+    // `skipTotal` callers need the page alone; `total` then reports its length.
+    let total = 0
+    if (!skipTotal) {
+      const countQuery = sql`
+        SELECT CAST(COUNT(*) AS SIGNED) AS total
+        FROM ${sourceTable} d
+        WHERE ${whereClause}
+      `
+      const countResult = (await this.db.execute(countQuery)) as unknown as [
+        Array<{ total: number }>,
+        unknown,
+      ]
+      total = Number(countResult[0][0]?.total) || 0
 
-    if (total === 0) {
-      return { documents: [], total: 0 }
+      if (total === 0) {
+        return { documents: [], total: 0 }
+      }
     }
 
     // -- Main query -----------------------------------------------------------
@@ -2794,7 +2800,7 @@ export class DocumentQueries implements IDocumentQueries {
       doc._availableVersionLocales = a?.availableLocales ?? []
     }
 
-    return { documents, total }
+    return { documents, total: skipTotal ? documents.length : total }
   }
 
   /**
