@@ -63,16 +63,19 @@ runAdapterConformanceSuite({
   },
   async withSourceReadBarrier(writer, read) {
     // Private reconstruction boundary is interposed only in this serial test harness.
+    // `getAvailableLocalesByVersion` is the first read a single-document read
+    // makes after its source SELECT, so the writer commits before any locale,
+    // field or meta read of the reconstruction.
     const prototype = DocumentQueries.prototype as unknown as {
-      getAllFieldValues: (...args: unknown[]) => Promise<unknown>
+      getAvailableLocalesByVersion: (...args: unknown[]) => Promise<unknown>
     }
-    const original = prototype.getAllFieldValues
-    const spy = vi.spyOn(prototype, 'getAllFieldValues').mockImplementationOnce(async function (
-      ...args
-    ) {
-      await writer()
-      return original.apply(this, args)
-    })
+    const original = prototype.getAvailableLocalesByVersion
+    const spy = vi
+      .spyOn(prototype, 'getAvailableLocalesByVersion')
+      .mockImplementationOnce(async function (...args) {
+        await writer()
+        return original.apply(this, args)
+      })
     try {
       return await read()
     } finally {

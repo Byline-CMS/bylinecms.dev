@@ -36,6 +36,7 @@ import { restoreSuite } from './suites/restore.js'
 import { scheduledStructuralRevisionsSuite } from './suites/scheduled-structural-revisions.js'
 import { schedulerSuite } from './suites/scheduler.js'
 import { sessionRevocationSuite } from './suites/session-revocation.js'
+import { singleReadParitySuite } from './suites/single-read-parity.js'
 import { singletonLifecycleSuite } from './suites/singleton-lifecycle.js'
 import { singletonMappingSuite } from './suites/singleton-mapping.js'
 import { storedFileIdentitySuite } from './suites/stored-file-identity.js'
@@ -236,6 +237,7 @@ export function runAdapterConformanceSuite(hooks: ConformanceHooks): void {
   fieldTypesSuite(hooks)
   findDocumentsSortSuite(hooks)
   findDocumentsListSuite(hooks)
+  singleReadParitySuite(hooks)
   documentPathsSuite(hooks)
   documentTreeSuite(hooks)
   documentTreeAuditSuite(hooks)

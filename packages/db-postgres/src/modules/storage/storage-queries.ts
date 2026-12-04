@@ -1040,49 +1040,20 @@ export class DocumentQueries implements IDocumentQueries {
       return null
     }
 
-    // 2. Get all field values for this document
-    const unifiedFieldValues = await this.getAllFieldValues(
-      document.id,
-      locale,
-      document.source_locale
-    )
-
-    // 3. If reconstruct is true, reconstruct the fields and attach meta
     if (reconstruct === true) {
-      const definition = await this.getDefinitionForCollection(collection_id)
-
-      const metaRows = await this.db
-        .select({
-          type: metaStore.type,
-          path: metaStore.path,
-          item_id: metaStore.item_id,
-          meta: metaStore.meta,
-        })
-        .from(metaStore)
-        .where(eq(metaStore.document_version_id, document.id))
-
-      const availability = (await this.getAvailableLocalesByVersion([document.id])).get(document.id)
-      const advertised = (await this.getAdvertisedLocalesByDocument([document.document_id])).get(
-        document.document_id
-      )
-      const { fields, warnings, unavailableBlocks, resolvedLocale, localeAgnostic } =
-        reconstructStoredFields({
-          rows: unifiedFieldValues,
-          definition,
-          locale,
-          defaultContentLocale: this.defaultContentLocale,
-          metaRows: metaRows as StoredMetaRow[],
-          lenient,
-          onMissingLocale,
-          sourceLocale: document.source_locale,
-          localeContext: {
-            visibility: localeVisibility,
-            ledger: availability,
-            availableLocales: advertised,
-          },
-          identity: { documentId: document.document_id, versionId: document.id },
-        })
-
+      // One-row batch reconstruction (`reconstructDocuments`), with both
+      // locale sets fetched here because this read reports them.
+      const ledgers = await this.getAvailableLocalesByVersion([document.id])
+      const advertisedByDocument = await this.getAdvertisedLocalesByDocument([document.document_id])
+      const [read] = await this.reconstructDocuments({
+        documents: [document as Document],
+        locale,
+        onMissingLocale,
+        localeVisibility,
+        ledgers,
+        advertised: advertisedByDocument,
+        lenient,
+      })
       return {
         document_version_id: document.id,
         document_id: document.document_id,
@@ -1093,16 +1064,21 @@ export class DocumentQueries implements IDocumentQueries {
         created_at: document.created_at,
         updated_at: document.updated_at,
         created_by: document.created_by ?? null,
-        fields,
-        resolved_locale: resolvedLocale,
-        availableLocales: advertised ?? [],
-        _availableVersionLocales: availability?.availableLocales ?? [],
-        _localeAgnostic: localeAgnostic,
-        ...(unavailableBlocks.length > 0 ? { unavailableBlocks } : {}),
-        ...(lenient && warnings.length > 0 ? { restoreWarnings: warnings } : {}),
+        fields: read.fields,
+        resolved_locale: read.resolved_locale,
+        availableLocales: advertisedByDocument.get(document.document_id) ?? [],
+        _availableVersionLocales: ledgers.get(document.id)?.availableLocales ?? [],
+        _localeAgnostic: read._localeAgnostic,
+        ...(read.unavailableBlocks ? { unavailableBlocks: read.unavailableBlocks } : {}),
+        ...(read.restoreWarnings ? { restoreWarnings: read.restoreWarnings } : {}),
       }
     }
     // Non-reconstructed: return raw flattened values
+    const unifiedFieldValues = await this.getAllFieldValues(
+      document.id,
+      locale,
+      document.source_locale
+    )
     const fieldValues = unionRowsToFlattenedStores(unifiedFieldValues)
     return {
       document_version_id: document.id,
@@ -1206,49 +1182,19 @@ export class DocumentQueries implements IDocumentQueries {
       return null
     }
 
-    // 2. Get all field values for this document
-    const unifiedFieldValues = await this.getAllFieldValues(
-      document.id,
-      locale,
-      document.source_locale
-    )
-
-    // 3. If reconstruct is true, reconstruct the fields and attach meta
     if (reconstruct === true) {
-      const definition = await this.getDefinitionForCollection(collection_id)
-
-      const metaRows = await this.db
-        .select({
-          type: metaStore.type,
-          path: metaStore.path,
-          item_id: metaStore.item_id,
-          meta: metaStore.meta,
-        })
-        .from(metaStore)
-        .where(eq(metaStore.document_version_id, document.id))
-
-      const availability = (await this.getAvailableLocalesByVersion([document.id])).get(document.id)
-      const advertised = (await this.getAdvertisedLocalesByDocument([document.document_id])).get(
-        document.document_id
-      )
-      const { fields, unavailableBlocks, resolvedLocale, localeAgnostic } = reconstructStoredFields(
-        {
-          rows: unifiedFieldValues,
-          definition,
-          locale,
-          defaultContentLocale: this.defaultContentLocale,
-          metaRows: metaRows as StoredMetaRow[],
-          onMissingLocale,
-          sourceLocale: document.source_locale,
-          localeContext: {
-            visibility: localeVisibility,
-            ledger: availability,
-            availableLocales: advertised,
-          },
-          identity: { documentId: document.document_id, versionId: document.id },
-        }
-      )
-
+      // One-row batch reconstruction (`reconstructDocuments`), with both
+      // locale sets fetched here because this read reports them.
+      const ledgers = await this.getAvailableLocalesByVersion([document.id])
+      const advertisedByDocument = await this.getAdvertisedLocalesByDocument([document.document_id])
+      const [read] = await this.reconstructDocuments({
+        documents: [document as Document],
+        locale,
+        onMissingLocale,
+        localeVisibility,
+        ledgers,
+        advertised: advertisedByDocument,
+      })
       return {
         document_version_id: document.id,
         document_id: document.document_id,
@@ -1259,15 +1205,20 @@ export class DocumentQueries implements IDocumentQueries {
         created_at: document.created_at,
         updated_at: document.updated_at,
         created_by: document.created_by ?? null,
-        fields,
-        resolved_locale: resolvedLocale,
-        availableLocales: advertised ?? [],
-        _availableVersionLocales: availability?.availableLocales ?? [],
-        _localeAgnostic: localeAgnostic,
-        ...(unavailableBlocks.length > 0 ? { unavailableBlocks } : {}),
+        fields: read.fields,
+        resolved_locale: read.resolved_locale,
+        availableLocales: advertisedByDocument.get(document.document_id) ?? [],
+        _availableVersionLocales: ledgers.get(document.id)?.availableLocales ?? [],
+        _localeAgnostic: read._localeAgnostic,
+        ...(read.unavailableBlocks ? { unavailableBlocks: read.unavailableBlocks } : {}),
       }
     }
     // Non-reconstructed: return raw flattened values
+    const unifiedFieldValues = await this.getAllFieldValues(
+      document.id,
+      locale,
+      document.source_locale
+    )
     const fieldValues = unionRowsToFlattenedStores(unifiedFieldValues)
     return {
       document_version_id: document.id,
@@ -1335,36 +1286,12 @@ export class DocumentQueries implements IDocumentQueries {
 
     if (document == null) return null
 
-    const unifiedFieldValues = await this.getAllFieldValues(
-      document.id,
+    // One-row batch reconstruction; the ledger is fetched inside.
+    const [read] = await this.reconstructDocuments({
+      documents: [document as Document],
       locale,
-      document.source_locale
-    )
-    const definition = await this.getDefinitionForCollection(document.collection_id)
-
-    const metaRows = await this.db
-      .select({
-        type: metaStore.type,
-        path: metaStore.path,
-        item_id: metaStore.item_id,
-        meta: metaStore.meta,
-      })
-      .from(metaStore)
-      .where(eq(metaStore.document_version_id, document.id))
-
-    const ledger = (await this.getAvailableLocalesByVersion([document.id])).get(document.id)
-    const { fields, unavailableBlocks, resolvedLocale, localeAgnostic } = reconstructStoredFields({
-      rows: unifiedFieldValues,
-      definition,
-      locale,
-      defaultContentLocale: this.defaultContentLocale,
-      metaRows: metaRows as StoredMetaRow[],
-      sourceLocale: document.source_locale,
-      localeContext: { ledger },
-      identity: { documentId: document.document_id, versionId: document.id },
     })
-
-    const documentWithFields = {
+    return {
       document_version_id: document.id,
       document_id: document.document_id,
       path: document.path ?? '',
@@ -1372,13 +1299,11 @@ export class DocumentQueries implements IDocumentQueries {
       status: document.status,
       created_at: document.created_at,
       updated_at: document.updated_at,
-      fields,
-      resolved_locale: resolvedLocale,
-      _localeAgnostic: localeAgnostic,
-      ...(unavailableBlocks.length > 0 ? { unavailableBlocks } : {}),
+      fields: read.fields,
+      resolved_locale: read.resolved_locale,
+      _localeAgnostic: read._localeAgnostic,
+      ...(read.unavailableBlocks ? { unavailableBlocks: read.unavailableBlocks } : {}),
     }
-
-    return documentWithFields
   }
 
   /**
@@ -2082,6 +2007,7 @@ export class DocumentQueries implements IDocumentQueries {
     localeVisibility,
     ledgers,
     advertised,
+    lenient = false,
   }: {
     documents: Document[]
     locale?: string
@@ -2097,6 +2023,11 @@ export class DocumentQueries implements IDocumentQueries {
     ledgers?: Map<string, VersionLocaleLedger>
     /** Editorial checkbox sets keyed by document id, when already fetched. */
     advertised?: Map<string, string[]>
+    /**
+     * Return restore warnings as `restoreWarnings` on each document instead
+     * of throwing (the single-document lenient read).
+     */
+    lenient?: boolean
   }): Promise<any[]> {
     if (documents.length === 0) return []
     const versionIds = documents.map((v) => v.id)
@@ -2174,13 +2105,14 @@ export class DocumentQueries implements IDocumentQueries {
     for (const doc of documents) {
       const versionFieldValues = fieldValuesByVersion.get(doc.id) || []
       const docMetaRows = metaByVersion.get(doc.id) ?? []
-      const { fields, unavailableBlocks, resolvedLocale, localeAgnostic } = reconstructStoredFields(
-        {
+      const { fields, warnings, unavailableBlocks, resolvedLocale, localeAgnostic } =
+        reconstructStoredFields({
           rows: versionFieldValues,
           definition,
           locale,
           defaultContentLocale: this.defaultContentLocale,
           metaRows: docMetaRows,
+          lenient,
           onMissingLocale,
           sourceLocale: doc.source_locale,
           localeContext: {
@@ -2190,8 +2122,7 @@ export class DocumentQueries implements IDocumentQueries {
             availableLocales: documentAdvertised?.get(doc.document_id),
           },
           identity: { documentId: doc.document_id, versionId: doc.id },
-        }
-      )
+        })
 
       // When specific fields were requested, trim the reconstructed object
       // to only those fields. Store-level filtering avoids querying unused
@@ -2215,6 +2146,7 @@ export class DocumentQueries implements IDocumentQueries {
         resolved_locale: resolvedLocale,
         _localeAgnostic: localeAgnostic,
         ...(unavailableBlocks.length > 0 ? { unavailableBlocks } : {}),
+        ...(lenient && warnings.length > 0 ? { restoreWarnings: warnings } : {}),
       }
 
       result.push(documentWithFields)
