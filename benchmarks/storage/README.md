@@ -76,10 +76,11 @@ The November code review found that query construction, locale handling and docu
 ## Platform
 
 The April and July read sweeps ran on an **Apple M1 Pro MacBook Pro**
-against local Dockerised PostgreSQL 17. The November save measurement used an M5 Max and PostgreSQL 18.4. This is a deliberate choice:
-it's a widely-recognised developer machine, fast enough to surface
-genuine performance characteristics but nothing like a tuned
-production DB host.
+against local Dockerised PostgreSQL 17. The November save measurement and the
+December read sweep used an **Apple M5 Max** with local Dockerised PostgreSQL
+18.4 and MySQL 9.7.1, at image-default settings. These are developer machines.
+They are fast enough to show real performance characteristics, but nothing like
+a tuned production database host.
 
 **Treat the absolute numbers here as indicative, not authoritative.**
 What matters is:
@@ -135,44 +136,64 @@ reported as median and p95:
 
 ## How to run
 
-Prerequisites:
+The harness runs against PostgreSQL or MySQL. Every command needs `--engine postgres` or `--engine mysql`; there is no default.
 
-- Docker Postgres running (`cd postgres && ./postgres.sh up -d`).
-- `BYLINE_DB_POSTGRES_CONNECTION_STRING` in either `packages/db-postgres/.env`
-  or exported in the shell. The harness picks it up via `dotenv`.
-- Install storage on the designated benchmark database with the selected adapter’s local installer.
+### One-time setup
 
-Seed and measure one scale:
+1. **Create `byline_bench_dev` on each server** using the server's own admin tools. The harness never creates or drops databases. With the repository's Docker helpers, run:
+
+   ```sh
+   docker exec byline_dev_postgres psql -U postgres -c "CREATE DATABASE byline_bench_dev WITH OWNER byline"
+   docker exec byline_dev_postgres psql -U postgres -d byline_bench_dev -c "CREATE EXTENSION IF NOT EXISTS pgcrypto"
+   docker exec -e MYSQL_PWD=<root password> byline_dev_mysql mysql -u root -e \
+     "CREATE DATABASE IF NOT EXISTS byline_bench_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+      GRANT ALL PRIVILEGES ON byline_bench_dev.* TO 'byline'@'%'"
+   ```
+
+2. **Configure the connections.** Copy `benchmarks/storage/.env.example` to `benchmarks/storage/.env` and fill in the passwords. The file sets two variables, `BYLINE_BENCH_POSTGRES_URL` and `BYLINE_BENCH_MYSQL_URL`. You can also export them in your shell.
+
+3. **Install core storage.** This step is idempotent:
+
+   ```sh
+   pnpm --filter @byline/bench-storage setup:storage -- --engine postgres
+   pnpm --filter @byline/bench-storage setup:storage -- --engine mysql
+   ```
+
+Before every command reads or writes anything, it asks the server which database the connection is using. It refuses to run unless the answer is `byline_bench_dev`. A wrong URL therefore cannot seed or tear down a development or test database.
+
+### Seed and measure
 
 ```sh
-pnpm tsx benchmarks/storage/harness/seed.ts --scale 10000
-pnpm tsx benchmarks/storage/harness/run-bench.ts --scale 10000
+pnpm --filter @byline/bench-storage seed -- --engine postgres --scale 10000
+pnpm --filter @byline/bench-storage bench -- --engine postgres --scale 10000 \
+  > benchmarks/storage/results/2026-MM-DD-postgres-10k.md
 ```
 
-`seed.ts` is idempotent-ish: it tears down the bench collections if
-they already exist, then reseeds. Safe to rerun.
+Seeding is idempotent. It tears down the bench collections if they exist and then reseeds them, so you can safely run it again. It finishes by bringing the database to steady state: `VACUUM ANALYZE` on PostgreSQL, and `ANALYZE TABLE` on MySQL. Measuring straight after a bulk insert, before autovacuum catches up, doubled PostgreSQL's 10k filter-plus-sort time. Before the timed samples start, `bench` runs untimed sanity checks. They cover the fixture count, the number of filter matches, page order, batch size, and how populated relations resolve. Any failure aborts the run, so a broken or mismatched fixture never produces numbers. The report records the Byline revision, the engine version, the host, and the actual fixture counts.
 
-`run-bench.ts` writes human-readable output to stdout. Pipe it to a
-dated file in `results/`:
+Run the two engines one after the other, never at the same time. To sweep a range on one engine:
 
 ```sh
-pnpm tsx benchmarks/storage/harness/run-bench.ts --scale 10000 \
-  > results/2026-MM-DD-storage-cold-10k.md
+for n in 1000 5000 10000 20000 100000; do
+  pnpm --filter @byline/bench-storage seed -- --engine mysql --scale $n
+  pnpm --filter @byline/bench-storage bench -- --engine mysql --scale $n
+done > benchmarks/storage/results/2026-MM-DD-mysql-sweep.md
 ```
 
-Sweep a full range in one invocation:
+To tear down without reseeding:
 
 ```sh
-for n in 1000 10000 50000 100000; do
-  pnpm tsx benchmarks/storage/harness/seed.ts --scale $n
-  pnpm tsx benchmarks/storage/harness/run-bench.ts --scale $n
-done > results/2026-MM-DD-storage-cold-sweep.md
+pnpm --filter @byline/bench-storage seed -- --engine postgres --teardown
 ```
 
-Teardown without reseeding:
+The save scenario, `bench:save`, runs on PostgreSQL only and rejects `--engine mysql`.
+
+### Diagnostic trace
+
+`bench:trace` is not a timing benchmark. For each list shape, it records the statements the adapter issues in one call, along with each statement's round-trip time. With `--plans`, it also replays the count and page statements under the engine's `EXPLAIN ANALYZE`:
 
 ```sh
-pnpm tsx benchmarks/storage/harness/seed.ts --teardown
+pnpm --filter @byline/bench-storage bench:trace -- --engine postgres --scale 10000 --plans
 ```
 
 ---
@@ -213,6 +234,11 @@ these as markdown so they render directly on GitHub.
 
 Current results:
 
+- **[December 2026 sweep summary](./results/2026-12-05-storage-sweep-summary.md)** measures PostgreSQL 18.4 and MySQL 9.7.1 on an M5 Max, using the July fixture at 1k, 5k, 10k and 20k, which is the realistic range, plus 100k as a theoretical point.
+  - **Flat on both engines.** Single-document, batch and populate reads stay flat.
+  - **List shapes grow linearly with collection size.** At 10k the page of 20 takes 14 ms on PostgreSQL and 25 ms on MySQL, and filter plus sort takes 50 ms on PostgreSQL and 92 ms on MySQL.
+  - **The [read-path code review](./results/2026-12-read-path-review.md)** turns the trace's findings into proposals ordered by payoff, with the conformance tests each one needs.
+  - **The [read-path trace](./results/2026-12-05-read-path-trace.md) explains why.** The count and page statements take most of every list call, and the count repeats the page's work. The current-version window covers every version in the installation, not only the listed collection's. Two measured query changes and one indicative one point to substantially cheaper list calls.
 - [November single-locale save](./results/2026-11-09-storage-save-single-locale.md) measured localization checks on PostgreSQL at 10,000 documents. It covers a different workload and machine from the July read sweep.
 
 - **[2026-07-21 sweep summary](./results/2026-07-21-storage-cold-summary.md)** — rerun of the same 1k / 10k / 50k / 100k sweep on the same M1 Pro. Single-doc reads, batch, and populate are unchanged; list-view queries regressed ≈2× (128 → 276 ms page-list at 100k) after the document-grain / version split added a `byline_documents` join to the `current_documents` view. Root-cause plan analysis and the fix direction are in the summary.
