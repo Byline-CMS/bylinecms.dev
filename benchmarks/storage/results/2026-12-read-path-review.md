@@ -189,3 +189,31 @@ Stages 1–2 reduce the reconstruction code each read rule must be written in. T
 - **T4. Single-document projections.** Add a single-document read with `select` and with `lenient`, both before and after delegation. P3 stage 2 and P7 rely on this.
 
 **Migration checks for P5.** The view change needs a numbered core migration step in each adapter (see the [release procedure](../../../RELEASE-INSTRUCTIONS.md#iii-verify-core-storage-migration-assets)), the `storage status` and `migrate` checks, and the floor-engine CI jobs (PostgreSQL 15, MySQL 8.0.16).
+
+## Outcome (5 December 2026)
+
+Tony and the reviewer agreed a plan from these proposals. The following landed on `perf/list-read-path`:
+
+- **Test gaps T1–T3** were closed by `find-documents-list`, a shared conformance suite run on both engines. It also compares list reads and status counts with the current-version views.
+- **P1.** The sort join was removed from the count query. A sort-only list at 10k: count statement 13.2 → 5.6 ms on PostgreSQL, 28.5 → 12.0 ms on MySQL.
+- **P2.** `findOne` passes a `skipTotal` hint and skips the count. For the adapter call `findOne` makes (an exact-match lookup at 10k): median 15.3 → 9.5 ms on PostgreSQL, 21.9 → 11.7 ms on MySQL.
+- **P5 as option A.** `findDocuments` and `getDocumentCountsByStatus` read a collection-scoped derived table, and the views are unchanged. Rows entering the window for a 200-document collection fell from 10,200 to 200 on both engines. That list's traced wall time went from 8.0 to 3.0 ms on PostgreSQL and from 20.8 to 3.1 ms on MySQL.
+  - **Accepted MySQL trade-off.** On MySQL, a collection holding about 98% of all versions got slower: page 25.1 → 31.5 ms, filter plus sort 90.3 → 97.9 ms. Tony accepted this.
+  - **Option B.** Redefining the views is tracked in [#114](https://github.com/Byline-CMS/bylinecms.dev/issues/114).
+
+**P4 is not prototyped.** These are traced figures for the dominant collection after P1 and P5, one call each:
+
+| | Wall | Count statement | Share |
+|---|---:|---:|---:|
+| PostgreSQL 5k, page of 20 | 8.5 ms | 2.8 ms | 33% |
+| PostgreSQL 5k, filter + sort | 25.7 ms | 9.4 ms | 37% |
+| MySQL 5k, page of 20 | 16.9 ms | 7.4 ms | 44% |
+| MySQL 5k, filter + sort | 48.5 ms | 20.6 ms | 42% |
+| PostgreSQL 10k, filter + sort | 47.0 ms | 18.9 ms | 40% |
+| MySQL 10k, filter + sort | 99.1 ms | 43.9 ms | 44% |
+
+- **Why not.** In these traces the count statement took 33–48% of a dominant-collection list call: 2.8–20.6 ms at 5k and 5.1–43.9 ms at 10k. How much of that a combined statement would save has not been measured. Deferring P4 is a product judgment: at realistic sizes, admin list pages already take about 9–99 ms, and a possible saving does not yet justify a second list-query shape and an empty-page fallback.
+- **What it costs elsewhere.** For small collections the count is now about 0.3–0.5 ms.
+- **When to revisit.** If a real large-collection deployment reports slow admin lists. That is #40's existing trigger.
+
+**Still open:** P3 stages 1–2, a maintenance track. P3 stage 3, P6, P7 and P8 are deferred. P8 should be re-measured now that P5 has landed.
