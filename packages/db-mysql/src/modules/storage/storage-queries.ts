@@ -353,6 +353,39 @@ export class DocumentQueries implements IDocumentQueries {
   }
 
   /**
+   * The current (or, in published mode, latest published) version of each
+   * live document in ONE collection: a derived table with the same columns as
+   * `byline_current_documents` / `byline_current_published_documents`.
+   *
+   * It mirrors those views (`currentDocumentsView` /
+   * `currentPublishedDocumentsView` in `src/database/schema/index.ts`) with one
+   * difference: the collection predicate sits inside the window input, so only
+   * this collection's versions are numbered. The views number every version
+   * in the installation before a collection filter applies. Every version of a
+   * document belongs to one collection, so each partition is wholly inside or
+   * outside the filtered input and its rank-1 row is unchanged. Keep this in
+   * step with the views; the `find-documents-list` conformance suite compares
+   * list reads with view-backed reads.
+   */
+  private collectionCurrentVersions(collectionId: string, readMode: ReadMode | undefined): SQL {
+    const publishedOnly = readMode === 'published' ? sql`AND v.status = 'published'` : sql``
+    return sql`(
+      SELECT sq.id, sq.document_id, sq.collection_id, sq.collection_version, sq.event_type,
+        sq.status, sq.is_deleted, sq.created_at, sq.updated_at, sq.created_by,
+        sq.change_summary, doc.order_key, doc.source_locale
+      FROM (
+        SELECT v.id, v.document_id, v.collection_id, v.collection_version, v.event_type,
+          v.status, v.is_deleted, v.created_at, v.updated_at, v.created_by, v.change_summary,
+          row_number() OVER (PARTITION BY v.document_id ORDER BY v.id DESC) AS rn
+        FROM byline_document_versions v
+        WHERE v.collection_id = ${collectionId} AND v.is_deleted = false ${publishedOnly}
+      ) sq
+      INNER JOIN byline_documents doc ON doc.id = sq.document_id
+      WHERE sq.rn = 1
+    )`
+  }
+
+  /**
    * Pick the Drizzle view reference to read from based on `readMode`.
    *
    *   - `'any'` (default) → `current_documents` — the latest version of
@@ -2230,17 +2263,17 @@ export class DocumentQueries implements IDocumentQueries {
     collection_id: string
     filters?: DocumentFilter[]
   }): Promise<Array<{ status: string; count: number }>> {
-    const conditions: SQL[] = [eq(currentDocumentsView.collection_id, collection_id)]
+    // Collection-scoped current versions (see `collectionCurrentVersions`), so
+    // each live document is counted once at its current version without
+    // numbering other collections' versions.
+    const conditions: SQL[] = []
     if (filters?.length) {
       const outerScope: OuterScope = {
-        docVersionId: sql`${currentDocumentsView.id}`,
-        documentId: sql`${currentDocumentsView.document_id}`,
-        status: sql`${currentDocumentsView.status}`,
-        path: this.pathProjection(
-          sql`${currentDocumentsView.document_id}`,
-          this.defaultContentLocale
-        ),
-        sourceLocale: sql`${currentDocumentsView.source_locale}`,
+        docVersionId: sql`d.id`,
+        documentId: sql`d.document_id`,
+        status: sql`d.status`,
+        path: this.pathProjection(sql`d.document_id`, this.defaultContentLocale),
+        sourceLocale: sql`d.source_locale`,
       }
       for (const f of filters) {
         conditions.push(
@@ -2248,16 +2281,18 @@ export class DocumentQueries implements IDocumentQueries {
         )
       }
     }
-    const rows = await this.db
-      .select({
-        status: currentDocumentsView.status,
-        count: sql<number>`CAST(COUNT(*) AS SIGNED)`,
-      })
-      .from(currentDocumentsView)
-      .where(and(...conditions))
-      .groupBy(currentDocumentsView.status)
-
-    return rows.map((r) => ({
+    const where = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``
+    const query = sql`
+      SELECT d.status AS status, CAST(COUNT(*) AS SIGNED) AS count
+      FROM ${this.collectionCurrentVersions(collection_id, undefined)} d
+      ${where}
+      GROUP BY d.status
+    `
+    const result = (await this.db.execute(query)) as unknown as [
+      Array<{ status: string | null; count: number | string }>,
+      unknown,
+    ]
+    return result[0].map((r) => ({
       status: r.status ?? 'unknown',
       count: Number(r.count),
     }))
@@ -2560,10 +2595,10 @@ export class DocumentQueries implements IDocumentQueries {
     skipTotal?: boolean
   }): Promise<{ documents: any[]; total: number }> {
     const offset = (page - 1) * pageSize
-    const sourceTable =
-      readMode === 'published'
-        ? sql.raw('byline_current_published_documents')
-        : sql.raw('byline_current_documents')
+    // Collection-scoped current versions (see `collectionCurrentVersions`),
+    // not the installation-wide views: only this collection's versions are
+    // numbered for the count and the page.
+    const sourceTable = this.collectionCurrentVersions(collection_id, readMode)
 
     // -- Build WHERE conditions -----------------------------------------------
     const conditions: SQL[] = [sql`d.collection_id = ${collection_id}`]

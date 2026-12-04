@@ -412,5 +412,68 @@ export function findDocumentsListSuite(hooks: ConformanceHooks): void {
         ])
       })
     })
+
+    describe('agreement with the current-version views', () => {
+      // `getDocumentsByDocumentIds` reads the current-version views filtered by
+      // document id, so it is an oracle for what each view selects. A list read
+      // must return exactly those rows for its collection.
+      async function viewRows(readMode?: 'published') {
+        const ids = [...currentVersion.keys(), deletedDocumentId]
+        const rows = await adapter.queries.documents.getDocumentsByDocumentIds({
+          collection_id: listId,
+          document_ids: ids,
+          locale: 'en',
+          ...(readMode ? { readMode } : {}),
+        })
+        return new Map(
+          rows.map((d: any) => [d.document_id as string, d.document_version_id as string])
+        )
+      }
+
+      async function listRows(readMode?: 'published') {
+        const result = await list(readMode ? { readMode } : {})
+        return new Map(
+          result.documents.map((d: any) => [
+            d.document_id as string,
+            d.document_version_id as string,
+          ])
+        )
+      }
+
+      it('lists the rows the current-documents view selects', async () => {
+        expect(await listRows()).toEqual(await viewRows())
+      })
+
+      it('lists the rows the current-published-documents view selects', async () => {
+        expect(await listRows('published')).toEqual(await viewRows('published'))
+      })
+    })
+
+    describe('status counts', () => {
+      function counts(filters?: any[]) {
+        return adapter.queries.documents
+          .getDocumentCountsByStatus({
+            collection_id: listId,
+            ...(filters ? { filters } : {}),
+          })
+          .then((rows) => Object.fromEntries(rows.map((r) => [r.status, r.count]).sort()))
+      }
+
+      it('counts each live document once, at its current version', async () => {
+        // Six published singles; Golf's current version and Hotel are drafts;
+        // India is soft-deleted; the other collection is excluded.
+        expect(await counts()).toEqual({ draft: 2, published: 6 })
+      })
+
+      it('applies a field filter to the current version', async () => {
+        expect(await counts([storageFilter])).toEqual({ draft: 1, published: 3 })
+      })
+
+      it('applies a document-column filter', async () => {
+        expect(
+          await counts([{ kind: 'docColumn', column: 'status', operator: '$eq', value: 'draft' }])
+        ).toEqual({ draft: 2 })
+      })
+    })
   })
 }
