@@ -948,6 +948,83 @@ export class DocumentQueries implements IDocumentQueries {
   }
 
   /**
+   * Append the caller's `filters` and the `onMissingLocale: 'omit'` locale gate
+   * to a single-document read's conditions on a current-version view. Shared by
+   * `getDocumentById` and `getDocumentByPath`. The filter locale policy is built
+   * only when there are filters, and the collection definition is loaded only
+   * for `'omit'`.
+   */
+  private async appendSingleReadConditions(
+    conditions: SQL[],
+    view: typeof currentDocumentsView | typeof currentPublishedDocumentsView,
+    {
+      collection_id,
+      locale,
+      readMode,
+      filters,
+      onMissingLocale,
+      localeVisibility,
+    }: {
+      collection_id: string
+      locale: string
+      readMode: ReadMode | undefined
+      filters: DocumentFilter[] | undefined
+      onMissingLocale: MissingLocalePolicy | undefined
+      localeVisibility: LocaleVisibility | undefined
+    }
+  ): Promise<void> {
+    if (filters?.length) {
+      const policy = await this.buildFilterLocalePolicy(
+        collection_id,
+        filters,
+        onMissingLocale,
+        localeVisibility
+      )
+      const row = {
+        versionId: sql`${view.id}`,
+        documentId: sql`${view.document_id}`,
+        sourceLocale: sql`${view.source_locale}`,
+      }
+      const outerScope: OuterScope = {
+        docVersionId: sql`${view.id}`,
+        documentId: sql`${view.document_id}`,
+        status: sql`${view.status}`,
+        path: this.pathProjection(sql`${view.document_id}`, locale, sql`${view.source_locale}`),
+        sourceLocale: sql`${view.source_locale}`,
+        effectiveLocale: this.effectiveLocaleSql(
+          row,
+          locale,
+          onMissingLocale,
+          localeVisibility,
+          policy.advertiseByCollectionId.get(collection_id) ?? false
+        ),
+        effectiveLocaleMayWithhold: this.effectiveLocaleMayWithhold(
+          locale,
+          onMissingLocale,
+          localeVisibility
+        ),
+        policy,
+      }
+      for (const f of filters) {
+        conditions.push(this.buildFilterExists(f, locale, outerScope, readMode, 0))
+      }
+    }
+    // `onMissingLocale: 'omit'` — resolve to null when the document is not
+    // available in the requested locale (no version-locale ledger row).
+    const strictGate = this.localeAvailabilityExists(sql`${view.id}`, locale, onMissingLocale, {
+      documentId: sql`${view.document_id}`,
+      sourceLocale: sql`${view.source_locale}`,
+      visibility: localeVisibility,
+      advertiseLocales:
+        onMissingLocale === 'omit' &&
+        (await this.getDefinitionForCollection(collection_id)).advertiseLocales === true,
+    })
+    if (strictGate) {
+      conditions.push(strictGate)
+    }
+  }
+
+  /**
    * getDocumentById — gets the current version of a document by its logical document ID.
    *
    * When `lenient` is true, schema-mismatch warnings emitted during
@@ -982,55 +1059,14 @@ export class DocumentQueries implements IDocumentQueries {
       eq(view.collection_id, collection_id),
       eq(view.document_id, document_id),
     ]
-    if (filters?.length) {
-      const policy = await this.buildFilterLocalePolicy(
-        collection_id,
-        filters,
-        onMissingLocale,
-        localeVisibility
-      )
-      const row = {
-        versionId: sql`${view.id}`,
-        documentId: sql`${view.document_id}`,
-        sourceLocale: sql`${view.source_locale}`,
-      }
-      const outerScope: OuterScope = {
-        docVersionId: sql`${view.id}`,
-        documentId: sql`${view.document_id}`,
-        status: sql`${view.status}`,
-        path: this.pathProjection(sql`${view.document_id}`, locale, sql`${view.source_locale}`),
-        sourceLocale: sql`${view.source_locale}`,
-        effectiveLocale: this.effectiveLocaleSql(
-          row,
-          locale,
-          onMissingLocale,
-          localeVisibility,
-          policy.advertiseByCollectionId.get(collection_id) ?? false
-        ),
-        effectiveLocaleMayWithhold: this.effectiveLocaleMayWithhold(
-          locale,
-          onMissingLocale,
-          localeVisibility
-        ),
-        policy,
-      }
-      for (const f of filters) {
-        baseConditions.push(this.buildFilterExists(f, locale, outerScope, readMode, 0))
-      }
-    }
-    // `onMissingLocale: 'omit'` — resolve to null when the document is not
-    // available in the requested locale (no version-locale ledger row).
-    const strictGate = this.localeAvailabilityExists(sql`${view.id}`, locale, onMissingLocale, {
-      documentId: sql`${view.document_id}`,
-      sourceLocale: sql`${view.source_locale}`,
-      visibility: localeVisibility,
-      advertiseLocales:
-        onMissingLocale === 'omit' &&
-        (await this.getDefinitionForCollection(collection_id)).advertiseLocales === true,
+    await this.appendSingleReadConditions(baseConditions, view, {
+      collection_id,
+      locale,
+      readMode,
+      filters,
+      onMissingLocale,
+      localeVisibility,
     })
-    if (strictGate) {
-      baseConditions.push(strictGate)
-    }
     const [document] = await this.db
       .select(this.viewProjection(view, locale))
       .from(view)
@@ -1124,55 +1160,14 @@ export class DocumentQueries implements IDocumentQueries {
       eq(view.collection_id, collection_id),
       sql`${view.document_id} = ${this.resolveDocumentIdByPath(collection_id, path, locale)}`,
     ]
-    if (filters?.length) {
-      const policy = await this.buildFilterLocalePolicy(
-        collection_id,
-        filters,
-        onMissingLocale,
-        localeVisibility
-      )
-      const row = {
-        versionId: sql`${view.id}`,
-        documentId: sql`${view.document_id}`,
-        sourceLocale: sql`${view.source_locale}`,
-      }
-      const outerScope: OuterScope = {
-        docVersionId: sql`${view.id}`,
-        documentId: sql`${view.document_id}`,
-        status: sql`${view.status}`,
-        path: this.pathProjection(sql`${view.document_id}`, locale, sql`${view.source_locale}`),
-        sourceLocale: sql`${view.source_locale}`,
-        effectiveLocale: this.effectiveLocaleSql(
-          row,
-          locale,
-          onMissingLocale,
-          localeVisibility,
-          policy.advertiseByCollectionId.get(collection_id) ?? false
-        ),
-        effectiveLocaleMayWithhold: this.effectiveLocaleMayWithhold(
-          locale,
-          onMissingLocale,
-          localeVisibility
-        ),
-        policy,
-      }
-      for (const f of filters) {
-        baseConditions.push(this.buildFilterExists(f, locale, outerScope, readMode, 0))
-      }
-    }
-    // `onMissingLocale: 'omit'` — resolve to null when the document is not
-    // available in the requested locale (no version-locale ledger row).
-    const strictGate = this.localeAvailabilityExists(sql`${view.id}`, locale, onMissingLocale, {
-      documentId: sql`${view.document_id}`,
-      sourceLocale: sql`${view.source_locale}`,
-      visibility: localeVisibility,
-      advertiseLocales:
-        onMissingLocale === 'omit' &&
-        (await this.getDefinitionForCollection(collection_id)).advertiseLocales === true,
+    await this.appendSingleReadConditions(baseConditions, view, {
+      collection_id,
+      locale,
+      readMode,
+      filters,
+      onMissingLocale,
+      localeVisibility,
     })
-    if (strictGate) {
-      baseConditions.push(strictGate)
-    }
     const [document] = await this.db
       .select(this.viewProjection(view, locale))
       .from(view)

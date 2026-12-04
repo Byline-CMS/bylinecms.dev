@@ -953,39 +953,31 @@ export class DocumentQueries implements IDocumentQueries {
   }
 
   /**
-   * getDocumentById — gets the current version of a document by its logical document ID.
-   *
-   * When `lenient` is true, schema-mismatch warnings emitted during
-   * reconstruction are surfaced on the returned object as `restoreWarnings`
-   * rather than thrown. This is the admin edit path's "best-effort load"
-   * mode for documents written under a previous collection schema.
+   * Append the caller's `filters` and the `onMissingLocale: 'omit'` locale gate
+   * to a single-document read's conditions on a current-version view. Shared by
+   * `getDocumentById` and `getDocumentByPath`. The filter locale policy is built
+   * only when there are filters, and the collection definition is loaded only
+   * for `'omit'`.
    */
-  async getDocumentById({
-    collection_id,
-    document_id,
-    locale = 'en',
-    reconstruct = true,
-    readMode,
-    filters,
-    lenient = false,
-    onMissingLocale,
-    localeVisibility,
-  }: {
-    collection_id: string
-    document_id: string
-    locale?: string
-    reconstruct?: boolean
-    readMode?: ReadMode
-    filters?: DocumentFilter[]
-    lenient?: boolean
-    onMissingLocale?: MissingLocalePolicy
-    localeVisibility?: LocaleVisibility
-  }) {
-    const view = this.pickCurrentView(readMode)
-    const baseConditions: SQL[] = [
-      eq(view.collection_id, collection_id),
-      eq(view.document_id, document_id),
-    ]
+  private async appendSingleReadConditions(
+    conditions: SQL[],
+    view: typeof currentDocumentsView | typeof currentPublishedDocumentsView,
+    {
+      collection_id,
+      locale,
+      readMode,
+      filters,
+      onMissingLocale,
+      localeVisibility,
+    }: {
+      collection_id: string
+      locale: string
+      readMode: ReadMode | undefined
+      filters: DocumentFilter[] | undefined
+      onMissingLocale: MissingLocalePolicy | undefined
+      localeVisibility: LocaleVisibility | undefined
+    }
+  ): Promise<void> {
     if (filters?.length) {
       const policy = await this.buildFilterLocalePolicy(
         collection_id,
@@ -1019,7 +1011,7 @@ export class DocumentQueries implements IDocumentQueries {
         policy,
       }
       for (const f of filters) {
-        baseConditions.push(this.buildFilterExists(f, locale, outerScope, readMode, 0))
+        conditions.push(this.buildFilterExists(f, locale, outerScope, readMode, 0))
       }
     }
     const strictGate = this.localeAvailabilityExists(sql`${view.id}`, locale, onMissingLocale, {
@@ -1031,8 +1023,52 @@ export class DocumentQueries implements IDocumentQueries {
         (await this.getDefinitionForCollection(collection_id)).advertiseLocales === true,
     })
     if (strictGate) {
-      baseConditions.push(strictGate)
+      conditions.push(strictGate)
     }
+  }
+
+  /**
+   * getDocumentById — gets the current version of a document by its logical document ID.
+   *
+   * When `lenient` is true, schema-mismatch warnings emitted during
+   * reconstruction are surfaced on the returned object as `restoreWarnings`
+   * rather than thrown. This is the admin edit path's "best-effort load"
+   * mode for documents written under a previous collection schema.
+   */
+  async getDocumentById({
+    collection_id,
+    document_id,
+    locale = 'en',
+    reconstruct = true,
+    readMode,
+    filters,
+    lenient = false,
+    onMissingLocale,
+    localeVisibility,
+  }: {
+    collection_id: string
+    document_id: string
+    locale?: string
+    reconstruct?: boolean
+    readMode?: ReadMode
+    filters?: DocumentFilter[]
+    lenient?: boolean
+    onMissingLocale?: MissingLocalePolicy
+    localeVisibility?: LocaleVisibility
+  }) {
+    const view = this.pickCurrentView(readMode)
+    const baseConditions: SQL[] = [
+      eq(view.collection_id, collection_id),
+      eq(view.document_id, document_id),
+    ]
+    await this.appendSingleReadConditions(baseConditions, view, {
+      collection_id,
+      locale,
+      readMode,
+      filters,
+      onMissingLocale,
+      localeVisibility,
+    })
     const [document] = await this.db
       .select(this.viewProjection(view, locale))
       .from(view)
@@ -1126,53 +1162,14 @@ export class DocumentQueries implements IDocumentQueries {
       eq(view.collection_id, collection_id),
       sql`${view.document_id} = ${this.resolveDocumentIdByPath(collection_id, path, locale)}`,
     ]
-    if (filters?.length) {
-      const policy = await this.buildFilterLocalePolicy(
-        collection_id,
-        filters,
-        onMissingLocale,
-        localeVisibility
-      )
-      const row = {
-        versionId: sql`${view.id}`,
-        documentId: sql`${view.document_id}`,
-        sourceLocale: sql`${view.source_locale}`,
-      }
-      const outerScope: OuterScope = {
-        docVersionId: sql`${view.id}`,
-        documentId: sql`${view.document_id}`,
-        status: sql`${view.status}`,
-        path: this.pathProjection(sql`${view.document_id}`, locale, sql`${view.source_locale}`),
-        sourceLocale: sql`${view.source_locale}`,
-        effectiveLocale: this.effectiveLocaleSql(
-          row,
-          locale,
-          onMissingLocale,
-          localeVisibility,
-          policy.advertiseByCollectionId.get(collection_id) ?? false
-        ),
-        effectiveLocaleMayWithhold: this.effectiveLocaleMayWithhold(
-          locale,
-          onMissingLocale,
-          localeVisibility
-        ),
-        policy,
-      }
-      for (const f of filters) {
-        baseConditions.push(this.buildFilterExists(f, locale, outerScope, readMode, 0))
-      }
-    }
-    const strictGate = this.localeAvailabilityExists(sql`${view.id}`, locale, onMissingLocale, {
-      documentId: sql`${view.document_id}`,
-      sourceLocale: sql`${view.source_locale}`,
-      visibility: localeVisibility,
-      advertiseLocales:
-        onMissingLocale === 'omit' &&
-        (await this.getDefinitionForCollection(collection_id)).advertiseLocales === true,
+    await this.appendSingleReadConditions(baseConditions, view, {
+      collection_id,
+      locale,
+      readMode,
+      filters,
+      onMissingLocale,
+      localeVisibility,
     })
-    if (strictGate) {
-      baseConditions.push(strictGate)
-    }
     const [document] = await this.db
       .select(this.viewProjection(view, locale))
       .from(view)
