@@ -9,51 +9,46 @@
 /**
  * Measurement harness.
  *
- * Usage:
- *   tsx --env-file=packages/db-postgres/.env \
- *     benchmarks/storage/harness/run-bench.ts --scale 10000
+ * Usage (from the repository root):
+ *   pnpm --filter @byline/bench-storage bench -- --engine postgres|mysql --scale 10000
  *
- * Assumes `seed.ts` has been run at the same scale. Runs a fixed query mix
- * against the seeded bench collections, reports median / p95 per query
- * across 50 measured iterations (after 10 warmup iterations that are
- * discarded). Emits markdown to stdout — pipe to `results/` to publish.
+ * Assumes `seed.ts` has been run at the same scale on the same engine. Runs a
+ * fixed query mix against the seeded bench collections and reports median /
+ * p95 per query across 50 measured iterations (after 10 discarded warmup
+ * iterations). Emits markdown to stdout — pipe to `results/` to publish.
  *
- * EXPLAIN (ANALYZE, BUFFERS) is also captured once per query shape so the
- * plan can be reviewed alongside the timing numbers.
+ * The July harness also explained three hand-written statements. Those
+ * omitted the count, locale lookups and reconstruction the adapter actually
+ * runs, so they were removed; plans for the statements the adapter issues
+ * come from the separate diagnostic pass.
  */
 
+import { execSync } from 'node:child_process'
 import os from 'node:os'
 
 import { populateDocuments } from '@byline/core'
-import { pgAdapter } from '@byline/db-postgres'
-import { Pool } from 'pg'
 
 import { BENCH_ARTICLES_PATH, BENCH_MEDIA_PATH, benchCollections } from './collections.js'
+import { argValue, assertBenchTarget, connectionFor, openEngine, parseEngine } from './engine.js'
 
 // ---------------------------------------------------------------------------
 // CLI + env
 // ---------------------------------------------------------------------------
 
 const args = process.argv.slice(2)
-function arg(name: string): string | undefined {
-  const idx = args.indexOf(name)
-  return idx >= 0 ? args[idx + 1] : undefined
-}
+const USAGE = 'run-bench.ts --engine postgres|mysql --scale N [--warmup 10] [--iterations 50]'
+const engine = parseEngine(args, USAGE)
 
-const scale = Number(arg('--scale') ?? 0)
-const warmup = Number(arg('--warmup') ?? 10)
-const iterations = Number(arg('--iterations') ?? 50)
+const scale = Number(argValue(args, '--scale') ?? 0)
+const warmup = Number(argValue(args, '--warmup') ?? 10)
+const iterations = Number(argValue(args, '--iterations') ?? 50)
 
 if (!Number.isFinite(scale) || scale <= 0) {
-  console.error('usage: run-bench.ts --scale N [--warmup 10] [--iterations 50]')
+  console.error(`usage: ${USAGE}`)
   process.exit(1)
 }
 
-const connectionString = process.env.BYLINE_DB_POSTGRES_CONNECTION_STRING
-if (!connectionString) {
-  console.error('BYLINE_DB_POSTGRES_CONNECTION_STRING is not set')
-  process.exit(1)
-}
+const connectionString = connectionFor(engine)
 
 // ---------------------------------------------------------------------------
 // Timing helpers
@@ -102,15 +97,9 @@ async function measure(name: string, fn: () => Promise<unknown>): Promise<Stats>
 // ---------------------------------------------------------------------------
 
 async function main() {
-  const db = pgAdapter({
-    connectionString: connectionString!,
-    collections: benchCollections,
-    defaultContentLocale: 'en',
-  })
-
-  // Separate pool for raw EXPLAIN calls (avoid stepping on the adapter's
-  // query pipeline).
-  const explainPool = new Pool({ connectionString: connectionString! })
+  const bench = openEngine(engine, connectionString)
+  await assertBenchTarget(bench)
+  const db = bench.db
 
   // Resolve collection IDs.
   const articlesCol = await db.queries.collections.getCollectionByPath(BENCH_ARTICLES_PATH)
@@ -119,6 +108,19 @@ async function main() {
     throw new Error('bench collections not found — run seed.ts --scale N first')
   }
   const articlesCollectionId = articlesCol.id as string
+  const mediaCollectionId = mediaCol.id as string
+
+  // Actual fixture counts, so a partial or mismatched seed is visible in the report.
+  const countOf = async (collection_id: string) =>
+    (await db.queries.documents.findDocuments({ collection_id, page: 1, pageSize: 1 }))
+      .total as number
+  const articleCount = await countOf(articlesCollectionId)
+  const mediaCount = await countOf(mediaCollectionId)
+  if (articleCount !== scale) {
+    throw new Error(
+      `seeded article count ${articleCount} does not match --scale ${scale}; reseed first`
+    )
+  }
 
   // Sample a fixture document — pick the 5th from most-recent (arbitrary
   // but reproducible) so the timing target is a real document, not a
@@ -152,6 +154,102 @@ async function main() {
     orderBy: 'created_at',
     orderDirection: 'desc',
   })
+
+  // ---------------------------------------------------------------------------
+  // Fixture sanity checks (untimed). Each engine must return the same shape of
+  // results for the timed calls, or the comparison is meaningless.
+  // ---------------------------------------------------------------------------
+
+  const titleFilter = {
+    kind: 'field',
+    fieldName: 'title',
+    storeType: 'text',
+    valueColumn: 'value',
+    operator: '$contains',
+    value: 'storage',
+  } as const
+  const viewsSort = {
+    fieldName: 'views',
+    storeType: 'numeric',
+    valueColumn: 'value_integer',
+    direction: 'desc',
+  } as const
+
+  const sanity: string[] = []
+  function check(label: string, ok: boolean, detail: string) {
+    sanity.push(`- ${ok ? 'PASS' : 'FAIL'} — ${label}: ${detail}`)
+    if (!ok) throw new Error(`sanity check failed: ${label}: ${detail}`)
+  }
+
+  // Seed: topic index 11 of 15 is 'storage', so every i ≡ 11 (mod 15) matches.
+  const expectedMatches = scale > 11 ? Math.floor((scale - 1 - 11) / 15) + 1 : 0
+  const filtered = await db.queries.documents.findDocuments({
+    collection_id: articlesCollectionId,
+    page: 1,
+    pageSize: 20,
+    filters: [titleFilter],
+    sort: viewsSort,
+    orderBy: 'created_at',
+    orderDirection: 'desc',
+    locale: 'en',
+  })
+  check(
+    'filter matches',
+    filtered.total === expectedMatches,
+    `total=${filtered.total}, expected=${expectedMatches}`
+  )
+  const views = filtered.documents.map((d: any) => d.fields?.views as number)
+  check(
+    'filter page sorted by views desc',
+    filtered.documents.length === Math.min(20, expectedMatches) &&
+      views.every((v: number, i: number) => i === 0 || views[i - 1]! >= v),
+    `${filtered.documents.length} rows, views=${views.slice(0, 5).join(',')}…`
+  )
+
+  const page = await db.queries.documents.findDocuments({
+    collection_id: articlesCollectionId,
+    page: 1,
+    pageSize: 20,
+    orderBy: 'created_at',
+    orderDirection: 'desc',
+    locale: 'en',
+  })
+  const created = page.documents.map((d: any) => new Date(d.created_at).getTime())
+  check(
+    'page of 20 ordered by created_at desc',
+    page.documents.length === 20 &&
+      created.every((t: number, i: number) => i === 0 || created[i - 1]! >= t),
+    `${page.documents.length} rows`
+  )
+
+  const batch = await db.queries.documents.getDocumentsByDocumentIds({
+    collection_id: articlesCollectionId,
+    document_ids: batchIds,
+    locale: 'en',
+  })
+  check('batch of 50', batch.length === 50, `returned ${batch.length}`)
+
+  const populateProbe = populateSourceList.documents.map((d: any) =>
+    JSON.parse(JSON.stringify(d))
+  ) as Array<Record<string, any>>
+  await populateDocuments({
+    db,
+    collections: benchCollections,
+    collectionId: articlesCollectionId,
+    documents: populateProbe,
+    populate: true,
+    depth: 2,
+    locale: 'en',
+  })
+  const withHero = populateProbe.filter((d) => d.fields?.hero != null)
+  const resolvedHero = withHero.filter(
+    (d) => d.fields.hero?._resolved === true && d.fields.hero.document != null
+  )
+  check(
+    'populate resolves hero relations',
+    withHero.length > 0 && resolvedHero.length === withHero.length,
+    `${resolvedHero.length}/${withHero.length} of ${populateProbe.length} source docs resolved`
+  )
 
   // ---------------------------------------------------------------------------
   // Run the query mix
@@ -260,73 +358,6 @@ async function main() {
   })
 
   // ---------------------------------------------------------------------------
-  // Capture one EXPLAIN (ANALYZE, BUFFERS) per representative query
-  // ---------------------------------------------------------------------------
-
-  const explainOutput: Array<{ label: string; sql: string; plan: string[] }> = []
-
-  async function explain(label: string, sql: string, params: any[]) {
-    const r = await explainPool.query(`EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) ${sql}`, params)
-    explainOutput.push({
-      label,
-      sql,
-      plan: r.rows.map((row: any) => row['QUERY PLAN'] as string),
-    })
-  }
-
-  await explain(
-    'findDocuments list (page size 20)',
-    `
-    SELECT d.*
-    FROM byline_current_documents d
-    WHERE d.collection_id = $1
-    ORDER BY d.created_at DESC, d.id DESC
-    LIMIT 20 OFFSET 0
-    `,
-    [articlesCollectionId]
-  )
-
-  await explain(
-    'findDocuments with $contains + numeric sort',
-    `
-    SELECT d.*
-    FROM byline_current_documents d
-    LEFT JOIN LATERAL (
-      SELECT value_integer AS _sort_value
-      FROM byline_store_numeric
-      WHERE document_version_id = d.id
-        AND field_name = 'views'
-        AND (locale = 'en' OR locale = 'all')
-      LIMIT 1
-    ) _sort ON true
-    WHERE d.collection_id = $1
-      AND EXISTS (
-        SELECT 1 FROM byline_store_text
-        WHERE document_version_id = d.id
-          AND field_name = 'title'
-          AND (locale = 'en' OR locale = 'all')
-          AND value ILIKE '%storage%'
-      )
-    ORDER BY _sort._sort_value DESC NULLS LAST
-    LIMIT 20
-    `,
-    [articlesCollectionId]
-  )
-
-  await explain(
-    'getDocumentsByDocumentIds (batch of 50)',
-    `
-    SELECT *
-    FROM byline_current_documents
-    WHERE collection_id = $1
-      AND document_id = ANY($2)
-    `,
-    [articlesCollectionId, batchIds]
-  )
-
-  await explainPool.end()
-
-  // ---------------------------------------------------------------------------
   // Emit markdown report to stdout
   // ---------------------------------------------------------------------------
 
@@ -334,14 +365,34 @@ async function main() {
   const cpu = os.cpus()[0]?.model ?? 'unknown'
   const mem = `${Math.round(os.totalmem() / 1024 ** 3)} GB`
 
+  const serverVersion = await bench.serverVersion()
+  let revision = 'unknown'
+  try {
+    revision = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim()
+    // Top-level pathspec: the package script's cwd is benchmarks/storage.
+    if (execSync("git status --porcelain -- ':/packages'", { encoding: 'utf8' }).trim()) {
+      revision += ' (packages/ has uncommitted changes)'
+    }
+  } catch {
+    // not a git checkout
+  }
+
   const out: string[] = []
-  out.push(`# Storage benchmark — scale ${scale.toLocaleString()}`)
+  out.push(`# Storage benchmark — ${engine}, scale ${scale.toLocaleString()}`)
   out.push('')
   out.push(`- Run at: ${now}`)
+  out.push(`- Byline revision: ${revision}`)
+  out.push(`- Engine: ${serverVersion}`)
   out.push(`- Platform: ${os.platform()} ${os.arch()} / ${cpu} / ${mem} RAM`)
   out.push(`- Node: ${process.version}`)
   out.push(`- Warmup: ${warmup}, measured iterations: ${iterations}`)
-  out.push(`- Media pool: ${Math.max(20, Math.floor(scale / 50))} docs`)
+  out.push(
+    `- Fixture: ${articleCount.toLocaleString()} articles, ${mediaCount.toLocaleString()} media`
+  )
+  out.push('')
+  out.push('## Fixture sanity checks (untimed)')
+  out.push('')
+  for (const line of sanity) out.push(line)
   out.push('')
   out.push('## Query timings')
   out.push('')
@@ -353,22 +404,8 @@ async function main() {
     )
   }
   out.push('')
-  out.push('## EXPLAIN (ANALYZE, BUFFERS)')
-  out.push('')
-  for (const e of explainOutput) {
-    out.push(`### ${e.label}`)
-    out.push('')
-    out.push('```sql')
-    out.push(e.sql.trim())
-    out.push('```')
-    out.push('')
-    out.push('```')
-    for (const line of e.plan) out.push(line)
-    out.push('```')
-    out.push('')
-  }
-
   process.stdout.write(out.join('\n') + '\n')
+  await bench.close()
   process.exit(0)
 }
 

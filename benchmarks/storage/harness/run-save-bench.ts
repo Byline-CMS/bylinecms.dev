@@ -9,9 +9,12 @@
 /**
  * Single-locale save scenario.
  *
- * Usage:
- *   tsx --env-file=packages/db-postgres/.env \
- *     benchmarks/storage/harness/run-save-bench.ts --scale 10000
+ * Usage (from the repository root):
+ *   pnpm --filter @byline/bench-storage bench:save -- --engine postgres --scale 10000
+ *
+ * PostgreSQL only: this scenario was measured in November on PostgreSQL and is
+ * not part of the cross-engine comparison. `--engine mysql` is rejected before
+ * any connection is opened.
  *
  * Assumes `seed.ts` has been run at the same scale. Measures `updateDocument`
  * from `@byline/core/services` with `locale: 'en'`, changing one text field
@@ -33,41 +36,36 @@ import os from 'node:os'
 import { createSuperAdminContext } from '@byline/auth'
 import type { BylineLogger } from '@byline/core'
 import { type DocumentLifecycleContext, updateDocument } from '@byline/core/services'
-import { pgAdapter } from '@byline/db-postgres'
 
-import { BENCH_ARTICLES_PATH, BenchArticles, benchCollections } from './collections.js'
+import { BENCH_ARTICLES_PATH, BenchArticles } from './collections.js'
+import { argValue, assertBenchTarget, connectionFor, openEngine, parseEngine } from './engine.js'
 
 const args = process.argv.slice(2)
-function arg(name: string): string | undefined {
-  const idx = args.indexOf(name)
-  return idx >= 0 ? args[idx + 1] : undefined
+const USAGE = 'run-save-bench.ts --engine postgres --scale N [--warmup 10] [--iterations 50]'
+if (parseEngine(args, USAGE) !== 'postgres') {
+  console.error(`the save benchmark supports PostgreSQL only\nusage: ${USAGE}`)
+  process.exit(1)
 }
 
-const scale = Number(arg('--scale') ?? 0)
-const warmup = Number(arg('--warmup') ?? 10)
-const iterations = Number(arg('--iterations') ?? 50)
+const scale = Number(argValue(args, '--scale') ?? 0)
+const warmup = Number(argValue(args, '--warmup') ?? 10)
+const iterations = Number(argValue(args, '--iterations') ?? 50)
 
 if (!Number.isFinite(scale) || scale <= 0) {
-  console.error('usage: run-save-bench.ts --scale N [--warmup 10] [--iterations 50]')
+  console.error(`usage: ${USAGE}`)
   process.exit(1)
 }
 
-const connectionString = process.env.BYLINE_DB_POSTGRES_CONNECTION_STRING
-if (!connectionString) {
-  console.error('BYLINE_DB_POSTGRES_CONNECTION_STRING is not set')
-  process.exit(1)
-}
+const connectionString = connectionFor('postgres')
 
 function pick(sorted: number[], p: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))]!
 }
 
 async function main() {
-  const db = pgAdapter({
-    connectionString: connectionString!,
-    collections: benchCollections,
-    defaultContentLocale: 'en',
-  })
+  const bench = openEngine('postgres', connectionString)
+  await assertBenchTarget(bench)
+  const db = bench.db
 
   const col = await db.queries.collections.getCollectionByPath(BENCH_ARTICLES_PATH)
   if (!col) throw new Error('bench collections not found — run seed.ts --scale N first')

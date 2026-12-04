@@ -9,56 +9,48 @@
 /**
  * Seed harness.
  *
- * Usage:
- *   tsx --env-file=packages/db-postgres/.env benchmarks/storage/harness/seed.ts --scale 10000
- *   tsx --env-file=packages/db-postgres/.env benchmarks/storage/harness/seed.ts --teardown
- *
- * Or via the package script: `pnpm --filter @byline/bench-storage seed -- --scale 10000`.
+ * Usage (from the repository root):
+ *   pnpm --filter @byline/bench-storage seed -- --engine postgres --scale 10000
+ *   pnpm --filter @byline/bench-storage seed -- --engine mysql --teardown
  *
  * Idempotent: on start, drops existing bench collections (cascade to all
  * documents and store rows via the FK graph) and recreates them before
  * seeding. Safe to rerun.
  *
- * Uses tsx's native --env-file to pick up BYLINE_DB_POSTGRES_CONNECTION_STRING (avoids
- * needing `dotenv` as a dep). A missing connection string aborts with a
- * clear error rather than silently connecting to something unexpected.
+ * The connection comes from BYLINE_BENCH_POSTGRES_URL or BYLINE_BENCH_MYSQL_URL
+ * (see engine.ts). Nothing is read or written until the server confirms the
+ * connection is on `byline_bench_dev`.
  */
 
-import { pgAdapter } from '@byline/db-postgres'
-
+import { BENCH_ARTICLES_PATH, BENCH_MEDIA_PATH, BenchArticles, BenchMedia } from './collections.js'
 import {
-  BENCH_ARTICLES_PATH,
-  BENCH_MEDIA_PATH,
-  BenchArticles,
-  BenchMedia,
-  benchCollections,
-} from './collections.js'
+  argValue,
+  assertBenchTarget,
+  BENCH_DATABASE,
+  connectionFor,
+  openEngine,
+  parseEngine,
+} from './engine.js'
 
 // ---------------------------------------------------------------------------
 // CLI
 // ---------------------------------------------------------------------------
 
 const args = process.argv.slice(2)
-
-function arg(name: string): string | undefined {
-  const idx = args.indexOf(name)
-  return idx >= 0 ? args[idx + 1] : undefined
-}
+const USAGE =
+  'seed.ts --engine postgres|mysql --scale N [--chunk 40] | --engine postgres|mysql --teardown'
+const engine = parseEngine(args, USAGE)
 
 const teardownOnly = args.includes('--teardown')
-const scale = Number(arg('--scale') ?? 1000)
-const chunkSize = Number(arg('--chunk') ?? 40)
+const scale = Number(argValue(args, '--scale') ?? 1000)
+const chunkSize = Number(argValue(args, '--chunk') ?? 40)
 
 if (!teardownOnly && (!Number.isFinite(scale) || scale <= 0)) {
-  console.error('usage: seed.ts --scale N [--chunk 40] | --teardown')
+  console.error(`usage: ${USAGE}`)
   process.exit(1)
 }
 
-const connectionString = process.env.BYLINE_DB_POSTGRES_CONNECTION_STRING
-if (!connectionString) {
-  console.error('BYLINE_DB_POSTGRES_CONNECTION_STRING is not set')
-  process.exit(1)
-}
+const connectionString = connectionFor(engine)
 
 // ---------------------------------------------------------------------------
 // Deterministic content generators
@@ -194,13 +186,11 @@ function mediaContent(i: number) {
 // ---------------------------------------------------------------------------
 
 async function main() {
-  const db = pgAdapter({
-    connectionString: connectionString!,
-    collections: benchCollections,
-    defaultContentLocale: 'en',
-  })
+  const bench = openEngine(engine, connectionString)
+  await assertBenchTarget(bench)
+  const db = bench.db
 
-  console.log(`connected to ${connectionString!.replace(/:[^:@]+@/, ':***@')}`)
+  console.log(`${engine}: connected to ${BENCH_DATABASE}`)
 
   // --- Teardown any pre-existing bench collections (cascade removes docs).
   for (const path of [BENCH_ARTICLES_PATH, BENCH_MEDIA_PATH]) {
@@ -213,6 +203,7 @@ async function main() {
 
   if (teardownOnly) {
     console.log('teardown complete')
+    await bench.close()
     process.exit(0)
   }
 
@@ -296,6 +287,12 @@ async function main() {
     `articles seeded: ${scale} in ${(articleElapsed / 1000).toFixed(1)}s (${(scale / (articleElapsed / 1000)).toFixed(0)} docs/s)`
   )
 
+  // Steady state before anyone measures (see BenchEngine.analyze).
+  const analyzeStart = performance.now()
+  await bench.analyze()
+  console.log(`analyzed in ${((performance.now() - analyzeStart) / 1000).toFixed(1)}s`)
+
+  await bench.close()
   process.exit(0)
 }
 

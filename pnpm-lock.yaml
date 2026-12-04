@@ -403,19 +403,16 @@ importers:
       '@byline/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@byline/db-mysql':
+        specifier: workspace:*
+        version: link:../../packages/db-mysql
       '@byline/db-postgres':
         specifier: workspace:*
         version: link:../../packages/db-postgres
-      pg:
-        specifier: ^8.23.1
-        version: 8.23.1
     devDependencies:
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
-      '@types/pg':
-        specifier: ^8.23.1
-        version: 8.23.1
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
