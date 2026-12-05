@@ -2,6 +2,11 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 import { databaseAdapterDefinition } from '../lib/database/adapters.js'
+import {
+  applicationTransport,
+  reportApplicationTransport,
+  suppliedAdminUrl,
+} from '../lib/database/transport.js'
 import { buildDbUrl, defaultDbPort } from '../lib/database/urls.js'
 import { ensureGitignore } from '../lib/gitignore.js'
 import {
@@ -121,12 +126,28 @@ export const envPhase: Phase = {
       const adapter = databaseAdapterDefinition(a.dbAdapter)
       const dbPassword = await resolveDbPassword(ctx, dbKey, adapter.label)
       if (!dbPassword) return { state: 'blocked' }
-      values.secret[dbKey] = buildDbUrl(a.dbAdapter, {
+      const target = {
         host: a.dbHost,
         port: a.dbPort ?? defaultDbPort(a.dbAdapter),
         user: a.dbUser,
-        password: dbPassword,
         database: a.dbName,
+      }
+      let transport: ReturnType<typeof applicationTransport>
+      try {
+        transport = applicationTransport(a.dbAdapter, target, {
+          adminUrl: suppliedAdminUrl(ctx, a.dbAdapter),
+          applicationUrl: process.env[dbKey],
+          stored: a.dbApplicationTransport,
+        })
+      } catch (error) {
+        ctx.logger.error((error as Error).message)
+        return { state: 'blocked' }
+      }
+      reportApplicationTransport(ctx, transport)
+      values.secret[dbKey] = buildDbUrl(a.dbAdapter, {
+        ...target,
+        password: dbPassword,
+        allowPublicKeyRetrieval: transport.allowPublicKeyRetrieval,
       })
     }
 

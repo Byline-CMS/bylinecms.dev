@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   assertSupportedMySqlVersion,
+  connectionOptions,
   MYSQL_MINIMUM_VERSION,
   mysqlAccountSql,
   mysqlProvisionStatements,
@@ -70,5 +71,27 @@ describe('MySQL SQL escaping', () => {
     expect(statements).toContain(
       "GRANT ALL PRIVILEGES ON `byline``content`.* TO 'editor\\'ops'@'%'"
     )
+  })
+})
+
+describe('MySQL administrator connection options', () => {
+  it('passes key retrieval and a bare IPv6 host to the driver', () => {
+    expect(
+      connectionOptions('mysql://root:test@[::1]:3306/mysql?allowPublicKeyRetrieval=true')
+    ).toMatchObject({ host: '::1', port: 3306, allowPublicKeyRetrieval: true })
+  })
+
+  it('leaves key retrieval off by default', () => {
+    expect(connectionOptions('mysql://root:test@127.0.0.1:3306/mysql')).not.toHaveProperty(
+      'allowPublicKeyRetrieval'
+    )
+  })
+
+  it('refuses key retrieval combined with TLS options', () => {
+    expect(() =>
+      connectionOptions(
+        'mysql://root:test@db.example.test:3306/mysql?allowPublicKeyRetrieval=true&ssl=%7B%7D'
+      )
+    ).toThrow('refuses this URL')
   })
 })

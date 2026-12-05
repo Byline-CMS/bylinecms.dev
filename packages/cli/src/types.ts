@@ -78,6 +78,18 @@ export interface Answers {
   dbPort?: number
   dbName?: string
   dbUser?: string
+  /**
+   * MySQL only: the application URL setting that db-init used for the baseline,
+   * bound to the target it was decided for, so a resumed run writes the same
+   * runtime URL. Holds no credentials.
+   */
+  dbApplicationTransport?: {
+    host: string
+    port: number
+    user: string
+    database: string
+    allowPublicKeyRetrieval: true
+  }
   adminPath?: string
   signInPath?: string
   uiDir?: string

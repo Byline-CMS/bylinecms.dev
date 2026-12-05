@@ -163,6 +163,83 @@ it('resumes an interrupted MySQL baseline with the existing credentials and skip
   expect(calls[1]).toMatchObject({ type: 'baseline', args: { resumeOnly: true } })
 })
 
+describe('MySQL application transport', () => {
+  const key = 'BYLINE_DB_MYSQL_CONNECTION_STRING'
+  const saved = process.env[key]
+  afterEach(() => {
+    if (saved === undefined) delete process.env[key]
+    else process.env[key] = saved
+  })
+
+  function loopbackContext(adminQuery: string, logger?: Logger) {
+    delete process.env[key]
+    const { ctx, calls } = testContext(
+      'mysql',
+      { exists: false, objects: [] },
+      { port: 3306, logger }
+    )
+    ctx.state.patchAnswers({ dbHost: '127.0.0.1' })
+    ctx.secrets.adminUrl = `mysql://admin:secret@127.0.0.1:3306/mysql${adminQuery}`
+    ctx.secrets.dbPassword = 'application-password'
+    return { ctx, calls }
+  }
+
+  it('uses and records the loopback administrator opt-in for the baseline', async () => {
+    const { ctx, calls } = loopbackContext('?allowPublicKeyRetrieval=true')
+
+    expect((await dbInitPhase.apply(await dbInitPhase.plan(ctx), ctx)).state).toBe('done')
+    const baseline = calls.find((call) => call.type === 'baseline')
+    expect(baseline?.type === 'baseline' && baseline.args.applicationUrl).toMatch(
+      /\/byline\?allowPublicKeyRetrieval=true$/
+    )
+    expect(ctx.state.get().answers.dbApplicationTransport).toEqual({
+      host: '127.0.0.1',
+      port: 3306,
+      user: 'byline',
+      database: 'byline',
+      allowPublicKeyRetrieval: true,
+    })
+  })
+
+  it('ignores and clears an earlier recorded opt-in when a new baseline has none', async () => {
+    const { ctx, calls } = loopbackContext('')
+    ctx.state.patchAnswers({
+      dbApplicationTransport: {
+        host: '127.0.0.1',
+        port: 3306,
+        user: 'byline',
+        database: 'byline',
+        allowPublicKeyRetrieval: true,
+      },
+    })
+
+    expect((await dbInitPhase.apply(await dbInitPhase.plan(ctx), ctx)).state).toBe('done')
+    const baseline = calls.find((call) => call.type === 'baseline')
+    expect(baseline?.type === 'baseline' && baseline.args.applicationUrl).not.toContain('?')
+    expect(ctx.state.get().answers.dbApplicationTransport).toBeUndefined()
+  })
+
+  it.each([
+    ['ssl', 'ssl=%7B%22rejectUnauthorized%22%3Atrue%7D'],
+    ['serverPublicKey', 'serverPublicKey=pinned'],
+  ])(
+    'refuses an explicit application URL combining key retrieval with %s before provisioning',
+    async (_label, secured) => {
+      const messages: string[] = []
+      const { ctx, calls } = loopbackContext(
+        '?allowPublicKeyRetrieval=true',
+        capturingLogger(messages)
+      )
+      process.env[key] =
+        `mysql://byline:pw@127.0.0.1:3306/byline?allowPublicKeyRetrieval=true&${secured}`
+
+      expect((await dbInitPhase.apply(await dbInitPhase.plan(ctx), ctx)).state).toBe('blocked')
+      expect(calls.map((call) => call.type)).toEqual(['inspect'])
+      expect(messages.join('\n')).toContain('refuses this URL')
+    }
+  )
+})
+
 function testContext(
   adapter: DatabaseAdapterId,
   inspection: DbTargetInspection,

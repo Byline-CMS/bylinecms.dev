@@ -7,6 +7,13 @@ export interface DbConnectionParts {
   user: string
   password: string
   database: string
+  /**
+   * MySQL only. Lets mysql2 fetch the server's RSA public key for a
+   * `caching_sha2_password` login over a non-TLS connection. Written to and
+   * read from the URL as `?allowPublicKeyRetrieval=true`; any other value, and
+   * every other query parameter, is ignored.
+   */
+  allowPublicKeyRetrieval?: boolean
 }
 
 export interface DatabaseUrlCodec {

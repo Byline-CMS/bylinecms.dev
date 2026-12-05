@@ -161,17 +161,21 @@ async function verifiedServerVersion(connection: Connection): Promise<string> {
   return version
 }
 
-function connectionOptions(raw: string): ConnectionOptions {
+/** mysql2 options for an administrator URL. Exported for tests. */
+export function connectionOptions(raw: string): ConnectionOptions {
   const parsed = parseDbUrl(raw, 'mysql')
   const database = parsed.database || databaseAdapterDefinition('mysql').defaultAdminDatabase
   const connection = withDbDatabase(parsed, database)
   return {
-    host: connection.host,
+    // URL hostnames keep IPv6 brackets; mysql2 passes an options host straight
+    // to the socket, which needs the bare address.
+    host: connection.host.replace(/^\[(.*)\]$/, '$1'),
     port: connection.port,
     user: connection.user,
     password: connection.password,
     database: connection.database,
     timezone: 'Z',
+    ...(connection.allowPublicKeyRetrieval === true ? { allowPublicKeyRetrieval: true } : {}),
   }
 }
 

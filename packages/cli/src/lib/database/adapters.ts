@@ -1,6 +1,10 @@
 import type { DatabaseAdapterId } from '../../types.js'
 import type { DatabaseUrlCodec, DbConnectionParts } from './urls.js'
 
+const PUBLIC_KEY_RETRIEVAL_PARAM = 'allowPublicKeyRetrieval'
+/** Query parameters that configure TLS or a trusted server key for mysql2. */
+const SECURED_TRANSPORT_PARAM = /^(ssl|serverPublicKey)/i
+
 export interface DatabaseAdapterDefinition {
   id: DatabaseAdapterId
   label: string
@@ -52,6 +56,7 @@ export const DATABASE_ADAPTERS = {
       preferredProtocol: 'mysql',
       acceptedProtocols: ['mysql:'],
       defaultPort: 3306,
+      publicKeyRetrieval: true,
     }),
     defaultAdminDatabase: 'mysql',
     prerequisites: [],
@@ -78,6 +83,8 @@ function singleHostUrlCodec(options: {
   preferredProtocol: string
   acceptedProtocols: readonly string[]
   defaultPort: number
+  /** Round-trip `allowPublicKeyRetrieval=true` (MySQL only). */
+  publicKeyRetrieval?: boolean
 }): DatabaseUrlCodec {
   return {
     acceptedProtocols: options.acceptedProtocols,
@@ -92,7 +99,11 @@ function singleHostUrlCodec(options: {
         connection.host.includes(':') && !connection.host.startsWith('[')
           ? `[${connection.host}]`
           : connection.host
-      return `${options.preferredProtocol}://${user}:${password}@${host}:${port}/${database}`
+      const query =
+        options.publicKeyRetrieval && connection.allowPublicKeyRetrieval === true
+          ? `?${PUBLIC_KEY_RETRIEVAL_PARAM}=true`
+          : ''
+      return `${options.preferredProtocol}://${user}:${password}@${host}:${port}/${database}${query}`
     },
 
     parse(raw: string): DbConnectionParts {
@@ -100,13 +111,30 @@ function singleHostUrlCodec(options: {
       if (!options.acceptedProtocols.includes(url.protocol)) {
         throw new Error(`expected ${options.adapter} connection URL, got ${url.protocol}`)
       }
-      return {
+      const parts: DbConnectionParts = {
         host: url.hostname,
         port: url.port ? Number(url.port) : options.defaultPort,
         user: decodeURIComponent(url.username),
         password: decodeURIComponent(url.password),
         database: decodeURIComponent(url.pathname.replace(/^\//, '')),
       }
+      if (
+        options.publicKeyRetrieval &&
+        url.searchParams.get(PUBLIC_KEY_RETRIEVAL_PARAM) === 'true'
+      ) {
+        const secured = [...url.searchParams.keys()].filter((key) =>
+          SECURED_TRANSPORT_PARAM.test(key)
+        )
+        if (secured.length > 0) {
+          // The CLI does not pass TLS or pinned-key options to the driver. Keeping
+          // only key retrieval would downgrade the connection the operator asked for.
+          throw new Error(
+            `${options.adapter} connection URL combines ${PUBLIC_KEY_RETRIEVAL_PARAM}=true with ${secured.join(', ')}; the CLI does not support TLS or pinned-key options, so it refuses this URL rather than connect without them`
+          )
+        }
+        parts.allowPublicKeyRetrieval = true
+      }
+      return parts
     },
   }
 }

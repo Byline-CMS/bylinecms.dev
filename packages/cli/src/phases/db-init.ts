@@ -5,6 +5,14 @@ import {
   isValidDatabaseIdentifier,
 } from '../lib/database/provisioner.js'
 import { classifyDbTarget, type DbTargetState } from '../lib/database/state.js'
+import {
+  type ApplicationTransport,
+  applicationTransport,
+  configuredApplicationUrl,
+  recordedTransport,
+  reportApplicationTransport,
+  suppliedAdminUrl,
+} from '../lib/database/transport.js'
 import { buildDbUrl, parseDbUrl } from '../lib/database/urls.js'
 import { CLI_PACKAGE_VERSION } from '../lib/release-policy.js'
 import type { Context } from '../context.js'
@@ -136,6 +144,27 @@ export const dbInitPhase: Phase = {
     if (!password) return { state: 'blocked' }
     ctx.secrets.dbPassword = password
 
+    // Decide the application connection settings before anything is changed, so
+    // a refused or unreadable URL blocks setup instead of failing after provisioning.
+    const target = {
+      host: answers.dbHost,
+      port: applicationPort,
+      user: answers.dbUser,
+      database: answers.dbName,
+    }
+    let transport: ApplicationTransport
+    try {
+      transport = applicationTransport(adapter, target, {
+        adminUrl,
+        // A new baseline decides afresh: the recorded setting only finishes env
+        // generation for the baseline that recorded it.
+        applicationUrl: adapter === 'mysql' ? configuredApplicationUrl(ctx, adapter) : undefined,
+      })
+    } catch (error) {
+      ctx.logger.error((error as Error).message)
+      return { state: 'blocked' }
+    }
+
     await provisioner.verifyBaselineAssets?.()
     if (!resumeOnly)
       await provisioner.provisionTarget({
@@ -147,17 +176,19 @@ export const dbInitPhase: Phase = {
         logger: ctx.logger,
       })
 
+    reportApplicationTransport(ctx, transport)
     const applicationUrl = buildDbUrl(adapter, {
-      host: answers.dbHost,
-      port: applicationPort,
-      user: answers.dbUser,
+      ...target,
       password,
-      database: answers.dbName,
+      allowPublicKeyRetrieval: transport.allowPublicKeyRetrieval,
     })
     await provisioner.applyBaseline({
       applicationUrl,
       resumeOnly,
       logger: ctx.logger,
+    })
+    ctx.state.patchAnswers({
+      dbApplicationTransport: recordedTransport(adapter, target, transport),
     })
 
     return { state: 'done' }
@@ -212,11 +243,7 @@ async function resolveAdminUrl(
   host: string,
   port?: number
 ): Promise<string | null> {
-  const suppliedUrl =
-    ctx.secrets.adminUrl ??
-    (adapter === 'postgres'
-      ? process.env.BYLINE_CLI_POSTGRES_ADMIN_URL
-      : process.env.BYLINE_CLI_MYSQL_ADMIN_URL)
+  const suppliedUrl = suppliedAdminUrl(ctx, adapter)
   if (suppliedUrl) {
     try {
       parseDbUrl(suppliedUrl, adapter)

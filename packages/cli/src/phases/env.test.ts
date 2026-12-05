@@ -7,6 +7,7 @@ import { envSpecsForAdapter } from '../manifest/env.js'
 import { createTestContext } from '../test-helpers.js'
 import { envPhase } from './env.js'
 import type { Context } from '../context.js'
+import type { Answers } from '../types.js'
 
 const contexts: Context[] = []
 
@@ -93,4 +94,72 @@ it('blocks a genuinely fresh state with no selected database', async () => {
     'BYLINE_SUPERADMIN_EMAIL',
     'BYLINE_SUPERADMIN_PASSWORD',
   ])
+})
+
+describe('MySQL application transport in .env.local', () => {
+  const answers = {
+    dbAdapter: 'mysql',
+    dbPort: 3306,
+    dbName: 'byline_dev',
+    dbUser: 'byline',
+  } as const
+  const saved = process.env.BYLINE_CLI_MYSQL_ADMIN_URL
+
+  afterEach(() => {
+    if (saved === undefined) delete process.env.BYLINE_CLI_MYSQL_ADMIN_URL
+    else process.env.BYLINE_CLI_MYSQL_ADMIN_URL = saved
+  })
+
+  async function writtenUrl(
+    host: string,
+    adminUrl: string | undefined,
+    extra: Answers = {}
+  ): Promise<string> {
+    if (adminUrl === undefined) delete process.env.BYLINE_CLI_MYSQL_ADMIN_URL
+    else process.env.BYLINE_CLI_MYSQL_ADMIN_URL = adminUrl
+    const ctx = createTestContext({ ...answers, dbHost: host, ...extra })
+    contexts.push(ctx)
+    ctx.secrets.dbPassword = 'password'
+    expect((await envPhase.apply(await envPhase.plan(ctx), ctx)).state).toBe('done')
+    const line = readFileSync(ctx.resolve('.env.local'), 'utf8')
+      .split('\n')
+      .find((l) => l.startsWith('BYLINE_DB_MYSQL_CONNECTION_STRING='))
+    return line ?? ''
+  }
+
+  it('carries the loopback administrator opt-in into the application URL', async () => {
+    expect(
+      await writtenUrl(
+        '127.0.0.1',
+        'mysql://root:test@127.0.0.1:3306/mysql?allowPublicKeyRetrieval=true&charset=utf8mb4'
+      )
+    ).toMatch(/\/byline_dev\?allowPublicKeyRetrieval=true"?$/)
+  })
+
+  it('does not carry the opt-in to a remote application URL', async () => {
+    expect(
+      await writtenUrl(
+        'db.example.test',
+        'mysql://root:test@db.example.test:3306/mysql?allowPublicKeyRetrieval=true'
+      )
+    ).not.toContain('?')
+  })
+
+  it('writes no query string by default', async () => {
+    expect(await writtenUrl('127.0.0.1', undefined)).not.toContain('?')
+  })
+
+  it('writes the setting db-init recorded when a resumed run has no administrator URL', async () => {
+    expect(
+      await writtenUrl('127.0.0.1', undefined, {
+        dbApplicationTransport: {
+          host: '127.0.0.1',
+          port: 3306,
+          user: 'byline',
+          database: 'byline_dev',
+          allowPublicKeyRetrieval: true,
+        },
+      })
+    ).toMatch(/\/byline_dev\?allowPublicKeyRetrieval=true"?$/)
+  })
 })
