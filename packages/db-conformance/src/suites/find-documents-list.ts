@@ -47,6 +47,15 @@ const OtherCollectionConfig: CollectionDefinition = {
   ],
 }
 
+const TieCollectionConfig: CollectionDefinition = {
+  path: `find-list-ties-${timestamp}`,
+  labels: { singular: 'FindListTie', plural: 'FindListTies' },
+  fields: [
+    { name: 'title', type: 'text' },
+    { name: 'rank', type: 'integer' },
+  ],
+}
+
 const storageFilter = {
   kind: 'field',
   fieldName: 'title',
@@ -67,6 +76,7 @@ export function findDocumentsListSuite(hooks: ConformanceHooks): void {
   let adapter: IDbAdapter
   let listId = ''
   let otherId = ''
+  let tieId = ''
 
   /** Version ids the list must surface, keyed by document id. */
   const currentVersion = new Map<string, string>()
@@ -128,7 +138,11 @@ export function findDocumentsListSuite(hooks: ConformanceHooks): void {
   describe('findDocuments list results and totals', () => {
     beforeAll(async () => {
       await hooks.truncate()
-      adapter = await hooks.createAdapter([ListCollectionConfig, OtherCollectionConfig])
+      adapter = await hooks.createAdapter([
+        ListCollectionConfig,
+        OtherCollectionConfig,
+        TieCollectionConfig,
+      ])
 
       const [list] = await adapter.commands.collections.create(
         ListCollectionConfig.path,
@@ -237,7 +251,7 @@ export function findDocumentsListSuite(hooks: ConformanceHooks): void {
     })
 
     afterAll(async () => {
-      for (const id of [listId, otherId]) {
+      for (const id of [listId, otherId, tieId]) {
         try {
           if (id) await adapter.commands.collections.delete(id)
         } catch (error) {
@@ -283,6 +297,66 @@ export function findDocumentsListSuite(hooks: ConformanceHooks): void {
         expect(result.documents.map((d: any) => d.fields.rank)).toEqual([5, 4, 3])
       })
     })
+
+    if (hooks.setVersionCreatedAt) {
+      describe('document-order ties', () => {
+        // Three documents in their own collection, forced to one `created_at`,
+        // so the document-level order can only be decided by its tiebreaker.
+        const tied: string[] = []
+        beforeAll(async () => {
+          const [tie] = await adapter.commands.collections.create(
+            TieCollectionConfig.path,
+            TieCollectionConfig
+          )
+          if (tie == null) throw new Error('Failed to create tie collection')
+          tieId = tie.id
+          const versions: string[] = []
+          for (const title of ['Tie One', 'Tie Two', 'Tie Three']) {
+            const { documentId, versionId } = await create(
+              tieId,
+              TieCollectionConfig,
+              { title, rank: 1 },
+              'draft'
+            )
+            tied.push(documentId)
+            versions.push(versionId)
+          }
+          await hooks.setVersionCreatedAt?.(versions, new Date('2030-01-01T00:00:00.000Z'))
+        })
+
+        function listOther(options: Record<string, unknown>) {
+          return adapter.queries.documents.findDocuments({
+            collection_id: tieId,
+            locale: 'en',
+            page: 1,
+            pageSize: 50,
+            ...options,
+          })
+        }
+
+        it('orders tied rows by document id in the requested direction', async () => {
+          const desc = await listOther({ orderBy: 'created_at', orderDirection: 'desc' })
+          const asc = await listOther({ orderBy: 'created_at', orderDirection: 'asc' })
+          expect(desc.documents.map((d: any) => d.document_id)).toEqual([...tied].sort().reverse())
+          expect(asc.documents.map((d: any) => d.document_id)).toEqual([...tied].sort())
+        })
+
+        it('pages through tied rows without repeating or skipping any', async () => {
+          const full = await listOther({ orderBy: 'created_at', orderDirection: 'desc' })
+          const paged: string[] = []
+          for (let page = 1; page <= full.total; page++) {
+            const one = await listOther({
+              orderBy: 'created_at',
+              orderDirection: 'desc',
+              page,
+              pageSize: 1,
+            })
+            paged.push(...one.documents.map((d: any) => d.document_id as string))
+          }
+          expect(paged).toEqual(full.documents.map((d: any) => d.document_id as string))
+        })
+      })
+    }
 
     describe('no matches', () => {
       it('returns no documents and a zero total on the first page', async () => {

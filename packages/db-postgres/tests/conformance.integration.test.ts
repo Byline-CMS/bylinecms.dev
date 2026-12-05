@@ -28,9 +28,9 @@ import { DocumentQueries } from '../src/modules/storage/storage-queries.js'
 import type { AdminStore } from '@byline/admin'
 import type { CollectionDefinition, IDbAdapter, ISchedulerStore } from '@byline/core'
 import { runAdapterConformanceSuite } from '@byline/db-conformance'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 
-import { auditLog, documents } from '../src/database/schema/index.js'
+import { auditLog, documents, documentVersions } from '../src/database/schema/index.js'
 import { pgAdapter } from '../src/index.js'
 import { assertTestDatabase, migrateTestDatabase, resetTestDatabase } from '../src/lib/test-db.js'
 import { setupTestDB, teardownTestDB } from '../src/lib/test-helper.js'
@@ -51,6 +51,12 @@ function getConnectionString(): string {
 }
 
 runAdapterConformanceSuite({
+  async setVersionCreatedAt(versionIds, createdAt) {
+    await setupTestDB([])
+      .db.update(documentVersions)
+      .set({ created_at: createdAt })
+      .where(inArray(documentVersions.id, versionIds))
+  },
   async seedDocumentSourceLocale(documentId, locale) {
     await setupTestDB([])
       .db.update(documents)

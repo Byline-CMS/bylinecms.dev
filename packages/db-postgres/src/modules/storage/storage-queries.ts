@@ -2883,8 +2883,8 @@ export class DocumentQueries implements IDocumentQueries {
     // until the editor drags them into position.
     if (orderBy === 'order_key') {
       return direction === 'desc'
-        ? sql`d.order_key DESC NULLS LAST, d.created_at DESC`
-        : sql`d.order_key ASC NULLS LAST, d.created_at DESC`
+        ? sql`d.order_key DESC NULLS LAST, d.created_at DESC, d.document_id DESC`
+        : sql`d.order_key ASC NULLS LAST, d.created_at DESC, d.document_id DESC`
     }
     const columnMap: Record<string, string> = {
       document_id: 'd.document_id',
@@ -2892,7 +2892,15 @@ export class DocumentQueries implements IDocumentQueries {
       updated_at: 'd.updated_at',
     }
     const col = columnMap[orderBy] ?? 'd.created_at'
-    return direction === 'desc' ? sql`${sql.raw(col)} DESC` : sql`${sql.raw(col)} ASC`
+    // `document_id` (UUIDv7, unique) breaks ties in the same direction, so rows
+    // sharing a timestamp have a defined order and pagination neither repeats
+    // nor skips them. Ordering by `document_id` itself needs no tiebreaker.
+    if (col === 'd.document_id') {
+      return direction === 'desc' ? sql`d.document_id DESC` : sql`d.document_id ASC`
+    }
+    return direction === 'desc'
+      ? sql`${sql.raw(col)} DESC, d.document_id DESC`
+      : sql`${sql.raw(col)} ASC, d.document_id ASC`
   }
 }
 

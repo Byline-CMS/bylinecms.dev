@@ -91,6 +91,12 @@ export { versioningSuite } from './suites/versioning.js'
 export interface ConformanceHooks {
   /** Seed a source-locale fixture; callers supply equally complete locale maps. */
   seedDocumentSourceLocale(documentId: string, locale: string): Promise<void>
+  /**
+   * Test-only: set the given document versions' `created_at` to one instant,
+   * so ordering cases can create genuine ties. Optional — the cases that need
+   * it are not registered for an adapter that omits it.
+   */
+  setVersionCreatedAt?(versionIds: string[], createdAt: Date): Promise<void>
   /** Test-only interposition between source SELECT and field reconstruction. */
   withSourceReadBarrier<T>(writer: () => Promise<void>, read: () => Promise<T>): Promise<T>
   observeRevisionContention?: SingletonContentionObserver
