@@ -271,4 +271,17 @@ The field-sort path already breaks ties on `created_at` and then `document_id`, 
 
 **New finding: document-ordered list pages have no deterministic tiebreaker.** Rows sharing a `created_at` can change order between plans, or between pages of one listing, so pagination may repeat or skip rows at a tie on a page boundary. This was observed only as the fixture's shared timestamps. No repeat or skip was reproduced. The proposed fix is to add `document_id` in the same direction, as the field-sort path does. That makes tie order defined, which is a behaviour change for ties only, and it would let a deferred join be verified against an identical order. It is recorded as a separate decision, not taken here.
 
+**P7 remainder (`select` passdown on single reads): not pursued, because a projected read cannot match today's results.**
+
+What `findById` and `findByPath` do now:
+
+1. The adapter reconstructs the whole document.
+2. `trimFields` removes the unselected keys from `fields` only (`packages/client/src/collection-handle.ts`, `trimFields`).
+3. `shapeDocument` still reports `_restoreWarnings` and `_unavailableBlocks` for omitted fields (`packages/client/src/response.ts:39–43`).
+4. A strict read still throws on a restore error in an omitted field.
+
+A projected read never loads the omitted fields' rows, so in each of those cases it would return different results or different errors. Whether a document is such a case is only known after the full restore. That means the rule of keeping the full path wherever an equivalent projection needs it leaves no read that can safely project. The only figure available is the sweep's 0.7 ms difference between two adapter read shapes, a full and a title-only reconstruction. It is not an estimate of the SDK saving, and it does not justify changing those results.
+
+**Related difference, recorded only.** `find` with `select` already projects at the adapter (`fields: select`). It selects store tables, not fields, so omitted fields that share a loaded store table still take part in restoration, and list reads are strict. A list read's diagnostics can therefore differ from a single read's for the same document. Aligning the two is a separate behaviour decision.
+
 **Still deferred:** P3 stage 3 (shared query-building SQL), P6 (concurrent independent reads), P8 (pending the tiebreaker decision), P4 on MySQL (it would need the page restructured so the window runs before the path projection and document join), and option B (#114).
