@@ -2432,35 +2432,22 @@ export class DocumentQueries implements IDocumentQueries {
       orderClause = this.buildDocumentOrderClause(orderBy, orderDirection)
     }
 
-    // -- Count query ----------------------------------------------------------
-    // The sort's LEFT JOIN LATERAL … LIMIT 1 yields at most one row per
-    // document and never removes one, so it cannot change the count; leaving
-    // it out saves evaluating it for every matching document.
-    // `skipTotal` callers need the page alone; `total` then reports its length.
-    let total = 0
-    if (!skipTotal) {
-      const countQuery = sql`
-        SELECT count(*)::int AS total
-        FROM ${sourceTable} d
-        WHERE ${whereClause}
-      `
-      const countResult: { rows: { total: number }[] } = await this.db.execute(countQuery)
-      total = countResult.rows[0]?.total ?? 0
-
-      if (total === 0) {
-        return { documents: [], total: 0 }
-      }
-    }
-
-    // -- Main query -----------------------------------------------------------
+    // -- Page query, carrying the total ---------------------------------------
+    //
+    // The page query also returns the full match count as a window aggregate
+    // (`COUNT(*) OVER ()` is computed before LIMIT/OFFSET), so one statement
+    // yields both the page and its total. `skipTotal` callers (the client's
+    // `findOne`) need the page alone, so it is omitted for them, and `total`
+    // then reports the page length.
     //
     // `d.*` no longer includes `path` (it lives in byline_document_paths
     // keyed by document_id + locale). Project it via the locale-aware
     // subquery so the result rows still carry `path` for the in-memory
     // Document shape.
     const pathProjectionSql = this.pathProjection(sql`d.document_id`, locale, sql`d.source_locale`)
+    const totalColumn = skipTotal ? sql`` : sql`, count(*) OVER () AS _total`
     const mainQuery = sql`
-      SELECT d.*, ${pathProjectionSql} AS path
+      SELECT d.*, ${pathProjectionSql} AS path${totalColumn}
       FROM ${sourceTable} d
       ${sortJoin}
       WHERE ${whereClause}
@@ -2469,6 +2456,28 @@ export class DocumentQueries implements IDocumentQueries {
       OFFSET ${offset}
     `
     const { rows }: { rows: Record<string, unknown>[] } = await this.db.execute(mainQuery)
+
+    let total = 0
+    if (!skipTotal) {
+      const first = rows[0]
+      if (first != null) {
+        total = Number(first._total)
+      } else if (offset > 0 || pageSize <= 0) {
+        // A page past the end, or a zero-size page, has no row to carry the
+        // total, so count separately. The sort's LEFT JOIN LATERAL … LIMIT 1 cannot change
+        // the count, so it is left out.
+        const countQuery = sql`
+          SELECT count(*)::int AS total
+          FROM ${sourceTable} d
+          WHERE ${whereClause}
+        `
+        const countResult: { rows: { total: number }[] } = await this.db.execute(countQuery)
+        total = countResult.rows[0]?.total ?? 0
+      }
+      if (rows.length === 0) {
+        return { documents: [], total }
+      }
+    }
 
     const currentDocuments: Document[] = rows.map((row) => ({
       id: row.id as string,

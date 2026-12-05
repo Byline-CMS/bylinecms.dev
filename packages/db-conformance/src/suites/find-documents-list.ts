@@ -284,6 +284,34 @@ export function findDocumentsListSuite(hooks: ConformanceHooks): void {
       })
     })
 
+    describe('no matches', () => {
+      it('returns no documents and a zero total on the first page', async () => {
+        const result = await list({ filters: [{ ...storageFilter, value: 'no-such-title' }] })
+        expect(result).toEqual({ documents: [], total: 0 })
+      })
+
+      it('returns no documents and a zero total past the first page', async () => {
+        const result = await list({
+          filters: [{ ...storageFilter, value: 'no-such-title' }],
+          page: 2,
+          pageSize: 5,
+        })
+        expect(result).toEqual({ documents: [], total: 0 })
+      })
+    })
+
+    describe('a zero-size page', () => {
+      it('returns no documents and the full total', async () => {
+        const result = await list({ pageSize: 0 })
+        expect(result).toEqual({ documents: [], total: 8 })
+      })
+
+      it('returns no documents and the filtered total', async () => {
+        const result = await list({ filters: [storageFilter], sort: rankDesc, pageSize: 0 })
+        expect(result).toEqual({ documents: [], total: 4 })
+      })
+    })
+
     describe('a page past the end', () => {
       it('returns no documents and the full total', async () => {
         const result = await list({ page: 3, pageSize: 5 })

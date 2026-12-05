@@ -233,4 +233,30 @@ Tony and the reviewer agreed a plan from these proposals. The following landed o
 - **What the join accounts for.** In this one plan, the 4.26 ms between the Subquery Scan (4.03 ms) and the Nested Loop (8.29 ms) is the pre-`LIMIT` `byline_documents` lookups plus loop overhead. How much a deferred join would save in wall time has not been measured.
 - **Disposition: P8 stays deferred.** At realistic scale the page statement now runs in about 10 ms on PostgreSQL for a 10,000-document collection. Revisit P8 under #40's existing trigger: a real large-collection deployment reporting slow admin list pagination. On MySQL the join is already deferred past `LIMIT`, so P8 does not apply there.
 
-**Still deferred:** P3 stage 3 (shared query-building SQL), P4 (page and total in one statement), P6 (concurrent independent reads), and the `select` passdown part of P7.
+**P4 experiment: kept on PostgreSQL only.** `findDocuments` returned the total as `COUNT(*) OVER ()` on the page query, with a separate count only for an empty page beyond page 1. I ran a same-session comparison at 10,000 articles plus 200 media, on a steady-state seed, through the real `findDocuments` call, with 10 warmups and 50 samples.
+
+**PostgreSQL** (median, ms):
+
+| Shape | Before | After |
+|---|---:|---:|
+| Page of 20 | 17.23 | 13.89 |
+| Filter + sort | 45.96 | 26.95 |
+| Sort only | 25.27 | 21.85 |
+| Page 50 | 17.79 | 14.06 |
+| 200-document collection | 3.08 | 2.85 |
+
+**MySQL** (median, ms):
+
+| Shape | Before | After |
+|---|---:|---:|
+| Page of 20 | 31.91 | **39.99** |
+| Filter + sort | 96.61 | 55.06 |
+| Sort only | 73.30 | 62.75 |
+| Page 50 | 31.42 | **39.17** |
+| 200-document collection | 3.38 | **4.80** |
+
+- **Why MySQL slowed.** The MySQL plan showed a buffered window aggregate evaluating the dependent path subquery and the `byline_documents` lookup for all 10,000 matches before `LIMIT`. Both had run only for the 20 page rows before.
+- **Outcome.** PostgreSQL improved on every shape, so P4 is kept there. MySQL regressed on its common plain-page shape, so it is reverted there. Its re-measurement afterwards matched the original figures within run-to-run noise.
+- **Predicate cleanup.** It did not simplify the resulting SQL, so it was not done.
+
+**Still deferred:** P3 stage 3 (shared query-building SQL), P6 (concurrent independent reads), P4 on MySQL (it would need the page restructured so the window runs before the path projection and document join), and option B (#114).
