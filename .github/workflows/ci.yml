@@ -129,9 +129,11 @@ jobs:
 
     env:
       BYLINE_CLI_POSTGRES_ADMIN_URL: postgres://byline:byline@127.0.0.1:5432/postgres
-      BYLINE_CLI_MYSQL_ADMIN_URL: mysql://root:test@127.0.0.1:3306/mysql
+      # mysql2 >= 3.26 refuses RSA public-key retrieval on non-TLS connections by
+      # default; loopback CI MySQL uses caching_sha2_password without TLS.
+      BYLINE_CLI_MYSQL_ADMIN_URL: mysql://root:test@127.0.0.1:3306/mysql?allowPublicKeyRetrieval=true
       BYLINE_DB_POSTGRES_CONNECTION_STRING: postgres://byline:byline@127.0.0.1:5432/byline_test
-      BYLINE_DB_MYSQL_CONNECTION_STRING: mysql://byline:byline@127.0.0.1:3306/byline_test
+      BYLINE_DB_MYSQL_CONNECTION_STRING: mysql://byline:byline@127.0.0.1:3306/byline_test?allowPublicKeyRetrieval=true
       BYLINE_S3_TEST_ENDPOINT: http://127.0.0.1:9100
       BYLINE_S3_TEST_ACCESS_KEY: byline
       BYLINE_S3_TEST_SECRET_KEY: byline-test-secret
@@ -283,7 +285,9 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      BYLINE_CLI_MYSQL_ADMIN_URL: mysql://root:test@127.0.0.1:3306/mysql
+      # mysql2 >= 3.26 refuses RSA public-key retrieval on non-TLS connections by
+      # default; loopback CI MySQL uses caching_sha2_password without TLS.
+      BYLINE_CLI_MYSQL_ADMIN_URL: mysql://root:test@127.0.0.1:3306/mysql?allowPublicKeyRetrieval=true
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
