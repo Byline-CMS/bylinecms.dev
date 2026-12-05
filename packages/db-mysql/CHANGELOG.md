@@ -1,5 +1,30 @@
 # @byline/db-mysql
 
+## 6.16.0
+
+### Minor Changes
+
+- eed1676: **`findOne` no longer counts every match before returning one document.** `findDocuments` accepts an optional `skipTotal` hint. A caller that sets it needs the page alone and must not rely on `total`. The PostgreSQL and MySQL adapters then skip their count query and report the page length as `total`. A custom `IDbAdapter` may ignore the hint and keep counting. The client's `findOne` sets it; `find` and every other caller still receive the full total. For the adapter query that `findOne` issues, an exact-match lookup returning one document from a 10,000-document collection, the median fell from about 15 ms to 10 ms on PostgreSQL and from about 22 ms to 12 ms on MySQL. These are local storage-harness measurements of the adapter call, not of SDK `findOne` latency.
+- sped up storage list and single-document reads (**`findOne`** skips the count via a new `skipTotal` hint, collection-scoped list reads, single-statement PostgreSQL pages) and exported shared document reconstruction from **`@byline/core`**
+  fixed **`@byline/cli`** MySQL setup on mysql2 3.26 by honouring `allowPublicKeyRetrieval=true` on loopback connections
+
+### Patch Changes
+
+- ac6cbf0: **List views and status counts number only the listed collection's versions.** `findDocuments` and `getDocumentCountsByStatus` previously read the current-version views. Those views number every version in the installation, in every collection, before applying a collection filter. Both reads now use an equivalent collection-scoped derived table, so their cost follows the listed collection rather than the whole installation. Results, totals and status counts are unchanged, and the views themselves are unchanged.
+  
+  Measured locally with the storage benchmark harness, with 10,200 versions across two collections:
+  
+  - **Listing a 200-document collection:** wall time fell from about 8 ms to 3 ms on PostgreSQL and from about 21 ms to 3 ms on MySQL.
+  - **Listing a collection that holds almost every version:** on PostgreSQL this is unchanged for a plain page and faster for filter plus sort (about 53 ms to 46 ms). On MySQL it is about 25% slower for a plain page (about 25 ms to 31 ms), because MySQL's optimizer reads such a collection through its index rather than scanning the table.
+- 15ff114: **List views ordered by `created_at`, `updated_at` or `order_key` now break ties by document id.** Documents that share a timestamp previously came back in whatever order the query plan produced. That order could differ between plans, or between pages of one listing, so a row could repeat or be skipped at a page boundary. `findDocuments` now appends `document_id` in the requested direction, or after the existing `created_at DESC` tiebreak for `order_key`. Rows with distinct timestamps keep their current order. Field sorts already broke ties this way.
+- 60b6f59: **Sorted list views count their matches without evaluating the sort.** The `findDocuments` count query no longer includes the field-sort lateral join, which can never change the count. Results and totals are unchanged. On a 10,000-document collection sorted by a field, the count statement takes about 6 ms instead of 13 ms on PostgreSQL and about 12 ms instead of 29 ms on MySQL, measured locally with the storage benchmark harness.
+- b325971: **The SQL adapters share one copy of document reconstruction.** `@byline/core` now exports `reconstructStoredFields`, `unionRowsToFlattenedStores` and the `StoredMetaRow` type. These are the dialect-free steps that turn a version's typed-store rows and meta rows into a document's `fields`. The PostgreSQL and MySQL adapters previously each carried an identical private copy, and both now call the shared functions. Read results are unchanged.
+- Updated dependencies [eed1676]
+- Updated dependencies
+- Updated dependencies [b325971]
+  - @byline/core@6.16.0
+  - @byline/admin@6.16.0
+
 ## 6.15.0
 
 ### Minor Changes

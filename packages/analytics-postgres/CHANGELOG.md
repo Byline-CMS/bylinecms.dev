@@ -1,5 +1,17 @@
 # @byline/analytics-postgres
 
+## 6.16.0
+
+### Minor Changes
+
+- sped up storage list and single-document reads (**`findOne`** skips the count via a new `skipTotal` hint, collection-scoped list reads, single-statement PostgreSQL pages) and exported shared document reconstruction from **`@byline/core`**
+  fixed **`@byline/cli`** MySQL setup on mysql2 3.26 by honouring `allowPublicKeyRetrieval=true` on loopback connections
+
+### Patch Changes
+
+- Updated dependencies
+  - @byline/analytics@6.16.0
+
 ## 6.15.0
 
 ### Minor Changes

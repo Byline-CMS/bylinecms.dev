@@ -1,5 +1,19 @@
 # @byline/core
 
+## 6.16.0
+
+### Minor Changes
+
+- eed1676: **`findOne` no longer counts every match before returning one document.** `findDocuments` accepts an optional `skipTotal` hint. A caller that sets it needs the page alone and must not rely on `total`. The PostgreSQL and MySQL adapters then skip their count query and report the page length as `total`. A custom `IDbAdapter` may ignore the hint and keep counting. The client's `findOne` sets it; `find` and every other caller still receive the full total. For the adapter query that `findOne` issues, an exact-match lookup returning one document from a 10,000-document collection, the median fell from about 15 ms to 10 ms on PostgreSQL and from about 22 ms to 12 ms on MySQL. These are local storage-harness measurements of the adapter call, not of SDK `findOne` latency.
+- sped up storage list and single-document reads (**`findOne`** skips the count via a new `skipTotal` hint, collection-scoped list reads, single-statement PostgreSQL pages) and exported shared document reconstruction from **`@byline/core`**
+  fixed **`@byline/cli`** MySQL setup on mysql2 3.26 by honouring `allowPublicKeyRetrieval=true` on loopback connections
+- b325971: **The SQL adapters share one copy of document reconstruction.** `@byline/core` now exports `reconstructStoredFields`, `unionRowsToFlattenedStores` and the `StoredMetaRow` type. These are the dialect-free steps that turn a version's typed-store rows and meta rows into a document's `fields`. The PostgreSQL and MySQL adapters previously each carried an identical private copy, and both now call the shared functions. Read results are unchanged.
+
+### Patch Changes
+
+- Updated dependencies
+  - @byline/auth@6.16.0
+
 ## 6.15.0
 
 ### Minor Changes

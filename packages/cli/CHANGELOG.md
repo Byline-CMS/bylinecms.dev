@@ -1,5 +1,25 @@
 # @byline/cli
 
+## 6.16.0
+
+### Minor Changes
+
+- sped up storage list and single-document reads (**`findOne`** skips the count via a new `skipTotal` hint, collection-scoped list reads, single-statement PostgreSQL pages) and exported shared document reconstruction from **`@byline/core`**
+  fixed **`@byline/cli`** MySQL setup on mysql2 3.26 by honouring `allowPublicKeyRetrieval=true` on loopback connections
+
+### Patch Changes
+
+- 1845126: **The CLI's MySQL connections honour `allowPublicKeyRetrieval=true`.** mysql2 3.26 refuses to fetch the server's RSA public key for a `caching_sha2_password` login over a connection without TLS, unless the connection sets `allowPublicKeyRetrieval`. The CLI previously dropped every query parameter from MySQL URLs, so a fresh account's first login failed with a local, non-TLS server. The administrator connection now keeps `allowPublicKeyRetrieval=true` from its URL. The application URL that setup uses for the baseline and writes to `.env.local` carries it only when an existing application URL for the same host, port, user and database sets it, or when the administrator URL sets it and points at the same loopback endpoint (`127.0.0.1`, `::1` or `localhost`). No other query parameter passes from the administrator URL to the application URL, and a remote endpoint never inherits the setting. Setup records the decision, without credentials, so a resumed run writes the same URL to `.env.local`. The CLI does not yet pass TLS or pinned-key options to MySQL, so it refuses a URL that combines `allowPublicKeyRetrieval=true` with `ssl` or `serverPublicKey` options rather than connect without them. Bracketed IPv6 hosts such as `[::1]` are now passed to the driver as bare addresses.
+- Updated dependencies [ac6cbf0]
+- Updated dependencies [15ff114]
+- Updated dependencies [eed1676]
+- Updated dependencies [60b6f59]
+- Updated dependencies [a097cdf]
+- Updated dependencies
+- Updated dependencies [b325971]
+  - @byline/db-postgres@6.16.0
+  - @byline/db-mysql@6.16.0
+
 ## 6.15.0
 
 ### Minor Changes

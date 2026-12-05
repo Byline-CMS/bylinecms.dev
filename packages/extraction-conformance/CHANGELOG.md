@@ -1,5 +1,19 @@
 # @byline/extraction-conformance
 
+## 6.16.0
+
+### Minor Changes
+
+- sped up storage list and single-document reads (**`findOne`** skips the count via a new `skipTotal` hint, collection-scoped list reads, single-statement PostgreSQL pages) and exported shared document reconstruction from **`@byline/core`**
+  fixed **`@byline/cli`** MySQL setup on mysql2 3.26 by honouring `allowPublicKeyRetrieval=true` on loopback connections
+
+### Patch Changes
+
+- Updated dependencies [eed1676]
+- Updated dependencies
+- Updated dependencies [b325971]
+  - @byline/core@6.16.0
+
 ## 6.15.0
 
 ### Minor Changes
