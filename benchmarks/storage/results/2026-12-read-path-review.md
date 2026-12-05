@@ -259,4 +259,16 @@ Tony and the reviewer agreed a plan from these proposals. The following landed o
 - **Outcome.** PostgreSQL improved on every shape, so P4 is kept there. MySQL regressed on its common plain-page shape, so it is reverted there. Its re-measurement afterwards matched the original figures within run-to-run noise.
 - **Predicate cleanup.** It did not simplify the resulting SQL, so it was not done.
 
-**Still deferred:** P3 stage 3 (shared query-building SQL), P6 (concurrent independent reads), P4 on MySQL (it would need the page restructured so the window runs before the path projection and document join), and option B (#114).
+**P8 experiment: not pursued, because the document-level order is not deterministic.** The deferred join could apply only to plain pages: no filters, search, path filter, field sort or `'omit'` gate, ordered by a version column. Joining `byline_documents` after `LIMIT` is row-equivalent, because `byline_document_versions.document_id` has a foreign key to `byline_documents(id)`.
+
+But the acceptance condition was identical page ids and order, including ties, and the plain-page order cannot meet it:
+
+- **No tiebreaker.** The document-level order (`buildDocumentOrderClause`) is `created_at DESC` alone.
+- **Ties exist.** On the 10,000-article fixture, 316 `created_at` values are shared, covering 647 rows, with up to 4 rows per value.
+- **Tie order follows the plan.** The order within each tie depends on the plan, and a deferred join changes the plan.
+
+The field-sort path already breaks ties on `created_at` and then `document_id`, so that "pagination depends on" a deterministic order (the comment above its order clause).
+
+**New finding: document-ordered list pages have no deterministic tiebreaker.** Rows sharing a `created_at` can change order between plans, or between pages of one listing, so pagination may repeat or skip rows at a tie on a page boundary. This was observed only as the fixture's shared timestamps. No repeat or skip was reproduced. The proposed fix is to add `document_id` in the same direction, as the field-sort path does. That makes tie order defined, which is a behaviour change for ties only, and it would let a deferred join be verified against an identical order. It is recorded as a separate decision, not taken here.
+
+**Still deferred:** P3 stage 3 (shared query-building SQL), P6 (concurrent independent reads), P8 (pending the tiebreaker decision), P4 on MySQL (it would need the page restructured so the window runs before the path projection and document join), and option B (#114).
