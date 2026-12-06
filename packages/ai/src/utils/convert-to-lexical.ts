@@ -112,11 +112,34 @@ const createLineBreakNode = () => {
   }
 }
 
+// A generated link may only point where the editor's own link node can take
+// a reader: a web address with a host, a mail or telephone address, or a path
+// on the same site. The editor renders any other target, a bare fragment
+// included, as an empty address, so those are not written as links at all.
+const isUsableLinkUrl = (url: string): boolean => {
+  if (url.startsWith('/')) return !url.startsWith('//')
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return false
+  }
+  if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.hostname !== ''
+  if (parsed.protocol === 'mailto:' || parsed.protocol === 'tel:') return parsed.pathname !== ''
+  return false
+}
+
 const createLinkNode = (url: string, text: string, marks?: Marks) => {
   return {
     type: 'link',
-    url,
+    // The editor's link node keeps its target in `attributes`, as a custom
+    // (typed URL) link; a bare `url` property would be dropped on load.
+    attributes: { linkType: 'custom', url, newTab: false },
     children: [createTextNode(text, marks)],
+    direction: DEFAULT_DIRECTION,
+    format: '',
+    indent: 0,
+    version: 2,
   }
 }
 
@@ -129,7 +152,13 @@ const inlinesToLexicalNodes = (inlines: Inline[]) => {
     }
 
     if (inline.kind === 'link') {
-      out.push(createLinkNode(inline.url, inline.text, inline.marks))
+      const url = inline.url.trim()
+      // A link with an unusable target keeps its words as plain text.
+      out.push(
+        isUsableLinkUrl(url)
+          ? createLinkNode(url, inline.text, inline.marks)
+          : createTextNode(inline.text, inline.marks)
+      )
       continue
     }
 

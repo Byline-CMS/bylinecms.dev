@@ -16,7 +16,7 @@ import {
   useFormContext,
   useRichTextSelectionMemory,
 } from '@byline/admin/react'
-import type { RichTextField as FieldType } from '@byline/core'
+import type { AdaptGeneratedValueFn, RichTextField as FieldType } from '@byline/core'
 import { ErrorText, Label } from '@byline/ui/react'
 import cx from 'clsx'
 
@@ -165,3 +165,20 @@ export const RichTextField = ({
     </div>
   )
 }
+
+// Mount-independent capability for a registration that uses this component
+// directly, with the package defaults (`richText: { editor: RichTextField }`):
+// shape a generated value for the node types the target field's editor
+// accepts. `lexicalEditor()` attaches its own, bound to its baked config. The
+// measuring code is imported on first use.
+let defaultAdapter: Promise<AdaptGeneratedValueFn> | null = null
+const adaptGeneratedValue: AdaptGeneratedValueFn = async (value, target) => {
+  if (!defaultAdapter) {
+    defaultAdapter = import('./adapt-generated-value').then((mod) =>
+      mod.createGeneratedValueAdapter(undefined)
+    )
+  }
+  const adapt = await defaultAdapter
+  return adapt(value, target)
+}
+RichTextField.adaptGeneratedValue = adaptGeneratedValue

@@ -143,9 +143,15 @@ describe('adaptGeneratedValue', () => {
     }
   })
 
-  it('an editor component without the static yields no capability', () => {
-    // A component registered directly, not through `lexicalEditor()`.
-    expect((RichTextField as { adaptGeneratedValue?: unknown }).adaptGeneratedValue).toBeUndefined()
+  it('the directly registered component and lexicalEditor() both carry the capability', async () => {
+    // `richText: { editor: RichTextField }` is the registration a new
+    // installation starts with; it adapts with the package defaults.
     expect(lexicalEditor().adaptGeneratedValue).toBeTypeOf('function')
+    const adapt = RichTextField.adaptGeneratedValue
+    expect(adapt).toBeTypeOf('function')
+    expect(await adapt(generated(), target('body'))).toEqual({
+      status: 'ok',
+      value: generated(),
+    })
   })
 })
