@@ -137,6 +137,8 @@ export interface AiAssistantSession {
 }
 
 export const AI_ASSISTANT_MODEL_STORAGE_KEY = 'byline:ai-assistant:model'
+/** The error a run reports when its request failed without a message from the server. */
+export const AI_ASSISTANT_REQUEST_FAILED = 'The AI request failed.'
 const PREVIEW_CHARS = 200
 const PREVIEW_INTERVAL_MS = 150
 
@@ -637,7 +639,7 @@ export function createAiAssistantSession(deps: {
           handle(current, epoch, event, pending)
         }
       } catch {
-        if (live()) publish({ error: 'The AI request failed.' })
+        if (live()) publish({ error: AI_ASSISTANT_REQUEST_FAILED })
       }
       await Promise.all(pending)
     } finally {

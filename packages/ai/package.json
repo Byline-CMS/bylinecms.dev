@@ -47,6 +47,10 @@
       "types": "./dist/assistant/index.d.ts",
       "import": "./dist/assistant/index.js"
     },
+    "./i18n": {
+      "types": "./dist/i18n/index.d.ts",
+      "import": "./dist/i18n/index.js"
+    },
     "./plugins/lexical": {
       "types": "./dist/plugins/lexical/index.d.ts",
       "import": "./dist/plugins/lexical/index.js"
@@ -69,6 +73,7 @@
     "@byline/admin": "workspace:*",
     "@byline/auth": "workspace:*",
     "@byline/core": "workspace:*",
+    "@byline/i18n": "workspace:*",
     "@byline/richtext-lexical": "workspace:*",
     "@byline/ui": "workspace:*",
     "@google/genai": "^3.7.0",

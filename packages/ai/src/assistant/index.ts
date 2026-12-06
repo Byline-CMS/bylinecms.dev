@@ -11,6 +11,7 @@
  * no provider SDK and nothing from `@byline/ai/server`.
  */
 
+export { createAiAssistant } from './assistant'
 export { buildScopeTree, scopeNodePaths, targetsForPreset } from './scope'
 export { AI_ASSISTANT_MODEL_STORAGE_KEY, createAiAssistantSession } from './session'
 export type { ScopeNode, ScopePreset } from './scope'

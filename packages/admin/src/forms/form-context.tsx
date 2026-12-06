@@ -229,6 +229,17 @@ interface FormContextType {
    * (`useFormSubmission`); other code reads the flag with `isSaving`.
    */
   setSavingInProgress: (saving: boolean) => void
+  /**
+   * Listen for a save that succeeded: the host's submit handler resolved and
+   * the form's unsaved state was reset. A refused, failed or cancelled save
+   * does not call the listener.
+   */
+  subscribeSaveSucceeded: (listener: () => void) => () => void
+  /**
+   * Report a save that succeeded. Internal to the form's submission flow
+   * (`useFormSubmission`); other code listens with `subscribeSaveSucceeded`.
+   */
+  notifySaveSucceeded: () => void
   errors: FormError[]
   getErrors: () => FormError[]
   clearErrors: () => void
@@ -745,6 +756,18 @@ export const FormProvider = ({
     for (const listener of [...savingListeners.current]) listener(saving)
   }, [])
 
+  // Listeners told of each save that succeeded.
+  const saveSucceededListeners = useRef(new Set<() => void>())
+  const subscribeSaveSucceeded = useCallback((listener: () => void) => {
+    saveSucceededListeners.current.add(listener)
+    return () => {
+      saveSucceededListeners.current.delete(listener)
+    }
+  }, [])
+  const notifySaveSucceeded = useCallback(() => {
+    for (const listener of [...saveSucceededListeners.current]) listener()
+  }, [])
+
   // Controls of mounted fields, by instance path.
   const fieldControls = useRef(new Map<string, FieldControl>())
   const registerFieldControl = useCallback((path: string, control: FieldControl) => {
@@ -995,6 +1018,8 @@ export const FormProvider = ({
       isSaving,
       subscribeSaving,
       setSavingInProgress,
+      subscribeSaveSucceeded,
+      notifySaveSucceeded,
       clearErrors,
       setFieldError,
       clearFieldError,
@@ -1048,6 +1073,8 @@ export const FormProvider = ({
       isSaving,
       subscribeSaving,
       setSavingInProgress,
+      subscribeSaveSucceeded,
+      notifySaveSucceeded,
       clearErrors,
       setFieldError,
       clearFieldError,

@@ -1,0 +1,391 @@
+/**
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * Copyright (c) Infonomic Company Limited
+ */
+
+/*
+ * The AI assistant panel.
+ *
+ * The panel is docked to the right edge of the window, below the admin app
+ * bar. It is fixed and renders only while open, so a closed panel takes no
+ * room and moves nothing. While it is open on a wide window the page keeps
+ * the panel's width free on the right, so the form and its buttons sit
+ * beside the panel instead of under it. On a narrower window the panel lies
+ * over the page. Every colour, space and radius is one of the admin design
+ * tokens, which also carry the dark theme.
+ *
+ * Override handles:
+ *   .byline-ai-assistant                — the panel
+ *   .byline-ai-assistant__header        — title row
+ *   .byline-ai-assistant__body          — scrolling content
+ *   .byline-ai-assistant__section       — one section of the body
+ *   .byline-ai-assistant__footer        — help and disclaimer
+ *   .byline-ai-assistant__opener        — button on the form's menu row
+ *   .byline-ai-assistant__field-action  — button beside a field
+ *
+ *   --byline-ai-assistant-top    — distance from the top of the window
+ *   --byline-ai-assistant-width  — panel width on wide screens
+ */
+
+@layer base,
+  byline-base,
+  theme,
+  byline-theme,
+  byline-functional,
+  byline-typography,
+  components,
+  byline-components,
+  overrides,
+  byline-utilities,
+  utilities;
+
+@layer byline-components.primitives, byline-components.cms;
+
+@layer byline-components.cms {
+  @media (min-width: 64rem) {
+    body:has(.byline-ai-assistant) {
+      padding-inline-end: min(var(--byline-ai-assistant-width, 23rem), 100vw);
+    }
+  }
+
+  .byline-ai-assistant {
+    position: fixed;
+    top: var(--byline-ai-assistant-top, 45px);
+    right: 0;
+    bottom: 0;
+    /* Above the form's sticky status bar, below the app bar and its menus. */
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    width: min(var(--byline-ai-assistant-width, 23rem), 100vw);
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    background-color: var(--surface-panel-elevated);
+    border-left: var(--border-width-thin) var(--border-style-solid) var(--surface-panel-border);
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* On a phone-width window the panel takes the whole width. */
+  @media (max-width: 30rem) {
+    .byline-ai-assistant {
+      width: 100vw;
+      border-left: 0;
+    }
+  }
+
+  .byline-ai-assistant__header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    padding: var(--spacing-8) var(--spacing-8) var(--spacing-8) var(--spacing-16);
+    border-bottom: var(--border-width-thin) var(--border-style-solid) var(--surface-panel-border);
+  }
+
+  .byline-ai-assistant__title {
+    flex: 1;
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.3;
+  }
+
+  .byline-ai-assistant__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .byline-ai-assistant__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-8);
+    min-width: 0;
+    padding: var(--spacing-16);
+    border-bottom: var(--border-width-thin) var(--border-style-solid) var(--surface-panel-border);
+  }
+
+  .byline-ai-assistant__section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-8);
+  }
+
+  .byline-ai-assistant__heading {
+    margin: 0;
+    padding: 0;
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.4;
+  }
+
+  .byline-ai-assistant__count,
+  .byline-ai-assistant__note,
+  .byline-ai-assistant__summary,
+  .byline-ai-assistant__footer {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
+  }
+
+  /* Quick selections above the tree. */
+  .byline-ai-assistant__chips,
+  .byline-ai-assistant__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-6);
+  }
+
+  .byline-ai-assistant__chip {
+    padding: var(--spacing-2) var(--spacing-8);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
+    background-color: transparent;
+    border: var(--border-width-thin) var(--border-style-solid) var(--surface-panel-border);
+    border-radius: var(--border-radius-full);
+    cursor: pointer;
+  }
+
+  .byline-ai-assistant__chip:hover:not(:disabled) {
+    background-color: var(--surface-subtle);
+  }
+
+  .byline-ai-assistant__chip[aria-pressed="true"] {
+    background-color: var(--surface-subtle-active);
+    border-color: var(--primary);
+  }
+
+  .byline-ai-assistant__chip:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  .byline-ai-assistant__chip:focus-visible,
+  .byline-ai-assistant__tick:focus-visible,
+  .byline-ai-assistant__mode input:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* The field tree. */
+  .byline-ai-assistant__tree {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+    margin: 0;
+    padding: 0 0 0 var(--spacing-20);
+    list-style: none;
+  }
+
+  .byline-ai-assistant__tree--root {
+    max-height: 14rem;
+    padding-left: 0;
+    overflow-y: auto;
+  }
+
+  .byline-ai-assistant__tree-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-8);
+    min-width: 0;
+    padding: var(--spacing-2) 0;
+    line-height: 1.4;
+  }
+
+  .byline-ai-assistant__tree-item label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .byline-ai-assistant__tree-group > .byline-ai-assistant__tree-item label {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .byline-ai-assistant__tick,
+  .byline-ai-assistant__mode input {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin: 0.15em 0 0;
+    accent-color: var(--primary);
+  }
+
+  /* Create or Modify. */
+  .byline-ai-assistant__modes {
+    display: flex;
+    gap: var(--spacing-16);
+  }
+
+  .byline-ai-assistant__mode {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: var(--spacing-6);
+    cursor: pointer;
+  }
+
+  /* Progress. */
+  .byline-ai-assistant__preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+    padding: var(--spacing-8);
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
+    background-color: var(--surface-subtle);
+    border-radius: var(--border-radius-sm);
+  }
+
+  .byline-ai-assistant__preview-label {
+    color: var(--muted);
+  }
+
+  .byline-ai-assistant__preview-text {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .byline-ai-assistant__rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .byline-ai-assistant__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--spacing-8);
+    padding: var(--spacing-4) 0;
+    line-height: 1.4;
+  }
+
+  .byline-ai-assistant__row-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .byline-ai-assistant__row-status {
+    color: var(--muted);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+  }
+
+  .byline-ai-assistant__row[data-status="done"] .byline-ai-assistant__row-status {
+    color: var(--success);
+  }
+
+  .byline-ai-assistant__row[data-status="failed"] .byline-ai-assistant__row-status,
+  .byline-ai-assistant__error {
+    color: var(--text-danger);
+  }
+
+  .byline-ai-assistant__error {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
+  }
+
+  .byline-ai-assistant__row-reason {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
+  }
+
+  /* Changes. */
+  .byline-ai-assistant__change {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-6);
+    padding: var(--spacing-4) 0;
+  }
+
+  .byline-ai-assistant__change-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-8);
+    min-height: 1.75rem;
+  }
+
+  .byline-ai-assistant__confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-6);
+    padding: var(--spacing-8);
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
+    background-color: var(--surface-subtle);
+    border-radius: var(--border-radius-sm);
+  }
+
+  .byline-ai-assistant__confirm p {
+    margin: 0;
+  }
+
+  /* Settings. */
+  .byline-ai-assistant__settings {
+    position: relative;
+  }
+
+  .byline-ai-assistant__popover {
+    position: absolute;
+    top: calc(100% + var(--spacing-4));
+    right: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-6);
+    width: 16rem;
+    padding: var(--spacing-12);
+    background-color: var(--surface-panel-elevated);
+    border: var(--border-width-thin) var(--border-style-solid) var(--surface-panel-border);
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--shadow-md);
+  }
+
+  .byline-ai-assistant__field-label {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .byline-ai-assistant__footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+    padding: var(--spacing-12) var(--spacing-16);
+    border-top: var(--border-width-thin) var(--border-style-solid) var(--surface-panel-border);
+  }
+
+  .byline-ai-assistant__footer p {
+    margin: 0;
+  }
+
+  /* The field button stays out of the way until its field is in use. */
+  .byline-ai-assistant__field-action {
+    opacity: 0.55;
+  }
+
+  .byline-field-assistant-wrap:hover .byline-ai-assistant__field-action,
+  .byline-field-assistant-wrap:focus-within .byline-ai-assistant__field-action,
+  .byline-ai-assistant__field-action:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .byline-ai-assistant__field-action {
+      opacity: 1;
+    }
+  }
+}

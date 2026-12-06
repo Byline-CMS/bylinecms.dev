@@ -747,6 +747,52 @@ describe('useFormSubmission saving flag', () => {
     }
   })
 
+  it('reports a save that succeeded, and reports nothing for a refused or rejected one', async () => {
+    let dirtyWhenTold: boolean | null = null
+    let told = 0
+    const success = renderHookInForm({ onSubmit: async () => {} })
+    const stop = success.ctx.subscribeSaveSucceeded(() => {
+      told += 1
+      dirtyWhenTold = success.ctx.hasChanges()
+    })
+    act(() => success.ctx.setFieldValue('title', 'success'))
+    await act(async () => {
+      await success.result.submit()
+    })
+    expect(told).toBe(1)
+    // The listener sees the form as saved.
+    expect(dirtyWhenTold).toBe(false)
+    stop()
+
+    // A clean form whose save the host rejects: nothing unsaved either way,
+    // and no success is reported.
+    const rejected = renderHookInForm({
+      onSubmit: async () => {
+        throw new Error('rejected')
+      },
+    })
+    let rejectedTold = 0
+    rejected.ctx.subscribeSaveSucceeded(() => {
+      rejectedTold += 1
+    })
+    await act(async () => {
+      await rejected.result.submit()
+    })
+    expect(rejected.ctx.hasChanges()).toBe(false)
+    expect(rejectedTold).toBe(0)
+
+    // No submit handler: refused before delivery.
+    const refused = renderHookInForm({ onSubmit: undefined as any })
+    let refusedTold = 0
+    refused.ctx.subscribeSaveSucceeded(() => {
+      refusedTold += 1
+    })
+    await act(async () => {
+      await refused.result.submit()
+    })
+    expect(refusedTold).toBe(0)
+  })
+
   it('the saving flag clears on success, refusal, cancelled confirmation, blocked delivery, error and unmount', async () => {
     const transitions: boolean[] = []
     const watch = (h: Harness) => {

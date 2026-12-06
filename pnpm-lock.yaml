@@ -561,6 +561,9 @@ importers:
       '@byline/core':
         specifier: workspace:*
         version: link:../core
+      '@byline/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@byline/richtext-lexical':
         specifier: workspace:*
         version: link:../richtext-lexical

@@ -129,6 +129,7 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
     waitForFieldChanges,
     setFieldUploading,
     setSavingInProgress,
+    notifySaveSucceeded,
   } = useFormContext()
   const { t } = useTranslation('byline-admin')
   const { uploadField } = useBylineFieldServices()
@@ -188,6 +189,9 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
         await onSubmit(payload)
         resetHasChanges()
         outcome = 'success'
+        // The one place a save is known to have succeeded. Told after the
+        // unsaved state is reset, so a listener sees the form as saved.
+        notifySaveSucceeded()
       } catch (error) {
         const validation = getDocumentFieldValidationDetails(error)
         for (const issue of validation?.issues ?? []) setFieldError(issue.field, issue.message)
@@ -199,7 +203,16 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
         setPhase(IDLE)
       }
     },
-    [isBlocked, onBeforeBusy, onSaveSettled, onSubmit, resetHasChanges, setFieldError, viewState]
+    [
+      isBlocked,
+      notifySaveSucceeded,
+      onBeforeBusy,
+      onSaveSettled,
+      onSubmit,
+      resetHasChanges,
+      setFieldError,
+      viewState,
+    ]
   )
 
   const runUploads = useCallback(async (): Promise<boolean> => {
