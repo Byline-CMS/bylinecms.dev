@@ -59,17 +59,16 @@ try {
             strict: true,
             skipLibCheck: true,
             jsx: 'react-jsx',
-            types: ['node'],
+            // `vite/client` declares the CSS-module imports the admin
+            // components use.
+            types: ['node', 'vite/client'],
             paths: { '~/*': ['./byline/*'] },
           },
-          include: [
-            'byline/server.config.ts',
-            'byline/generated/collection-types.ts',
-            'byline/scripts/import-docs.ts',
-            'byline/scripts/regenerate-media.ts',
-            'byline/scripts/regenerate-media-operation.ts',
-            'byline/scripts/re-anchor.ts',
-          ],
+          // The whole installed `byline/` directory, not only what
+          // `server.config.ts` reaches: the admin config, the translation
+          // registry and the collection admin files are browser-side
+          // modules that no server entry imports.
+          include: ['byline/**/*.ts', 'byline/**/*.tsx'],
         },
         null,
         2

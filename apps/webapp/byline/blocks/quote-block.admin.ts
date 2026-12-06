@@ -19,7 +19,7 @@ import { QuoteBlock } from './quote-block.js'
  *
  * `minimalRichTextAdmin()` is the extension half of the minimal editor —
  * the same `FieldAdminConfig` factory collections drop into their
- * `admin.tsx` `fields` map (see beta's publications `title`). It pairs with
+ * `admin.tsx` `fields` map. It pairs with
  * the `lexicalRichTextMinimal()` schema helper on `quoteText` in
  * ./quote-block.ts: settings ride in the schema's `editorConfig` (JSON-safe),
  * extension removals live here (React references). The minimal editor also

@@ -72,11 +72,9 @@ const aiServerSchema = z.object({
     defaultProvider: z.enum(['openai', 'google', 'anthropic']),
     openai: z.object({
       apiKey: z.string(),
-      baseUrl: z.string().optional(),
     }),
     google: z.object({
       apiKey: z.string(),
-      baseUrl: z.string().optional(),
     }),
     anthropic: z.object({
       apiKey: z.string(),
@@ -93,20 +91,14 @@ const initServerConfig = (): AiServerConfig =>
       defaultProvider: process.env[DEFAULT_PROVIDER_ENV] || FALLBACK_DEFAULT_PROVIDER,
       openai: {
         apiKey: process.env[PROVIDER_API_KEY_ENV.openai] || '',
-        baseUrl: process.env.OPENAI_BASE_URL || undefined,
       },
       google: {
         apiKey: process.env[PROVIDER_API_KEY_ENV.google] || '',
-        baseUrl: process.env.GOOGLE_BASE_URL || undefined,
       },
       anthropic: {
         apiKey: process.env[PROVIDER_API_KEY_ENV.anthropic] || '',
         baseUrl: process.env.ANTHROPIC_BASE_URL || undefined,
       },
-    },
-    log: {
-      level: process.env.LOG_LEVEL ?? 'info',
-      pretty: process.env.LOG_PRETTY,
     },
   })
 

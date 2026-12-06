@@ -31,7 +31,7 @@ describe('mdastToLexical', () => {
       children: [{ type: 'text', text: 'hello world', format: 0 }],
     })
     const headings = convert('# h1\n\n## h2\n\n###### h6').state.root.children
-    expect(headings.map((node) => (node as { tag: string }).tag)).toEqual(['h1', 'h2', 'h6'])
+    expect(headings.map((node) => (node as unknown as { tag: string }).tag)).toEqual(['h1', 'h2', 'h6'])
   })
 
   test('maps headings and composed inline formatting', () => {
