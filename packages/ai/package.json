@@ -43,6 +43,10 @@
       "types": "./dist/server.d.ts",
       "import": "./dist/server.js"
     },
+    "./assistant": {
+      "types": "./dist/assistant/index.d.ts",
+      "import": "./dist/assistant/index.js"
+    },
     "./plugins/lexical": {
       "types": "./dist/plugins/lexical/index.d.ts",
       "import": "./dist/plugins/lexical/index.js"
@@ -62,6 +66,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@byline/admin": "workspace:*",
     "@byline/auth": "workspace:*",
     "@byline/core": "workspace:*",
     "@byline/richtext-lexical": "workspace:*",
