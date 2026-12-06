@@ -13,7 +13,7 @@ import {
   type PathSegment,
 } from '@byline/core'
 
-import { extractTextNodesFromLexicalState } from '../utils/lexical-text-edits'
+import { extractTextNodes } from './text-nodes'
 import type { AiAssistFieldType, AiAssistTarget } from './types'
 
 type Values = Record<string, any>
@@ -44,7 +44,7 @@ function isEmptyValue(fieldType: AiAssistFieldType, value: unknown): boolean {
   if (value == null) return true
   if (fieldType === 'richText') {
     try {
-      return extractTextNodesFromLexicalState(value).length === 0
+      return extractTextNodes(value).length === 0
     } catch {
       return true
     }
