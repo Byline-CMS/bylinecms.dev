@@ -1,5 +1,11 @@
 # @byline/analytics-agent
 
+## 7.0.0
+
+### Major Changes
+
+- replaced the per-field AI plugins with one **`@byline/ai`** AI Assistant panel beside every document form, gated by a new `ai.use` ability (**breaking**: see the AI assistant upgrade notes)
+
 ## 6.16.0
 
 ### Minor Changes
