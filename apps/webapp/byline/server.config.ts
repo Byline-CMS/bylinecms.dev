@@ -33,6 +33,7 @@ import {
   createPasswordSignInLimiter,
   JwtSessionProvider,
 } from '@byline/admin/auth'
+import { registerAiAbilities } from '@byline/ai'
 import { createAnalytics, defineAnalyticsRollupTask, registerAnalytics } from '@byline/analytics'
 // import { migrate as migrateAnalytics, mysqlAnalyticsStore } from '@byline/analytics-mysql'
 import { migrate as migrateAnalytics, postgresAnalyticsStore } from '@byline/analytics-postgres'
@@ -423,6 +424,9 @@ async function buildBylineCore(): Promise<BylineCore<AdminStore>> {
   // `initBylineCore()`; admin abilities are opt-in here so `@byline/core`
   // does not depend on `@byline/admin`.
   registerAdminAbilities(core.abilities)
+  // `ai.use` gates the AI assistant. It is granted per role like any other
+  // admin ability; no role holds it by default.
+  registerAiAbilities(core.abilities)
 
   return core
 }

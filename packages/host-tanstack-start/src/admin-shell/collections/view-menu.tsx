@@ -12,6 +12,7 @@ import { useEffect, useRef } from 'react'
 import {
   beginActionRestore,
   documentActionMarker,
+  FormAssistantOpener,
   noteActionLaunch,
   useEditorViewState,
 } from '@byline/admin/react'
@@ -282,6 +283,9 @@ export const ViewMenu = ({
         >
           {t('collections.viewMenu.apiButton')}
         </Button>
+        {/* The registered form assistant's opener; nothing without one. Only
+            the edit view has a form for it to work beside. */}
+        {activeView === 'edit' && <FormAssistantOpener />}
       </div>
     </div>
   )

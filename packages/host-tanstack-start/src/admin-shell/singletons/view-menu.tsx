@@ -13,6 +13,7 @@ import { useEffect, useRef } from 'react'
 import {
   beginActionRestore,
   documentActionMarker,
+  FormAssistantOpener,
   noteActionLaunch,
   useEditorViewState,
 } from '@byline/admin/react'
@@ -167,6 +168,8 @@ export function SingletonViewMenu({
         >
           {t('common.actions.edit')}
         </Button>
+        {/* The registered form assistant's opener; nothing without one. */}
+        {activeView === 'edit' && <FormAssistantOpener />}
       </div>
     </div>
   )

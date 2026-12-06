@@ -58,7 +58,10 @@ export type AiAssistEvent =
   | { type: 'error'; message: string }
 
 export interface AiAssistDiscovery {
-  /** The viewer holds `ai.use` and the document ability for this form. */
+  /**
+   * The viewer holds `ai.use` and the document ability for this form, and at
+   * least one model is usable.
+   */
   enabled: boolean
   models: AiAssistModelOption[]
   defaultModel: AiAssistModelChoice | null
