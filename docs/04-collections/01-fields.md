@@ -26,10 +26,10 @@ Use the [Fields API](../10-api-reference/03-fields.md) when you need an exhausti
 The split mirrors Django's `Model` / `ModelAdmin`. The same field name appears on both sides: the schema's `fields[]` array declares the data, and the admin's `fields{}` map attaches presentation, keyed by [schema path](#schema-paths-vs-instance-paths): a top-level name, or a dotted path to a declaration nested in group or array structure.
 
 ```
-fields: [                            fields: {
-  { name: 'title', type: 'text' },     title: aiTextFieldAdmin(),
-]                                    }
-schema (array, data)                 admin (map, keyed by schema name)
+fields: [                                  fields: {
+  { name: 'caption', type: 'richText' },     caption: compactRichTextAdmin(),
+]                                          }
+schema (array, data)                       admin (map, keyed by schema name)
 ```
 
 ---
@@ -66,13 +66,11 @@ Use a pre-built `FieldAdminConfig` from `apps/webapp/byline/fields/`. Admin-side
 **Edit:** `apps/webapp/byline/collections/<name>/admin.tsx`
 
 ```ts
-import { aiTextFieldAdmin } from '../../fields/ai-text.js'
-import { aiRichTextAdmin } from '../../fields/lexical-richtext-ai.js'
+import { compactRichTextAdmin } from '../../fields/richtext/lexical-richtext-compact-admin.js'
 
 export const NewsAdmin = defineAdmin(News, {
   fields: {
-    title: aiTextFieldAdmin(),
-    content: aiRichTextAdmin(),
+    caption: compactRichTextAdmin(),
   },
 })
 ```
@@ -149,7 +147,7 @@ export const NewsAdmin = defineAdmin(News, {
 
 ### 6. Add a before/after adornment
 
-`beforeField` renders between the label and the input; `afterField` renders between the input and the help text. The `aiTextFieldAdmin` helper uses `afterField` to mount the AI panel.
+`beforeField` renders between the label and the input; `afterField` renders between the input and the help text.
 
 **Edit:** `apps/webapp/byline/collections/<name>/admin.tsx`
 
@@ -174,10 +172,10 @@ For `type: 'richText'` fields only: swap the editor component itself (not just i
 **Edit:** `apps/webapp/byline/collections/<name>/admin.tsx`
 
 ```ts
-import { aiRichTextAdmin } from '../../fields/lexical-richtext-ai.js'
+import { compactRichTextAdmin } from '../../fields/richtext/lexical-richtext-compact-admin.js'
 
 fields: {
-  content: aiRichTextAdmin(),   // sets `editor: LexicalRichTextAi` for this field
+  caption: compactRichTextAdmin(),   // sets `editor: LexicalRichTextCompact` for this field
 }
 ```
 
@@ -243,9 +241,9 @@ fields: [
 ```
 
 ```ts
-// admin.tsx — AI editor component override (React)
+// admin.tsx — compact editor component override (React)
 fields: {
-  caption: aiRichTextAdmin(),
+  caption: compactRichTextAdmin(),
 }
 ```
 
@@ -325,7 +323,7 @@ A schema-side helper is a factory that returns a typed field definition. The res
 
 **What's forbidden.**
 - React component references on schema fields.
-- Imports from `@byline/admin/react`, `@byline/ui/react`, `@byline/richtext-lexical` (the root barrel), `@byline/ai/plugins/*`, or any package whose evaluation pulls CSS modules or a Lexical runtime.
+- Imports from `@byline/admin/react`, `@byline/ui/react`, `@byline/richtext-lexical` (the root barrel), `@byline/ai/assistant`, or any package whose evaluation pulls CSS modules or a Lexical runtime.
 
 **Data-only subpaths.** Some packages publish a separate entry point for the schema-relevant data: `@byline/richtext-lexical/server` re-exports `defaultEditorConfig` precisely so schema-side helpers can use it without dragging the React entry along. Import from those subpaths when they exist.
 
@@ -368,26 +366,28 @@ export interface FieldAdminConfig {
 - React, hooks, CSS modules: all fine. This file is only evaluated in the admin module graph.
 - Slot components can use the form-context hooks (`useFieldValue`, `useFieldError`, `useFormContext`). No need to plumb props in from the caller.
 
-**Worked example: the AI text helper.** `aiTextFieldAdmin()` attaches two slot components: a `Label` replacement that adds an AI toggle button, and an `afterField` adornment that mounts the AI panel. Pairs with a plain `{ type: 'text' }` entry on the schema side.
+**Worked example: the compact editor helper.** `compactRichTextAdmin()` sets the `editor` for one rich-text field to a Lexical editor with the block structures and embeds removed. It pairs with the `lexicalRichTextCompact()` schema helper, which carries the JSON-safe toolbar settings.
 
-```ts
-// apps/webapp/byline/fields/ai-text.ts
-import { AiFieldLabel } from './ai-widgets/ai-field-label.js'
-import { AiFieldPanel } from './ai-widgets/ai-field-panel.js'
+```tsx
+// apps/webapp/byline/fields/richtext/lexical-richtext-compact-admin.tsx
+import type { FieldAdminConfig, RichTextEditorProps } from '@byline/core'
+import { builtInExtensions, lexicalEditor } from '@byline/richtext-lexical/config'
 
-export function aiTextFieldAdmin(
-  options: { components?: FieldComponentSlots } = {}
-): FieldAdminConfig {
-  const { components: extra } = options
-  return {
-    components: {
-      Label: AiFieldLabel,
-      afterField: AiFieldPanel,
-      ...extra,
-    },
-  }
+export const LexicalRichTextCompact = lexicalEditor((c) => {
+  c.extensions
+    .remove(builtInExtensions.Heading)
+    .remove(builtInExtensions.List)
+    .remove(builtInExtensions.Table)
+  // …the full file removes every block structure and embed.
+  return c
+}) satisfies (props: RichTextEditorProps) => React.JSX.Element
+
+export function compactRichTextAdmin(): FieldAdminConfig {
+  return { editor: LexicalRichTextCompact }
 }
 ```
+
+A helper that returns slot components has the same shape. The webapp's `SummaryLength` component, for example, is attached as `summary: { components: { HelpText: SummaryLength } }`.
 
 ### Field component slots
 
@@ -429,12 +429,12 @@ export function aiTextFieldAdmin(
 
 ### Per-field richtext editor
 
-For `type: 'richText'` fields only, `FieldAdminConfig.editor` swaps the entire editor *component*, not just its settings. Use it to opt one specific field into an alternate editor (e.g. an AI-enabled wrapper around the default Lexical field) without changing the site-wide registration.
+For `type: 'richText'` fields only, `FieldAdminConfig.editor` swaps the entire editor *component*, not just its settings. Use it to opt one specific field into an alternate editor (for example a compact editor for captions) without changing the site-wide registration.
 
 ```ts
 // admin.tsx
 fields: {
-  content: { editor: LexicalRichTextAi },
+  caption: { editor: LexicalRichTextCompact },
 }
 ```
 
@@ -499,13 +499,13 @@ fields: [
   lexicalRichTextCompact({ name: 'caption', label: 'Caption' }),
 ]
 
-// admin.tsx — AI-enabled editor component override (React)
+// admin.tsx — compact editor component override (React)
 fields: {
-  caption: aiRichTextAdmin(),
+  caption: compactRichTextAdmin(),
 }
 ```
 
-At render time the field-renderer resolves the editor component admin-side first (the AI wrapper wins over the global registration), and that component reads `field.editorConfig` from the schema (the compact preset). The result is an AI-enabled editor running the compact toolbar, no special wiring required. The same applies across helper kinds: a schema-side `publishedOnField()` and a future `publishedOnAdmin()` would coexist the same way.
+At render time the field-renderer resolves the editor component admin-side first (the compact editor wins over the global registration), and that component reads `field.editorConfig` from the schema (the compact preset). The result is an editor that offers the compact toolbar and accepts only the compact set of structures, with no special wiring required. The same applies across helper kinds: a schema-side `publishedOnField()` and a future `publishedOnAdmin()` would coexist the same way.
 
 ### Conditional visibility (`condition`)
 
@@ -651,13 +651,13 @@ A subtler version of the same trap. The factory's *output* is fine (data only), 
 
 The fix is always the same: find or create a data-only subpath of the package (`@byline/richtext-lexical/server` re-exports the schema-relevant data here) and import from there.
 
-### Using `lexicalRichTextCompact` to enable AI
+### Using `lexicalRichTextCompact` to narrow what a field accepts
 
-`lexicalRichTextCompact` is schema-side; it customises `editorConfig` (data). It cannot swap the editor *component*. Use `aiRichTextAdmin()` admin-side for that, or, for site-wide AI, register `LexicalRichTextAi` as `AdminConfig.fields.richText.editor` in `admin.config.ts`.
+`lexicalRichTextCompact` is schema-side; it customises `editorConfig` (data). It cannot swap the editor *component*, so on its own it hides toolbar controls without removing the node types behind them. Use `compactRichTextAdmin()` admin-side for that, or, for a site-wide change, register an editor as `AdminConfig.fields.richText.editor` in `admin.config.ts`.
 
-### Putting AI text-field slots in the schema
+### Adding the AI assistant per field
 
-`aiTextFieldAdmin()` / `aiTextAreaFieldAdmin()` attach `Label` and `afterField` slots, both React. They go in `admin.tsx`, not `schema.ts`. The schema entry stays a plain `{ name, type: 'text' }`.
+The AI assistant is not a field helper. You register it once on `AdminConfig.assistant`, and it then offers a button beside every `text`, `textArea` and `richText` field it can write to. Do not add a `Label` or `afterField` slot to bring it to a field. [AI assistant](../09-admin-ui/06-ai-assistant.md) describes the registration.
 
 ### Hiding a required field without a default
 
@@ -689,8 +689,8 @@ Hiding a field does not clear it. The stored value rides along in every save whi
 | `RichTextEditorComponent` (per-field richtext override type) | `packages/core/src/@types/field-types.ts` |
 | Field-renderer dispatch (resolves slots + per-field editor) | `packages/admin/src/fields/field-renderer.tsx` |
 | Form-renderer (reads `adminConfig.fields[name]`) | `packages/admin/src/forms/form-renderer.tsx` |
-| Existing schema-side helpers | `apps/webapp/byline/fields/{published-on-field,lexical-richtext-compact}.ts` |
-| Existing admin-side helpers | `apps/webapp/byline/fields/{ai-text,ai-textarea,lexical-richtext-ai}.{ts,tsx}` |
-| AI widgets used by admin-side helpers | `apps/webapp/byline/fields/ai-widgets/` |
+| Existing schema-side helpers | `apps/webapp/byline/fields/published-on-field.ts`, `apps/webapp/byline/fields/richtext/lexical-richtext-{compact,minimal}.ts` |
+| Existing admin-side helpers | `apps/webapp/byline/fields/richtext/lexical-richtext-{compact,minimal}-admin.tsx` |
+| Site-wide rich-text editor registration | `apps/webapp/byline/fields/richtext/lexical-richtext-site.tsx` |
 | Reference admin config (admin-side wiring) | `apps/webapp/byline/admin.config.ts` |
 | Reference server config (schema-only wiring) | `apps/webapp/byline/server.config.ts` |

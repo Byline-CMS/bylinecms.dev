@@ -11,8 +11,8 @@ Companions:
 - [Rich Text](../04-collections/07-rich-text.md) — the richtext editor slot, which was the first heavy slot made lazy (the `lexicalEditor` factory; see also `@byline/richtext-lexical/config`).
 
 **The goal in one sentence:** keep Byline's **admin-area** JavaScript and
-bundles (the document editor, field widgets, the richtext/AI editors, the
-whole admin UI) from *leaking* into the **public surface** of the host
+bundles (the document editor, field widgets, the richtext editor, the AI
+assistant, the whole admin UI) from *leaking* into the **public surface** of the host
 application. A visitor loading a public page (a marketing route, a blog post)
 should never download the admin editor. Everything below is in service of that
 boundary: the admin graph stays code-split behind the `_byline` routes, and the
@@ -51,7 +51,7 @@ side-effect. That config does **two structurally different jobs**:
      (`packages/core/src/@types/admin-types.ts`).
    - `listView` — a full custom collection-index component
      (`ListViewComponentProps`), e.g. the media collection's `MediaListView`.
-   - per-field admin overrides (`aiRichTextAdmin()`, etc.).
+   - per-field admin overrides (`compactRichTextAdmin()`, etc.).
    - `assistant` — a `FormAssistantRegistration`: the `Provider`, `Panel`,
      `Opener` and `FieldAction` slot components of a form assistant. The
      document form renders `Provider` once around its content with `Panel`
@@ -138,9 +138,7 @@ Two layers, only one of which is solved:
 the `@byline/richtext-lexical/config` subpath exports only `lexicalEditor` (a
 factory that *dynamic-imports* the editor on first mount), the built-in
 extension *names*, and the light toolbar-authoring primitives (no editor
-runtime). `@byline/ai`'s `AiLexicalExtension` was likewise made statically
-light (the AI drawer loads via dynamic import only). So **referencing the
-editor no longer pulls it.**
+runtime). So **referencing the editor no longer pulls it.**
 
 ### 2. The admin-presentation barrel (the actual blocker)
 
@@ -162,6 +160,11 @@ config objects (`columns[].formatter = DateTimeFormatter`), so they can't be
 tree-shaken away. Therefore **eager-importing `admin.config` drags the entire
 admin editing interface into public-route bundles**: the exact regression the
 dual registration exists to avoid.
+
+The AI assistant adds to the same graph. `admin.config` registers it with a
+static import of `createAiAssistant` from `@byline/ai/assistant`, and that
+entry imports the assistant's panel, its stylesheet and `@byline/admin/react`.
+The [AI assistant](./06-ai-assistant.md) guide describes the registration.
 
 This generalises: **any** admin component wired into a column view or custom
 slot has this effect whenever it comes from (or transitively imports)

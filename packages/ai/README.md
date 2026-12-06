@@ -1,8 +1,8 @@
 # @byline/ai
 
-The AI subsystem for [Byline CMS](https://github.com/Byline-CMS/bylinecms.dev)
-— provider-agnostic text generation and structured editing for the admin
-editor, with built-in editor plugins for the text and Lexical richtext fields.
+The AI assistant for [Byline CMS](https://github.com/Byline-CMS/bylinecms.dev):
+a panel that opens beside a document form in Byline's admin interface and
+writes generated text into the fields an editor selects.
 
 This package is part of Byline CMS — a developer-friendly, open-source
 headless CMS with versioning, editorial workflow, and content translation as
@@ -10,60 +10,98 @@ first-class concerns.
 
 ## What it provides
 
-- **Provider-agnostic execution** — a single `ExecuteInstruction` contract over
-  OpenAI, Google (Gemini), and Anthropic, with non-streaming and streaming
-  variants (`executeInstruction` / `executeInstructionStreaming`).
-- **Structured generation** — `generateStructured` / `generateStructuredStreaming`
-  for schema-constrained output.
-- **Patch generation** — `patch` / `patchStreaming`, which edit an ordered array
-  of Lexical text nodes in place (used by the richtext field's AI drawer).
-- **Editor plugins** — drop-in plugins for the two editor surfaces:
-  `@byline/ai/plugins/text` (`AiPluginText`) and `@byline/ai/plugins/lexical`
-  (`AiPluginLexical`, `AiLexicalExtension`, `TOGGLE_AI_DRAWER_COMMAND`).
-- **Browser-safe config** — a public config provider and provider/model helpers
-  that carry no server SDK dependencies.
+- **The assistant panel** — `createAiAssistant({ transport })` returns the
+  registration for `AdminConfig.assistant`: the panel, the button that opens
+  it, and a button beside each `text`, `textArea` and `richText` field.
+- **Two modes** — Create writes new content; Modify rewrites existing content.
+  On rich text, Modify edits text nodes in place and never changes structure.
+- **Apply and revert** — results go into the form as unsaved edits. The panel
+  lists every change and can revert each one or all of them.
+- **Three providers** — Anthropic, OpenAI and Google (Gemini), limited to a
+  model list the server declares.
+- **An ability** — `ai.use` decides who sees the assistant. No role holds it
+  by default.
 
-## Browser / server split
+## Entry points
 
-The root entry is browser-safe; the SDK-backed execution code lives behind a
-separate server entry. Import from the right one:
+The root entry is browser-safe. The code that calls a provider lives behind a
+separate server entry.
 
 | Entry | Use from | Surface |
 |---|---|---|
-| `@byline/ai` | Browser **and** server | Types, `AiPublicConfigProvider` / `useAiPublicConfig`, provider/model helpers (`PROVIDERS`, `DEFAULT_MODELS`, `getDefaultModel`, …), `INSTRUCTION_MODES` |
-| `@byline/ai/server` | Server only | `executeInstruction(Streaming)`, `generateStructured(Streaming)`, `patch(Streaming)`, `getAiServerConfig` |
-| `@byline/ai/plugins/text` | Browser | `AiPluginText` |
-| `@byline/ai/plugins/lexical` | Browser | `AiPluginLexical`, `AiLexicalExtension`, `TOGGLE_AI_DRAWER_COMMAND` |
+| `@byline/ai` | Browser and server | Request, event and transport types (`AiAssistRequest`, `AiAssistEvent`, `AiAssistTransport`, …), `listAiAssistTargets`, `aiAssistRequestSchema`, `registerAiAbilities`, `AI_ABILITIES`, provider and model helpers (`PROVIDERS`, `PROVIDER_MODELS`, `DEFAULT_MODELS`, `isProvider`) |
+| `@byline/ai/assistant` | Browser | `createAiAssistant` |
+| `@byline/ai/i18n` | Browser and server | `aiTranslations`, `aiBundledLocales`, `AI_TRANSLATION_NAMESPACE` |
+| `@byline/ai/server` | Server only | `runAiAssist`, `buildAiAssistContext`, `configureAiAssist`, `getAiAssistConfig`, `resolveAiAssistPolicy`, `resolveAiAssistModelChoice`, `requiredAiAssistDocumentOperation`, `AiAssistRefusal`, `getAiServerConfig` |
 
-Importing `@byline/ai/server` in the browser will crash — it pulls in the
-Anthropic/OpenAI/Google SDKs and pino. Host adapters mount the execute endpoint
-on the server and the plugins POST `ExecuteInstruction` payloads to it; see the
-host integration in `@byline/host-tanstack-start` (`integrations/byline-ai.tsx`,
-`server-fns/ai/*`).
+`@byline/ai/server` is for server code. It imports the Anthropic, OpenAI and
+Google SDKs, so keep it out of browser bundles; nothing in the package stops a
+browser build from importing it. A host adapter runs the assistant on the
+server and gives the panel a transport to reach it. For TanStack Start that is
+`aiAssistTransport` from
+`@byline/host-tanstack-start/integrations/byline-ai-assistant`.
+
+## Registration
+
+```ts
+// byline/admin.config.ts
+import { createAiAssistant } from '@byline/ai/assistant'
+import { aiAssistTransport } from '@byline/host-tanstack-start/integrations/byline-ai-assistant'
+
+export const config: AdminConfig = {
+  // …
+  assistant: createAiAssistant({ transport: aiAssistTransport }),
+}
+```
+
+```ts
+// byline/server.config.ts, after initBylineCore() returns
+import { registerAiAbilities } from '@byline/ai'
+
+registerAiAbilities(core.abilities)
+```
+
+Merge `aiTranslations({ locales })` into your translation registry, and grant
+`ai.use` to the roles that should have it.
 
 ## Configuration
 
-Server config is read from the environment by `getAiServerConfig()`:
+Provider credentials are read from the server environment:
 
 | Variable | Purpose | Default |
 |---|---|---|
 | `AI_DEFAULT_PROVIDER` | `openai` \| `google` \| `anthropic` | `openai` |
-| `OPENAI_API_KEY` / `OPENAI_BASE_URL` | OpenAI credentials | — |
-| `GOOGLE_API_KEY` / `GOOGLE_BASE_URL` | Google (Gemini) credentials | — |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_BASE_URL` | Anthropic credentials | — |
-| `BYLINE_AI_ENDPOINT` | Endpoint the editor plugins POST to | `/admin/api/ai/execute` |
-| `LOG_LEVEL` / `LOG_PRETTY` | Logging | `info` |
+| `OPENAI_API_KEY` | OpenAI API key | — |
+| `GOOGLE_API_KEY` | Google (Gemini) API key | — |
+| `ANTHROPIC_API_KEY` | Anthropic API key | — |
+| `ANTHROPIC_BASE_URL` | Optional endpoint, passed to the Anthropic client | The SDK default |
+| `OPENAI_BASE_URL`, `GOOGLE_GEMINI_BASE_URL` | Optional endpoints, read from the environment by the OpenAI and Google SDKs | The SDK defaults |
 
-The curated per-provider model lists live in `src/config/ai-config.ts`
-(`PROVIDER_MODELS` / `DEFAULT_MODELS`). Run `pnpm list:models` to discover the
-models a provider currently exposes.
+With no further configuration the assistant offers the curated models of every
+provider that has a key. The lists live in `src/config/ai-config.ts`
+(`PROVIDER_MODELS` / `DEFAULT_MODELS`). Call `configureAiAssist()` from
+`@byline/ai/server` to offer a list of your own. Run `pnpm list:models` to
+discover the models a provider currently exposes.
+
+## Upgrading from 6.x
+
+Version 7 replaced the per-field AI plugins with the assistant. These exports
+no longer exist: `@byline/ai/plugins/text` (`AiPluginText`),
+`@byline/ai/plugins/lexical` (`AiPluginLexical`, `AiLexicalExtension`,
+`TOGGLE_AI_DRAWER_COMMAND`), `AiPublicConfigProvider`, `useAiPublicConfig`,
+`getAiPublicConfig`, `DEFAULT_AI_ENDPOINT`, `getDefaultModel`,
+`INSTRUCTION_MODES`, the `ExecuteInstruction` types, and from the server entry
+`executeInstruction`, `executeInstructionStreaming`, `generateStructured`,
+`generateStructuredStreaming`, `patch` and `patchStreaming`. The
+`BYLINE_AI_ENDPOINT` variable is no longer read. Remove the plugins from your
+field and editor configuration and register the assistant as shown above.
 
 ## Documentation
 
-For the full architecture overview, the richtext/AI integration, and getting
-started instructions, see the main repository:
-<https://github.com/Byline-CMS/bylinecms.dev>. Relevant docs: `docs/04-collections/07-rich-text.md`,
-`docs/04-collections/01-fields.md`, and `docs/05-reading-and-delivery/05-mcp-server.md`.
+The assistant guide is `docs/09-admin-ui/06-ai-assistant.md` in the main
+repository: <https://github.com/Byline-CMS/bylinecms.dev>. It covers
+registration, abilities, models, what a run reads and writes, reverting
+changes, limits, and what a custom editor or field must provide.
 
 ## License
 

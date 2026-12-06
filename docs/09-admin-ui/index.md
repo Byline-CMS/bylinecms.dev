@@ -35,6 +35,9 @@ create routes.
 - [Editor view state](./05-editor-view-state.md) — what the document editor
   remembers across saves and locale switches, what starts a new editing visit,
   and what a host or custom field must do to take part.
+- [AI assistant](./06-ai-assistant.md) — registering the panel that writes
+  generated text into the fields an editor selects, who may use it, which
+  models it offers, and how its changes are reverted.
 
 ## Document API view
 

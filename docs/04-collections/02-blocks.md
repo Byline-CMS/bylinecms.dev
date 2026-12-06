@@ -206,8 +206,8 @@ and `quote-block{.ts,.admin.ts}`):
 
 The two reference blocks deliberately differ: PhotoBlock's caption keeps
 `Link`/`AutoLink` (photo credits carry links); QuoteBlock's quotation removes
-them. Both replace the site-wide AI-enabled editor for that one field while
-every other richText field keeps it.
+them. Both replace the site-wide editor for that one field while every other
+richText field keeps it.
 
 FAQBlock (`faq-block{.ts,.admin.ts}`) extends the same pattern to a **nested**
 field: its answer editor's settings half is baked into the `answer` field

@@ -146,8 +146,10 @@ pnpm byline:generate        # regenerate byline/generated/collection-types.ts
 pnpm byline:generate:check  # fail without writing when the artifact is missing or stale
 ```
 
-For AI-assisted editing, add the relevant provider API keys described in
-`apps/webapp/.env.local.example`.
+The installer registers the AI assistant, which stays hidden until you add a
+provider API key to `.env.local` and a signed-in administrator holds the
+`ai.use` ability. [AI assistant](../09-admin-ui/06-ai-assistant.md) lists the
+keys and explains the ability.
 
 :::warning[Keep public and admin layouts separate]
 The installer places Byline routes under the pathless `routes/_byline` layout.

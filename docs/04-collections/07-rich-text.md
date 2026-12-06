@@ -147,7 +147,7 @@ defineAdminConfig({
 
 Extension authors declare a peer dependency on `BylineToolbarExtension` and supply an `items` array. Built-ins and third parties use the same contract.
 
-**Edit:** the extension author's own package. For the Byline AI plugin this is `packages/ai/src/plugins/lexical/extension.tsx`.
+**Edit:** the extension author's own package. Byline's own horizontal rule extension, `packages/richtext-lexical/src/field/extensions/horizontal-rule/horizontal-rule-extension.tsx`, is a short working example.
 
 ```tsx
 import {
@@ -218,24 +218,28 @@ Schema-side `editorConfig` can only carry **settings** (JSON-safe). For per-fiel
 **Edit:** `apps/webapp/byline/fields/<your-wrapper>.tsx` (component) + `apps/webapp/byline/collections/<name>/admin.tsx` (attachment).
 
 ```tsx
-// apps/webapp/byline/fields/richtext/lexical-richtext-ai.tsx
-import { lexicalEditor } from '@byline/richtext-lexical'
-import { AiLexicalExtension } from '@byline/ai/plugins/lexical'
+// apps/webapp/byline/fields/richtext/lexical-richtext-compact-admin.tsx
+import type { FieldAdminConfig } from '@byline/core'
+import { builtInExtensions, lexicalEditor } from '@byline/richtext-lexical/config'
 
-export const LexicalRichTextAi = lexicalEditor((c) => {
-  c.extensions.add(AiLexicalExtension)
+export const LexicalRichTextCompact = lexicalEditor((c) => {
+  c.extensions
+    .remove(builtInExtensions.Heading)
+    .remove(builtInExtensions.List)
+    .remove(builtInExtensions.Table)
+  // …the full file removes every block structure and embed.
   return c
 })
 
-export function aiRichTextAdmin(): FieldAdminConfig {
-  return { editor: LexicalRichTextAi }
+export function compactRichTextAdmin(): FieldAdminConfig {
+  return { editor: LexicalRichTextCompact }
 }
 ```
 
 ```ts
-// apps/webapp/byline/collections/news/admin.tsx
+// apps/webapp/byline/collections/<name>/admin.tsx
 fields: {
-  content: aiRichTextAdmin(),
+  caption: compactRichTextAdmin(),
 }
 ```
 
@@ -700,23 +704,44 @@ The photo-population overlay distributes across that generated Docs + Pages unio
 
 **Why a flat envelope.** The persisted node attributes flatten the relation envelope directly (`targetDocumentId`, `targetCollectionId`, `targetCollectionPath`, `document?`). This matches the `RelationField` value shape; freshness is selected explicitly through the save-time embed and read-time populate flags.
 
-### Worked example — the AI plugin end-to-end
+### Worked example — an extension that adds a toolbar item
 
-The `@byline/ai/plugins/lexical` package is the canonical third-party example. It ships:
-
-- `AiPluginLexical` — the React component (drawer + command listener) the extension mounts.
-- `AiLexicalExtension` — a `defineExtension(...)` that wraps it. The extension declares `peerDependencies: [declarePeerDependency(BylineToolbarExtension, { items: [...] })]` for the toolbar button and `dependencies: [configExtension(ReactExtension, { decorators: [<AiPluginLexical key="d" />] })]` for the drawer mount.
-
-The host (`apps/webapp/byline/fields/richtext/lexical-richtext-ai.tsx`) is then a one-liner:
+The built-in horizontal rule extension is the shortest complete example, and a third-party extension follows the same shape. It wraps the upstream Lexical extension, which owns the node and the command, and adds one item to the toolbar's insert menu:
 
 ```tsx
-export const LexicalRichTextAi = lexicalEditor((c) => {
-  c.extensions.add(AiLexicalExtension)
+// packages/richtext-lexical/src/field/extensions/horizontal-rule/horizontal-rule-extension.tsx
+export const HorizontalRuleExtension = defineExtension({
+  name: '@byline/richtext-lexical/HorizontalRule',
+  dependencies: [LexicalHorizontalRuleExtension],
+  peerDependencies: [
+    declarePeerDependency<typeof BylineToolbarExtension>(BylineToolbarExtension.name, {
+      items: [
+        {
+          id: '@byline/richtext-lexical/HorizontalRule/insert',
+          placement: 'insert-menu',
+          order: 10,
+          node: <HorizontalRuleInsertItem />,
+        },
+      ],
+    } satisfies Partial<BylineToolbarConfig>),
+  ],
+})
+```
+
+A host adds an extension from another package to an editor with one call:
+
+```tsx
+export const MyEditor = lexicalEditor((c) => {
+  c.extensions.add(MyExtension)
   return c
 })
 ```
 
-No `featureAfterEditor` injection, no React-context registry hop: the extension graph does both jobs. The toolbar button arrives via the peer-dependency contract; the drawer arrives via `ReactExtension.decorators`. The same shape is what every third-party extension follows.
+No `featureAfterEditor` injection and no React-context registry are involved: the extension graph does both jobs. The toolbar item arrives through the peer-dependency contract, and an extension that needs to mount a component beside the editor supplies it through `ReactExtension.decorators`.
+
+:::note[The AI assistant is not an editor extension]
+Earlier releases shipped an AI drawer as a Lexical extension. The AI assistant that replaced it is registered once on `AdminConfig.assistant` and works beside the whole form, so a rich-text editor needs no extension to take part. [AI assistant](../09-admin-ui/06-ai-assistant.md) describes it, including what a custom rich-text editor must provide to accept generated content.
+:::
 
 ---
 
@@ -780,9 +805,10 @@ No `featureAfterEditor` injection, no React-context registry hop: the extension 
 | Read-pipeline integration (sources) | `packages/client/src/collection-handle.ts` |
 | Read-pipeline integration (populated targets) | `packages/core/src/services/populate.ts` |
 | `linksInEditor` collection flag | `packages/core/src/@types/collection-types.ts` |
-| AI plugin Lexical extension (worked third-party example) | `packages/ai/src/plugins/lexical/extension.tsx` |
+| Horizontal rule extension (worked toolbar-item example) | `packages/richtext-lexical/src/field/extensions/horizontal-rule/horizontal-rule-extension.tsx` |
 | Per-field component override | `FieldComponentSlots.Field` in `packages/core/src/@types/field-types.ts` |
 | Worked compact custom field (settings only) | `apps/webapp/byline/fields/richtext/lexical-richtext-compact.ts` |
-| Worked per-field AI editor (`aiRichTextAdmin`) | `apps/webapp/byline/fields/richtext/lexical-richtext-ai.tsx` |
+| Worked per-field editor (`compactRichTextAdmin`) | `apps/webapp/byline/fields/richtext/lexical-richtext-compact-admin.tsx` |
+| Site-wide editor registration (`LexicalRichTextSite`) | `apps/webapp/byline/fields/richtext/lexical-richtext-site.tsx` |
 | Reference registration (client) | `apps/webapp/byline/admin.config.ts` |
 | Reference registration (server) | `apps/webapp/byline/server.config.ts` |

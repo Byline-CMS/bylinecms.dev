@@ -154,8 +154,9 @@ export const config: AdminConfig = {
   admin: [DocsAdmin, NewsAdmin, PagesAdmin, MediaAdmin, NewsCategoriesAdmin],
   blockAdmin: [QuoteBlockAdmin, PhotoBlockAdmin, FAQBlockAdmin],
   fields: {
-    richText: { editor: LexicalRichTextAi },
+    richText: { editor: LexicalRichTextSite },
   },
+  assistant: createAiAssistant({ transport: aiAssistTransport }),
 }
 
 defineAdminConfig(config)
