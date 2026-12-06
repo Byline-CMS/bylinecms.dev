@@ -172,7 +172,7 @@ When more than one model is offered, the panel shows a settings control for choo
 
 ## Using the assistant
 
-Open the panel from the button on the form's menu row, or from the button beside a field. The field button opens the panel with that field selected. The panel is docked to the right edge of the window and is not modal: the form stays usable while it is open. On a window at least 64rem wide the form moves aside for the panel. On a narrower window the panel lies over the form.
+Open the panel from the button on the form's menu row, or from the button beside a field. The field button opens the panel with that field selected. The form for a new document has no menu row, so there you open the panel from a field button. The panel is docked to the right edge of the window and is not modal: the form stays usable while it is open. On a window at least 64rem wide the form moves aside for the panel. On a narrower window the panel lies over the form.
 
 A run needs three things:
 
