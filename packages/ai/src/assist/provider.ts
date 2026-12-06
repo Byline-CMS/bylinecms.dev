@@ -51,7 +51,11 @@ export interface AiAssistProvider {
         current: string
       }>
     }
-  ): Promise<{ values: Array<{ alias: string; text: string }>; usage: AiAssistUsage }>
+  ): Promise<{
+    /** `text` is unchecked: the executor validates each value against its own path. */
+    values: Array<{ alias: string; text: unknown }>
+    usage: AiAssistUsage
+  }>
 
   /** Returns Lexical state. Throws on failure; there is no HTML fallback. */
   createRichText(

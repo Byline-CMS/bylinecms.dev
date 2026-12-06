@@ -42,6 +42,19 @@ export const PROVIDERS: Array<[Provider, string]> = [
   ['anthropic', 'Anthropic'],
 ]
 
+/** Environment variables that hold each provider's API key. */
+export const PROVIDER_API_KEY_ENV: Record<Provider, string> = {
+  openai: 'OPENAI_API_KEY',
+  google: 'GOOGLE_API_KEY',
+  anthropic: 'ANTHROPIC_API_KEY',
+}
+
+/** Environment variable naming the default provider. */
+export const DEFAULT_PROVIDER_ENV = 'AI_DEFAULT_PROVIDER'
+
+/** The provider used when `AI_DEFAULT_PROVIDER` is unset. */
+export const FALLBACK_DEFAULT_PROVIDER: Provider = 'openai'
+
 export const isProvider = (value: string): value is Provider => {
   return value === 'openai' || value === 'google' || value === 'anthropic'
 }
@@ -84,17 +97,17 @@ type AiServerConfig = z.infer<typeof aiServerSchema>
 const initServerConfig = (): AiServerConfig =>
   aiServerSchema.parse({
     ai: {
-      defaultProvider: process.env.AI_DEFAULT_PROVIDER || 'openai',
+      defaultProvider: process.env[DEFAULT_PROVIDER_ENV] || FALLBACK_DEFAULT_PROVIDER,
       openai: {
-        apiKey: process.env.OPENAI_API_KEY || '',
+        apiKey: process.env[PROVIDER_API_KEY_ENV.openai] || '',
         baseUrl: process.env.OPENAI_BASE_URL || undefined,
       },
       google: {
-        apiKey: process.env.GOOGLE_API_KEY || '',
+        apiKey: process.env[PROVIDER_API_KEY_ENV.google] || '',
         baseUrl: process.env.GOOGLE_BASE_URL || undefined,
       },
       anthropic: {
-        apiKey: process.env.ANTHROPIC_API_KEY || '',
+        apiKey: process.env[PROVIDER_API_KEY_ENV.anthropic] || '',
         baseUrl: process.env.ANTHROPIC_BASE_URL || undefined,
       },
     },

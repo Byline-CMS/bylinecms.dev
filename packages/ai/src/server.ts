@@ -17,10 +17,20 @@
  * types, the public config provider, and provider/model helpers.
  */
 
+export { buildAiAssistContext } from './assist/context'
+export { runAiAssist } from './assist/execute'
+export {
+  AiAssistRefusal,
+  requiredAiAssistDocumentOperation,
+  resolveAiAssistModelChoice,
+  resolveAiAssistPolicy,
+} from './assist/policy'
 export { getAiServerConfig } from './config/ai-config'
 export { executeInstruction, executeInstructionStreaming } from './execute'
 export { generateStructured, generateStructuredStreaming } from './generate'
 export { patch, patchStreaming } from './patch'
+export type { RunAiAssistDeps } from './assist/execute'
+export type { AiAssistDocumentOperation, AiAssistPolicy } from './assist/policy'
 export type { ExecuteInstructionStreamingResult } from './execute'
 export type {
   GenerateError,

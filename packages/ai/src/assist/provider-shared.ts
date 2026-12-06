@@ -68,8 +68,13 @@ const textEditsSchema = z.object({
   edits: z.array(z.object({ id: z.number().int(), text: z.string() })),
 })
 
+/**
+ * The envelope must be well formed and every entry must name an alias, but
+ * `text` is passed through unchecked so that one invalid value fails only its
+ * own path in the executor while valid siblings are still delivered.
+ */
 const plainValuesSchema = z.object({
-  values: z.array(z.object({ alias: z.string().min(1), text: z.string() })),
+  values: z.array(z.object({ alias: z.string().min(1), text: z.unknown() })),
 })
 
 const marksSchema = z.object({
@@ -190,11 +195,18 @@ export const validateTextEdits = (value: unknown) => {
   return parsed.data.edits
 }
 
-/** Validates the values and trims each text. Never truncates. */
-export const validatePlainValues = (value: unknown) => {
+/**
+ * Validates the envelope and trims each string text. Never truncates. A
+ * non-string `text` is returned as is, for the executor to report against
+ * that alias alone.
+ */
+export const validatePlainValues = (value: unknown): Array<{ alias: string; text: unknown }> => {
   const parsed = plainValuesSchema.safeParse(value)
   if (!parsed.success) throw new Error('Plain field response failed schema validation.')
-  return parsed.data.values.map((entry) => ({ alias: entry.alias, text: entry.text.trim() }))
+  return parsed.data.values.map((entry) => ({
+    alias: entry.alias,
+    text: typeof entry.text === 'string' ? entry.text.trim() : entry.text,
+  }))
 }
 
 /** Validates the shallow block document and converts it to Lexical state. */
