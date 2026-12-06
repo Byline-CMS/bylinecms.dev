@@ -68,6 +68,7 @@
   "assistant.changes.keep": "Bearbeitungen behalten",
   "assistant.changes.unsaved": "Die Änderungen bleiben im Formular, bis Sie das Dokument speichern.",
   "assistant.settings.label": "Einstellungen",
+  "assistant.settings.close": "Einstellungen schließen",
   "assistant.settings.provider": "Anbieter",
   "assistant.settings.model": "Modell",
   "assistant.disclaimer": "KI-generierte Inhalte können ungenau, unvollständig oder irreführend sein. Prüfen Sie sie vor dem Speichern.",

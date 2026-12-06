@@ -68,6 +68,7 @@
   "assistant.changes.keep": "เก็บการแก้ไขไว้",
   "assistant.changes.unsaved": "การเปลี่ยนแปลงจะอยู่ในฟอร์มจนกว่าคุณจะบันทึกเอกสาร",
   "assistant.settings.label": "การตั้งค่า",
+  "assistant.settings.close": "ปิดการตั้งค่า",
   "assistant.settings.provider": "ผู้ให้บริการ",
   "assistant.settings.model": "โมเดล",
   "assistant.disclaimer": "เนื้อหาที่สร้างโดย AI อาจไม่ถูกต้อง ไม่ครบถ้วน หรือทำให้เข้าใจผิด โปรดตรวจสอบก่อนบันทึก",

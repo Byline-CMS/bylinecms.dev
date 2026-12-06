@@ -68,6 +68,7 @@
   "assistant.changes.keep": "Conserver les modifications",
   "assistant.changes.unsaved": "Les modifications restent dans le formulaire jusqu'à l'enregistrement du document.",
   "assistant.settings.label": "Paramètres",
+  "assistant.settings.close": "Fermer les paramètres",
   "assistant.settings.provider": "Fournisseur",
   "assistant.settings.model": "Modèle",
   "assistant.disclaimer": "Le contenu généré par l'IA peut être inexact, incomplet ou trompeur. Vérifiez-le avant d'enregistrer.",

@@ -25,14 +25,14 @@ import type { Provider } from '../@types'
  * every current Claude model works with them.
  */
 export const PROVIDER_MODELS: Record<Provider, string[]> = {
-  openai: ['gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna'],
-  google: ['gemini-3.8-flash', 'gemini-3.5-flash-lite'],
-  anthropic: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
+  openai: ['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6-luna'],
+  google: ['gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen'],
+  anthropic: ['claude-fable-5-2', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
 }
 
 export const DEFAULT_MODELS: Record<Provider, string> = {
-  openai: 'gpt-5.6-terra',
-  google: 'gemini-3.8-flash',
+  openai: 'gpt-6.2-sol',
+  google: 'gemini-4-hydrogen',
   anthropic: 'claude-sonnet-5-5',
 }
 

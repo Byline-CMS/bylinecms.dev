@@ -49,7 +49,7 @@ export const executeAiAssist = createServerFn({ method: 'POST' })
     try {
       authorizeAiAssist(await getAdminRequestContext(), definition, request.documentId)
     } catch {
-      return refuse('You do not have permission to use the AI assistant here.')
+      return refuse('You do not have permission to use the AI Assistant here.')
     }
 
     const ai = getAiServerConfig().ai

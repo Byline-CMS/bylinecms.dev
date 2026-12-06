@@ -23,7 +23,7 @@ describe('aiTranslations', () => {
   it('defaults to English', () => {
     const bundle = aiTranslations()
     expect(Object.keys(bundle)).toEqual(['en'])
-    expect(bundle.en?.[AI_TRANSLATION_NAMESPACE]?.['assistant.title']).toBe('AI assistant')
+    expect(bundle.en?.[AI_TRANSLATION_NAMESPACE]?.['assistant.title']).toBe('AI Assistant')
   })
 
   it('every locale has the same keys as en', () => {

@@ -68,6 +68,7 @@
   "assistant.changes.keep": "保留编辑",
   "assistant.changes.unsaved": "在您保存文档之前，更改只保留在表单中。",
   "assistant.settings.label": "设置",
+  "assistant.settings.close": "关闭设置",
   "assistant.settings.provider": "提供商",
   "assistant.settings.model": "模型",
   "assistant.disclaimer": "AI 生成的内容可能不准确、不完整或具有误导性。请在保存前核对。",

@@ -68,6 +68,7 @@
   "assistant.changes.keep": "Conservar ediciones",
   "assistant.changes.unsaved": "Los cambios permanecen en el formulario hasta que guardes el documento.",
   "assistant.settings.label": "Ajustes",
+  "assistant.settings.close": "Cerrar ajustes",
   "assistant.settings.provider": "Proveedor",
   "assistant.settings.model": "Modelo",
   "assistant.disclaimer": "El contenido generado por IA puede ser inexacto, incompleto o engañoso. Revísalo antes de guardar.",

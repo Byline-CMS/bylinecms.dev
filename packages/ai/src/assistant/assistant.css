@@ -143,6 +143,12 @@
     gap: var(--spacing-6);
   }
 
+  /* Run and Stop share the row equally, whatever their labels' lengths. */
+  .byline-ai-assistant__actions--run > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   .byline-ai-assistant__chip {
     padding: var(--spacing-2) var(--spacing-8);
     color: var(--text);
@@ -353,6 +359,18 @@
     border: var(--border-width-thin) var(--border-style-solid) var(--surface-panel-border);
     border-radius: var(--border-radius-md);
     box-shadow: var(--shadow-md);
+  }
+
+  .byline-ai-assistant__popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-8);
+  }
+
+  .byline-ai-assistant__popover-title {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
   }
 
   .byline-ai-assistant__field-label {

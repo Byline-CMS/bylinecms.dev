@@ -15,8 +15,8 @@ export const AI_ABILITIES = {
 export function registerAiAbilities(registry: AbilityRegistry): void {
   registry.register({
     key: AI_ABILITIES.use,
-    label: 'Use the AI assistant',
-    description: 'Generate or modify document field content with the AI assistant.',
+    label: 'Use the AI Assistant',
+    description: 'Generate or modify document field content with the AI Assistant.',
     group: 'ai',
     source: 'admin',
   })

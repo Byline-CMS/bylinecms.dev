@@ -298,7 +298,7 @@ describe('assistant panel', () => {
     // A labelled region, outside the form element.
     expect(open.tagName).toBe('ASIDE')
     const title = document.getElementById(open.getAttribute('aria-labelledby') ?? '')
-    expect(title?.textContent).toBe('AI assistant')
+    expect(title?.textContent).toBe('AI Assistant')
     expect(container.querySelector('form')?.contains(open)).toBe(false)
     expect(document.activeElement).toBe(instruction())
 

@@ -348,7 +348,7 @@ function OpenPanel({ session }: { session: AiAssistantSession }) {
               }
             }}
           />
-          <div className="byline-ai-assistant__actions">
+          <div className="byline-ai-assistant__actions byline-ai-assistant__actions--run">
             <Button size="sm" disabled={!canRun} data-ai-assistant-run onClick={run}>
               {t('assistant.run')}
             </Button>

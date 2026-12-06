@@ -9,7 +9,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { useTranslation } from '@byline/i18n/react'
-import { IconButton, Select, SettingsSlidersIcon, Tooltip } from '@byline/ui/react'
+import { CloseIcon, IconButton, Select, SettingsSlidersIcon, Tooltip } from '@byline/ui/react'
 
 import { AI_TRANSLATION_NAMESPACE } from '../i18n/index'
 import type { AiAssistantSession, AiAssistantSnapshot } from './session'
@@ -82,6 +82,24 @@ export function Settings({
           role="group"
           aria-label={t('assistant.settings.label')}
         >
+          <div className="byline-ai-assistant__popover-head">
+            <span className="byline-ai-assistant__popover-title">
+              {t('assistant.settings.label')}
+            </span>
+            <IconButton
+              size="xs"
+              variant="text"
+              intent="noeffect"
+              aria-label={t('assistant.settings.close')}
+              data-ai-assistant-settings-close
+              onClick={() => {
+                setOpen(false)
+                buttonRef.current?.focus()
+              }}
+            >
+              <CloseIcon width="12px" height="12px" />
+            </IconButton>
+          </div>
           <label htmlFor={providerId} className="byline-ai-assistant__field-label">
             {t('assistant.settings.provider')}
           </label>

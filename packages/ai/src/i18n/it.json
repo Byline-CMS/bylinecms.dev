@@ -68,6 +68,7 @@
   "assistant.changes.keep": "Mantieni le modifiche",
   "assistant.changes.unsaved": "Le modifiche restano nel modulo finché non salvi il documento.",
   "assistant.settings.label": "Impostazioni",
+  "assistant.settings.close": "Chiudi impostazioni",
   "assistant.settings.provider": "Fornitore",
   "assistant.settings.model": "Modello",
   "assistant.disclaimer": "Il contenuto generato dall'IA può essere inesatto, incompleto o fuorviante. Controllalo prima di salvare.",
