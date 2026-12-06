@@ -18,6 +18,11 @@ import type {
 import { getAdminConfig } from '@byline/core'
 import cx from 'clsx'
 
+import {
+  FormAssistantFieldAction,
+  isFormAssistantField,
+  useHasFormAssistant,
+} from '../forms/form-assistant'
 import { useFormContext } from '../forms/form-context'
 import { useScopedDomId } from '../forms/form-dom-scope'
 import { useEditorViewState } from '../forms/view-state/editor-view-state-context'
@@ -132,6 +137,7 @@ export const FieldRenderer = ({
   // Conditional visibility (BaseField.condition) — re-evaluated on every form
   // edit; the field unmounts while its condition is false.
   const visible = useFieldCondition(field, basePath)
+  const hasAssistant = useHasFormAssistant()
 
   // Conditional fields unmount while hidden, so on re-show the uncontrolled
   // widget must be re-seeded from the live form store (which survives the
@@ -377,6 +383,20 @@ export const FieldRenderer = ({
     field.type === 'textArea' ||
     field.type === 'code' ||
     field.type === 'richText'
+
+  // A registered form assistant gets a small action beside each field it can
+  // write to. The wrapper exists only then, so an installation without an
+  // assistant renders exactly what it did before.
+  if (hasAssistant && isFormAssistantField(field)) {
+    return (
+      <div className={cx('byline-field-assistant-wrap', styles['assistant-wrap'])}>
+        {renderField()}
+        <span className={cx('byline-field-assistant-action', styles['assistant-action'])}>
+          <FormAssistantFieldAction path={path} field={field} />
+        </span>
+      </div>
+    )
+  }
 
   if (badge && !selfBadge) {
     return (

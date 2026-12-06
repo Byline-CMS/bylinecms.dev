@@ -8,7 +8,7 @@
 
 import { lazy, Suspense } from 'react'
 
-import type { RichTextEditorComponent } from '@byline/core'
+import type { AdaptGeneratedValueFn, RichTextEditorComponent } from '@byline/core'
 
 import { EditorPlaceholder } from './field/editor-placeholder'
 import type { ExtensionsList } from './field/config/extensions-list'
@@ -111,18 +111,32 @@ function loadEditorBundle(): Promise<EditorBundle> {
  * ```
  */
 export function lexicalEditor(configure?: ConfigureFn): RichTextEditorComponent {
-  const Lazy = lazy(async () => {
-    const { RichTextField, defaultEditorConfig, defaultExtensionsList, cloneDeep } =
-      await loadEditorBundle()
-
-    let baked: EditorConfig | undefined
-    if (configure) {
-      const seed: LexicalEditorConfigureInput = {
-        ...cloneDeep(defaultEditorConfig),
-        extensions: defaultExtensionsList(),
-      }
-      baked = configure(seed)
+  // The configure step runs once per `lexicalEditor()` call, when the editor
+  // chunk first loads, whether the first caller is a mounting field or the
+  // generated-value adapter below.
+  let bakedPromise: Promise<{ bundle: EditorBundle; baked: EditorConfig | undefined }> | null = null
+  const loadBaked = () => {
+    if (!bakedPromise) {
+      bakedPromise = loadEditorBundle().then((bundle) => {
+        let baked: EditorConfig | undefined
+        if (configure) {
+          const seed: LexicalEditorConfigureInput = {
+            ...bundle.cloneDeep(bundle.defaultEditorConfig),
+            extensions: bundle.defaultExtensionsList(),
+          }
+          baked = configure(seed)
+        }
+        return { bundle, baked }
+      })
     }
+    return bakedPromise
+  }
+
+  const Lazy = lazy(async () => {
+    const {
+      bundle: { RichTextField },
+      baked,
+    } = await loadBaked()
 
     // biome-ignore lint/correctness/noComponentHookFactories: resolved once per lexicalEditor() call at config time, not per render
     const Configured: RichTextEditorComponent = (props) => (
@@ -149,5 +163,20 @@ export function lexicalEditor(configure?: ConfigureFn): RichTextEditorComponent 
       <Lazy {...(props as object)} />
     </Suspense>
   )
+
+  // Mount-independent capability: shape a generated value for the node types
+  // this editor accepts on the target field. The measuring code is imported
+  // on first use, so it stays out of every bundle that only references the
+  // registration.
+  let adapterPromise: Promise<AdaptGeneratedValueFn> | null = null
+  ConfiguredEditor.adaptGeneratedValue = async (value, target) => {
+    if (!adapterPromise) {
+      adapterPromise = Promise.all([loadBaked(), import('./adapt-generated-value')]).then(
+        ([{ baked }, mod]) => mod.createGeneratedValueAdapter(baked)
+      )
+    }
+    const adapt = await adapterPromise
+    return adapt(value, target)
+  }
   return ConfiguredEditor
 }

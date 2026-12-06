@@ -52,6 +52,14 @@ side-effect. That config does **two structurally different jobs**:
    - `listView` — a full custom collection-index component
      (`ListViewComponentProps`), e.g. the media collection's `MediaListView`.
    - per-field admin overrides (`aiRichTextAdmin()`, etc.).
+   - `assistant` — a `FormAssistantRegistration`: the `Provider`, `Panel`,
+     `Opener` and `FieldAction` slot components of a form assistant. The
+     document form renders `Provider` once around its content with `Panel`
+     beside it, the form's menu row renders `Opener`, and each writable
+     `text`, `textArea` and `richText` field renders `FieldAction`. The admin
+     packages know only these slots; the package that registers them owns
+     everything the assistant does. With no registration the form renders as
+     it did before.
 
 The whole Phase 3 problem lives in the tension between these two jobs: **the
 data wants to register eagerly; the component bindings drag heavy React code

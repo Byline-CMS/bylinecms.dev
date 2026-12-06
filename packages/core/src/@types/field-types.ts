@@ -10,6 +10,7 @@
 
 import type { RequestContext } from '@byline/auth'
 
+import type { FieldAdminConfig } from './admin-types.js'
 import type { UploadConfig } from './collection-types.js'
 import type { ReadMode } from './db-types.js'
 import type { MaybePromise, NonEmptyArray } from './type-utils.js'
@@ -1048,7 +1049,47 @@ export interface RichTextEditorProps {
  * `AdminConfig.fields.richText.editor`. Built on `SlotComponent` so the
  * type stays React-agnostic at the `@byline/core` boundary.
  */
-export type RichTextEditorComponent = SlotComponent<RichTextEditorProps>
+export type RichTextEditorComponent = SlotComponent<RichTextEditorProps> & {
+  /**
+   * Optional, mount-independent capability: shape a generated rich-text value
+   * for the editor that will hold it. See `AdaptGeneratedValueFn`.
+   */
+  adaptGeneratedValue?: AdaptGeneratedValueFn
+}
+
+/** The field a generated rich-text value is destined for. */
+export interface AdaptGeneratedValueTarget {
+  collectionPath: string
+  /** Instance path of the field in the form, e.g. `content[id=abc].body`. */
+  fieldPath: string
+  field: Field
+  /** The admin configuration that applies to this field, when there is one. */
+  fieldAdmin?: FieldAdminConfig
+}
+
+/**
+ * Outcome of adapting a generated value. `ok` carries the value to store,
+ * unchanged or adapted. `refused` carries a short, stable reason code that
+ * the caller may translate.
+ */
+export type AdaptGeneratedValueResult =
+  | { status: 'ok'; value: unknown }
+  | { status: 'refused'; reason: string }
+
+/**
+ * Adapts a value produced outside the editor (for example by a form
+ * assistant) to the node types this editor accepts for the target field's
+ * effective configuration. It must work without the field's widget being
+ * mounted, because a field on an inactive tab can still be written to.
+ *
+ * An editor component that does not carry this function offers no capability:
+ * callers must then not write a generated value to the field. A missing
+ * capability never implies an unrestricted editor.
+ */
+export type AdaptGeneratedValueFn = (
+  value: unknown,
+  target: AdaptGeneratedValueTarget
+) => Promise<AdaptGeneratedValueResult>
 
 // ---------------------------------------------------------------------------
 // Richtext server adapter — populate

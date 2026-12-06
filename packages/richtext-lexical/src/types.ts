@@ -46,4 +46,28 @@ export type EditorFieldProps = {
    * the root editor records its selection and puts it back after a save.
    */
   selectionMemory?: RichTextSelectionMemory
+  /**
+   * Filled in by the editor once mounted, for the form to call: `flush` emits
+   * a change the editor is still deferring, and `writable` reports whether an
+   * external write is safe now. See `RichTextFieldControl`.
+   */
+  fieldControl?: { current: RichTextFieldControl }
 }
+
+/** What a mounted rich-text editor offers the form beyond its value. */
+export interface RichTextFieldControl {
+  flush?: () => void | Promise<void>
+  writable?: () => { ok: true } | { ok: false; reason: string }
+  /**
+   * Set by the field's owner. The editor calls it when it defers a change and
+   * keeps the returned check. If the editor unmounts with that change still
+   * deferred, the check says whether the field's address still names the same
+   * field: the change is kept when the field merely left the screen (a tab
+   * switch) and dropped when its item was removed or moved. Absent means the
+   * change is kept.
+   */
+  captureTarget?: () => () => boolean
+}
+
+/** Reason code reported while the editor shows its Markdown source view. */
+export const MARKDOWN_SOURCE_VIEW_REASON = 'markdown-source-view'

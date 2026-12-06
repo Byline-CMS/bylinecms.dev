@@ -20,6 +20,10 @@
  *                                    field needs an absolutely-positioned
  *                                    locale badge in the corner
  *   .byline-field-localized-badge  — the absolutely-positioned badge slot
+ *   .byline-field-assistant-wrap   — wrapper added around a field a
+ *                                    registered form assistant can write to
+ *   .byline-field-assistant-action — slot for the assistant's field action,
+ *                                    in the field's top corner
  *   .byline-field-richtext-target  — focusable wrapper around a rich-text
  *                                    editor; the working-target marker that
  *                                    restoration focuses after a save
@@ -37,6 +41,26 @@
     top: 0;
     right: 0;
     line-height: 1;
+  }
+
+  .assistant-wrap,
+  :global(.byline-field-assistant-wrap) {
+    position: relative;
+    min-width: 0;
+  }
+
+  .assistant-action,
+  :global(.byline-field-assistant-action) {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    line-height: 1;
+  }
+
+  /* An action slot the assistant left empty takes no room and no clicks. */
+  .assistant-action:empty,
+  :global(.byline-field-assistant-action):empty {
+    display: none;
   }
 
   .richtext-target,

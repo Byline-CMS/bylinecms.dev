@@ -19,8 +19,13 @@ import {
   useSyncExternalStore,
 } from 'react'
 
-import type { Field, FieldBeforeChangeResult, FieldHookContext } from '@byline/core'
-import { normalizeHooks, validateDocumentFields } from '@byline/core'
+import type {
+  Field,
+  FieldAdminConfig,
+  FieldBeforeChangeResult,
+  FieldHookContext,
+} from '@byline/core'
+import { getAdminConfig, normalizeHooks, validateDocumentFields } from '@byline/core'
 import type { DocumentPatch, FieldSetPatch } from '@byline/core/patches'
 
 import {
@@ -39,7 +44,9 @@ import { FormDomScopeProvider } from './form-dom-scope'
 // reachable from the layout graph).
 import { get as getNestedValue, hasExistingIdTargets, withValue } from './nested-path'
 import { deletePendingUploadsUnderPath } from './pending-uploads'
+import { type ResolvedRichTextEditor, resolveRichTextEditorAt } from './resolve-rich-text-editor'
 import { useTrackedSlot } from './use-tracked-slot'
+import { isTrustedAddress } from './view-state/view-state-address'
 
 interface FormError {
   field: string
@@ -105,6 +112,22 @@ const SYSTEM_AVAILABLE_LOCALES_DIRTY_KEY = '__systemAvailableLocales__'
 
 const noop = () => {}
 
+/** Whether a mounted field's control accepts a write right now. */
+export type FieldWritable = { ok: true } | { ok: false; reason: string }
+
+/**
+ * What a mounted field's control offers the form beyond its value: pushing a
+ * pending edit into the store now, and declining writes for the moment.
+ */
+export interface FieldControl {
+  /** Emit any edit the control is still holding back (a debounced change). */
+  flush?: () => void | Promise<void>
+  /** Not writable with a short reason code, for example while a source view is open. */
+  writable?: () => FieldWritable
+}
+
+const WRITABLE: FieldWritable = { ok: true }
+
 interface FormContextType {
   /**
    * The persisted document id when the form edits an existing document,
@@ -162,6 +185,41 @@ interface FormContextType {
     value: unknown,
     options: GuardedChangeOptions
   ) => Promise<FieldChangeOutcome>
+  /**
+   * Register a mounted field's control. Returns the function that removes it;
+   * call it on unmount. A later registration for the same path replaces an
+   * earlier one, and removing the earlier one then leaves the later in place.
+   */
+  registerFieldControl: (path: string, control: FieldControl) => () => void
+  /**
+   * Flush every mounted field's pending edit, then wait for field-hook work
+   * to settle. After it resolves the store holds what the editor has typed.
+   */
+  flushMountedFields: () => Promise<void>
+  /** Flush one field's pending edit. Does nothing for an unmounted field. */
+  flushField: (path: string) => Promise<void>
+  /** Whether the field accepts a write now. An unmounted field always does. */
+  getFieldWritable: (path: string) => FieldWritable
+  /**
+   * Captures the field an instance path addresses now, and returns a check
+   * that it still addresses that field. A widget holding a change it has not
+   * yet written (a deferred editor emission) captures when the change is made
+   * and checks before writing after its field has left the screen.
+   *
+   * The check fails when the address holds a different value, and, for an
+   * address with a positional `[n]` segment, when any array or block list has
+   * been inserted into, removed from or reordered since the capture: a
+   * positional address may then name another item, and the items' values
+   * cannot tell them apart. An `[id=…]` address needs no such rule, because a
+   * write to a removed item is refused by the store.
+   */
+  captureFieldTarget: (path: string) => () => boolean
+  /**
+   * The editor component for the rich-text field at an instance path: the
+   * per-field admin override when there is one, otherwise the site-wide
+   * registration. Works for a field that is not mounted.
+   */
+  resolveRichTextEditor: (path: string) => ResolvedRichTextEditor | undefined
   /** Whether a save has captured (or is about to capture) its payload. */
   isSaving: () => boolean
   /** Listen for the saving flag changing. Listeners are called only on change. */
@@ -231,9 +289,16 @@ export const FormProvider = ({
   documentId = null,
   collectionPath = null,
   fields,
+  fieldAdmin,
 }: {
   children: React.ReactNode
   initialData?: Record<string, any>
+  /**
+   * The resource's per-field admin configuration (`FormAdminConfig.fields`).
+   * Optional; used to resolve a field's rich-text editor override without the
+   * field being mounted.
+   */
+  fieldAdmin?: Record<string, FieldAdminConfig>
   /**
    * The form's field definitions. Optional; when supplied, guarded changes
    * also refuse a path under a read-only group, array or block field, not
@@ -258,6 +323,8 @@ export const FormProvider = ({
   const errorsRef = useRef<FormError[]>([])
   const fieldDefinitionsRef = useRef(fields)
   fieldDefinitionsRef.current = fields
+  const fieldAdminRef = useRef(fieldAdmin)
+  fieldAdminRef.current = fieldAdmin
   const dirtyFields = useRef<Set<string>>(new Set())
   const patchesRef = useRef<DocumentPatch[]>([])
   const pendingUploadsRef = useRef<Map<string, PendingUpload>>(new Map())
@@ -360,8 +427,12 @@ export const FormProvider = ({
     [notifyFieldListeners, notifyMetaListeners]
   )
 
+  // Counts structural writes: array and block lists replaced by an insert, a
+  // removal or a reorder. See `captureFieldTarget`.
+  const structureGeneration = useRef(0)
   const setFieldStore = useCallback(
     (name: string, value: any) => {
+      structureGeneration.current++
       updateFieldStoreInternal(name, value)
     },
     [updateFieldStoreInternal]
@@ -674,6 +745,45 @@ export const FormProvider = ({
     for (const listener of [...savingListeners.current]) listener(saving)
   }, [])
 
+  // Controls of mounted fields, by instance path.
+  const fieldControls = useRef(new Map<string, FieldControl>())
+  const registerFieldControl = useCallback((path: string, control: FieldControl) => {
+    fieldControls.current.set(path, control)
+    return () => {
+      if (fieldControls.current.get(path) === control) fieldControls.current.delete(path)
+    }
+  }, [])
+  const flushField = useCallback(async (path: string) => {
+    await fieldControls.current.get(path)?.flush?.()
+  }, [])
+  const flushMountedFields = useCallback(async () => {
+    await Promise.all([...fieldControls.current.values()].map((control) => control.flush?.()))
+    await waitForFieldChanges()
+  }, [waitForFieldChanges])
+  const getFieldWritable = useCallback(
+    (path: string): FieldWritable => fieldControls.current.get(path)?.writable?.() ?? WRITABLE,
+    []
+  )
+  const captureFieldTarget = useCallback((path: string) => {
+    const value = getNestedValue(fieldValues.current, path)
+    const structure = structureGeneration.current
+    const positional = !isTrustedAddress(path)
+    return () =>
+      getNestedValue(fieldValues.current, path) === value &&
+      (!positional || structureGeneration.current === structure)
+  }, [])
+  const resolveRichTextEditor = useCallback((path: string) => {
+    const adminConfig = getAdminConfig()
+    return resolveRichTextEditorAt({
+      definitions: fieldDefinitionsRef.current,
+      values: fieldValues.current,
+      path,
+      fieldAdmin: fieldAdminRef.current,
+      blockAdmin: adminConfig.blockAdmin,
+      siteEditor: adminConfig.fields?.richText?.editor,
+    })
+  }, [])
+
   const commitGuardedChange = useCallback(
     (
       field: Field,
@@ -876,6 +986,12 @@ export const FormProvider = ({
       getPathGeneration,
       claimPathGeneration,
       commitGuardedChange,
+      registerFieldControl,
+      flushMountedFields,
+      flushField,
+      getFieldWritable,
+      captureFieldTarget,
+      resolveRichTextEditor,
       isSaving,
       subscribeSaving,
       setSavingInProgress,
@@ -923,6 +1039,12 @@ export const FormProvider = ({
       getPathGeneration,
       claimPathGeneration,
       commitGuardedChange,
+      registerFieldControl,
+      flushMountedFields,
+      flushField,
+      getFieldWritable,
+      captureFieldTarget,
+      resolveRichTextEditor,
       isSaving,
       subscribeSaving,
       setSavingInProgress,

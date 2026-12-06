@@ -59,6 +59,11 @@ export * from './fields/text-area/text-area-field.js'
 export * from './fields/use-field-change-handler.js'
 // Form runtime.
 export * from './forms/document-actions.js'
+export {
+  FormAssistantOpener,
+  type FormAssistantUiState,
+  useFormAssistantUiState,
+} from './forms/form-assistant.js'
 export * from './forms/form-context.js'
 export * from './forms/form-renderer.js'
 export * from './forms/navigation-guard.js'

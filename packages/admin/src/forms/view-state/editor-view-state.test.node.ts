@@ -583,4 +583,27 @@ describe('editor view state store', () => {
     s.setTab('main', 'y')
     expect(listener).toHaveBeenCalledTimes(3)
   })
+
+  it('assistant interface state is kept apart from save restoration', () => {
+    const s = createEditorViewStateStore()
+    const restoration = vi.fn()
+    const assistant = vi.fn()
+    s.subscribe(restoration)
+    s.subscribeAssistantUi(assistant)
+    s.setTarget(target)
+    restoration.mockClear()
+
+    s.setAssistantUi({ open: true })
+    s.setAssistantUi({ draft: 'shorten this' })
+    // An unchanged value notifies nobody.
+    s.setAssistantUi({ open: true })
+    expect(assistant).toHaveBeenCalledTimes(2)
+    expect(restoration).not.toHaveBeenCalled()
+
+    // A save with the panel open still captures and restores the working target.
+    const saveSeq = s.beginSave()
+    s.settleSave(saveSeq, 'success')
+    expect(s.takePendingRestore(undefined)?.target).toEqual(target)
+    expect(s.getAssistantUi()).toEqual({ open: true, draft: 'shorten this' })
+  })
 })

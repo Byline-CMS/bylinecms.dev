@@ -31,11 +31,13 @@ import type {
 } from './collection-types.js'
 import type { IDbAdapter } from './db-types.js'
 import type {
+  Field,
   RichTextEditorComponent,
   RichTextEmbedFn,
   RichTextPopulateFn,
   RichTextToMarkdownFn,
   RichTextToTextFn,
+  SlotComponent,
 } from './field-types.js'
 import type { SearchProvider } from './search-types.js'
 import type { IStorageProvider } from './storage-types.js'
@@ -237,6 +239,50 @@ export interface AdminConfig extends BaseConfig {
      */
     richText?: { editor: RichTextEditorComponent }
   }
+  /**
+   * A form assistant: a panel that works beside the document form, with one
+   * opener and a small action on each eligible field. Byline's admin renders
+   * these slots and knows nothing else about the assistant; the package that
+   * provides it supplies the registration.
+   *
+   * Omit to render no assistant; nothing in the form layout changes.
+   *
+   * @see FormAssistantRegistration
+   */
+  assistant?: FormAssistantRegistration
+}
+
+/** Identifies the form an assistant is working beside. */
+export interface FormAssistantPanelProps {
+  collectionPath: string
+  /** `null` while the document is being created. */
+  documentId: string | null
+  /** The content locale being edited. */
+  locale: string
+  definition: CollectionDefinition
+}
+
+export interface FormAssistantFieldActionProps {
+  /** Instance path of the field in the form, e.g. `content[id=abc].body`. */
+  path: string
+  field: Field
+}
+
+/**
+ * The slots a form assistant registers on `AdminConfig.assistant`.
+ *
+ * `Provider` is rendered once per form, inside the form's own provider and
+ * above its layout, so `Panel`, `Opener` and every `FieldAction` share one
+ * ancestor and one assistant state per form. `children` is the form content.
+ */
+export interface FormAssistantRegistration {
+  Provider: SlotComponent<FormAssistantPanelProps & { children?: any }>
+  /** The assistant's panel, rendered beside the form. */
+  Panel: SlotComponent<FormAssistantPanelProps>
+  /** A control that opens and closes the panel, rendered on the form's menu row. */
+  Opener: SlotComponent<Record<string, never>>
+  /** Rendered beside each `text`, `textArea` and `richText` field that can be written. */
+  FieldAction: SlotComponent<FormAssistantFieldActionProps>
 }
 
 /** Admin config returned after boundary validation and canonicalization. */

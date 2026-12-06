@@ -9,7 +9,7 @@
  */
 
 import type React from 'react'
-import { memo, useCallback, useMemo, useRef } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { HelpText, Label } from '@byline/ui/react'
 import type { EditorState, SerializedEditorState } from 'lexical'
@@ -19,6 +19,7 @@ import { richTextValidate } from '../validate/validate'
 import { ApplyValuePlugin } from './apply-value-plugin'
 import { createBaselineSignal } from './baseline-signal'
 import { EditorContext } from './editor-context'
+import { FieldControlPlugin } from './field-control-plugin'
 import { SelectionRestorePlugin } from './selection-restore-plugin'
 import { hashSerializedState } from './utils/hashSerializedState'
 import type { EditorFieldProps } from '../types'
@@ -55,9 +56,17 @@ export const EditorComponent = memo(function EditorComponent({
   featureAfterEditor,
   featureChildren,
   selectionMemory,
+  fieldControl,
 }: EditorFieldProps): React.JSX.Element {
   const disabled = readonly ?? false
   const dispatchFieldUpdateTask = useRef<number>(undefined)
+  // The deferred emission still waiting for idle time, if any. `flush` runs it now.
+  const pendingEmission = useRef<(() => void) | undefined>(undefined)
+  // Whether the field's address still names this field; captured when a
+  // change is first deferred and consulted if the editor unmounts before idle.
+  const pendingTarget = useRef<(() => boolean) | undefined>(undefined)
+  const fieldControlRef = useRef(fieldControl)
+  fieldControlRef.current = fieldControl
   const valueRef = useRef(value)
   valueRef.current = value
   const initialValueRef = useRef(defaultValue)
@@ -146,14 +155,63 @@ export const EditorComponent = memo(function EditorComponent({
         }
         // Schedule the state update to happen the next time the browser has sufficient resources,
         // or the latest after 500ms.
-        dispatchFieldUpdateTask.current = requestIdleCallback(() => updateFieldValue(editorState), {
-          timeout: 500,
-        })
+        const emit = () => {
+          // Runs once: a flush and the idle callback may both reach it, and a
+          // superseded emission must never write an older state.
+          if (pendingEmission.current !== emit) return
+          pendingEmission.current = undefined
+          updateFieldValue(editorState)
+        }
+        // Captured with the first change of a deferred run, not the latest:
+        // the form has seen none of them yet.
+        if (pendingEmission.current === undefined) {
+          pendingTarget.current = fieldControlRef.current?.current.captureTarget?.()
+        }
+        pendingEmission.current = emit
+        dispatchFieldUpdateTask.current = requestIdleCallback(emit, { timeout: 500 })
       } else {
         updateFieldValue(editorState)
       }
     },
     [onChange]
+  )
+
+  // Lets the form push a deferred change into the store at once, so a reader
+  // of the whole document sees what has just been typed here. With nothing
+  // pending it does nothing.
+  useEffect(() => {
+    if (!fieldControl) return
+    fieldControl.current.flush = async () => {
+      // Let an editor update that is still committing reach the change handler.
+      await Promise.resolve()
+      const emit = pendingEmission.current
+      if (!emit) return
+      if (typeof window.cancelIdleCallback === 'function' && dispatchFieldUpdateTask.current) {
+        cancelIdleCallback(dispatchFieldUpdateTask.current)
+      }
+      emit()
+    }
+    return () => {
+      fieldControl.current.flush = undefined
+    }
+  }, [fieldControl])
+
+  // A change still deferred when the editor unmounts is settled here, once.
+  // It is emitted when the field is still the one this editor was showing (it
+  // left the screen with a tab switch, say), so the form does not lose what
+  // was just typed. Otherwise it is dropped. Either way the idle callback that
+  // was queued for it can no longer write.
+  useEffect(
+    () => () => {
+      const emit = pendingEmission.current
+      if (!emit) return
+      if (typeof window.cancelIdleCallback === 'function' && dispatchFieldUpdateTask.current) {
+        cancelIdleCallback(dispatchFieldUpdateTask.current)
+      }
+      if (pendingTarget.current?.() ?? true) emit()
+      else pendingEmission.current = undefined
+    },
+    []
   )
 
   const incomingValue = value ?? defaultValue ?? undefined
@@ -197,6 +255,7 @@ export const EditorComponent = memo(function EditorComponent({
             {selectionMemory && (
               <SelectionRestorePlugin memory={selectionMemory} baseline={baselineSignal} />
             )}
+            {fieldControl && <FieldControlPlugin control={fieldControl} />}
             {featureChildren}
           </EditorContext>
         </ErrorBoundary>

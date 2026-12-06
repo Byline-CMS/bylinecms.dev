@@ -59,6 +59,7 @@ const adminConfigKeys = completeKeys<AdminConfig>()([
   'blockAdmin',
   'slugifier',
   'fields',
+  'assistant',
 ])
 
 const serverConfigKeys = completeKeys<ServerConfig>()([

@@ -131,6 +131,7 @@ interface AdminConfig extends BaseConfig {
   fields?: {
     richText?: { editor: RichTextEditorComponent }
   }
+  assistant?: FormAssistantRegistration
 }
 
 type AdminResourceConfig<T = any> =
@@ -145,6 +146,7 @@ type AdminResourceConfig<T = any> =
 | `blockAdmin` | `[]` | Site-wide block presentation configs registered by `defineBlockAdmin()`, keyed by `blockType`. |
 | `slugifier` | `slugify` | Client copy used by the admin path widget for live previews. Register the same pure synchronous function on `ServerConfig.slugifier`. |
 | `fields.richText.editor` | None | React editor component used for rich-text fields unless a per-field admin config overrides it. Rich-text fields in the admin require a registered editor. |
+| `assistant` | None | A form assistant registration: `Provider`, `Panel`, `Opener` and `FieldAction` slot components that the document form renders. Omit to render no assistant. See [Admin-config registration](../09-admin-ui/02-admin-config-registration.md). |
 
 ```ts
 import { type AdminConfig, defineAdminConfig } from '@byline/core'

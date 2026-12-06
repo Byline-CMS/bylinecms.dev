@@ -16,6 +16,7 @@ import { useTranslation } from '@byline/i18n/react'
 import cx from 'clsx'
 
 import { useBylineFieldServices } from '../fields/field-services-context'
+import { FormAssistantBoundary } from './form-assistant'
 import { FormProvider, useFieldValue, useFormContext } from './form-context'
 import { FormLayout } from './form-layout'
 import { NavigationGuardModal, SystemFieldsConfirmModal, UnsavedChangesModal } from './form-modals'
@@ -202,6 +203,11 @@ export interface FormRendererProps {
    */
   effectiveContentLocale?: string
   /**
+   * Render no form assistant for this form even when one is registered. For a
+   * form that is nested in, or subordinate to, another document's form.
+   */
+  disableAssistant?: boolean
+  /**
    * Framework-specific navigation guard hook.
    * When provided, this overrides the adapter from `NavigationGuardProvider` context.
    * If neither is set, a no-op `beforeunload`-only guard is used.
@@ -251,6 +257,7 @@ const FormContent = ({
   onLocaleChange,
   defaultLocale = 'en',
   effectiveContentLocale,
+  disableAssistant,
   useNavigationGuard: useNavigationGuardProp,
   restoreWarnings,
   unavailableBlocks,
@@ -476,111 +483,121 @@ const FormContent = ({
 
   return (
     <TargetFormContext.Provider value={formRef}>
-      <span
-        className={cx('byline-form-busy-status', styles['busy-status'])}
-        role="status"
-        aria-live="polite"
+      {/* The assistant's provider wraps the heading row (which carries the
+      opener), the layout and the fields; its panel is rendered after the
+      <form> element, never inside it. */}
+      <FormAssistantBoundary
+        disabled={disableAssistant}
+        collectionPath={collectionPath}
+        documentId={mode === 'edit' && typeof initialData?.id === 'string' ? initialData.id : null}
+        locale={contentLocale}
       >
-        {busyAnnouncement}
-      </span>
-      <div aria-busy={isBusy}>
-        <form
-          ref={formRef}
-          method="post"
-          noValidate
-          onSubmit={handleSubmit}
-          className={cx('byline-form', styles.form)}
-          inert={isBusy ? true : undefined}
+        <span
+          className={cx('byline-form-busy-status', styles['busy-status'])}
+          role="status"
+          aria-live="polite"
         >
-          <FormHeadingRow heading={computedHeading} headerSlot={headerSlot} />
-          <FormStatusBar
-            disabled={mutationsBlocked || discarding}
-            initialData={initialData}
-            workflowStatuses={workflowStatuses}
-            publishedVersion={publishedVersion}
-            scheduling={scheduling}
-            hasChanges={hasChanges}
-            isUploading={isUploading}
-            isSubmitting={isSubmitting}
-            onCancel={handleCancel}
-            transitions={{ primaryStatus, secondaryStatuses, isTerminal }}
-            statusBusy={statusBusy}
-            onStatusBusyChange={setStatusBusy}
-            onStatusChange={onStatusChange}
-            onMutationError={onMutationError}
-            isBlocked={() => mutationBlockedRef.current}
-            onUnsavedChanges={() => setShowUnsavedModal(true)}
-            onUnpublish={onUnpublish}
-            onDelete={onDelete}
-            onDuplicate={onDuplicate}
-            onCopyToLocale={onCopyToLocale}
-            onDeleteLocale={onDeleteLocale}
-            useAsTitle={useAsTitle}
-            contentLocale={contentLocale}
-            contentLocales={contentLocales}
-            defaultLocale={defaultLocale}
-          />
-          <FormConcurrencyNotices
-            disabled={mutationsBlocked || discarding}
-            mutationIssue={mutationIssue}
-            scheduledPublicationsNeedReconfirmation={scheduledPublicationsNeedReconfirmation}
-            scheduledPublicationsHref={scheduledPublicationsHref}
-            warningRef={warningRef}
-            discarding={discarding}
-            reloadFailed={reloadFailed}
-            onDiscardRequested={requestDiscard}
-            scheduling={scheduling}
-            restoreWarnings={restoreWarnings}
-            unavailableBlocks={unavailableBlocks}
-          />
-          <FormLayout
-            fields={fields}
-            adminConfig={adminConfig}
-            initialData={initialData}
-            activeLocale={contentLocale}
-            collectionPath={collectionPath ?? undefined}
-            activeTabBySet={activeTabBySet}
-            onTabChange={handleTabChange}
-            sidebarSlot={
-              <FormSidebarWidgets
-                disabled={mutationsBlocked || discarding}
-                mode={mode}
-                initialData={initialData}
-                collectionPath={collectionPath ?? ''}
-                defaultLocale={defaultLocale}
-                contentLocale={contentLocale}
-                contentLocales={contentLocales}
-                showPath={showPath}
-                useAsPath={useAsPath}
-                lockPath={adminConfig?.lockPath}
-                pathSlugifier={pathSlugifier}
-                pathSourceLocked={pathSourceLocked}
-                tree={tree}
-                useAsTitle={useAsTitle}
-                advertiseLocales={advertiseLocales}
-                observedRevision={observedRevision}
-                onMutationError={onMutationError}
-                onTreeMutationCommitted={onTreeMutationCommitted}
-              />
-            }
-          />
-          {showUnsavedModal && <UnsavedChangesModal onClose={() => setShowUnsavedModal(false)} />}
-          {!mutationsBlocked && !discarding && pendingSystemFieldsSubmit != null && (
-            <SystemFieldsConfirmModal
-              contentDirty={pendingSystemFieldsSubmit.contentDirty}
-              pathDirty={pendingSystemFieldsSubmit.pathDirty}
-              availableLocalesDirty={pendingSystemFieldsSubmit.availableLocalesDirty}
-              onCancel={submission.cancelSystemFields}
-              onConfirm={() => {
-                void submission.confirmSystemFields()
-              }}
+          {busyAnnouncement}
+        </span>
+        <div aria-busy={isBusy}>
+          <form
+            ref={formRef}
+            method="post"
+            noValidate
+            onSubmit={handleSubmit}
+            className={cx('byline-form', styles.form)}
+            inert={isBusy ? true : undefined}
+          >
+            <FormHeadingRow heading={computedHeading} headerSlot={headerSlot} />
+            <FormStatusBar
+              disabled={mutationsBlocked || discarding}
+              initialData={initialData}
+              workflowStatuses={workflowStatuses}
+              publishedVersion={publishedVersion}
+              scheduling={scheduling}
+              hasChanges={hasChanges}
+              isUploading={isUploading}
+              isSubmitting={isSubmitting}
+              onCancel={handleCancel}
+              transitions={{ primaryStatus, secondaryStatuses, isTerminal }}
+              statusBusy={statusBusy}
+              onStatusBusyChange={setStatusBusy}
+              onStatusChange={onStatusChange}
+              onMutationError={onMutationError}
+              isBlocked={() => mutationBlockedRef.current}
+              onUnsavedChanges={() => setShowUnsavedModal(true)}
+              onUnpublish={onUnpublish}
+              onDelete={onDelete}
+              onDuplicate={onDuplicate}
+              onCopyToLocale={onCopyToLocale}
+              onDeleteLocale={onDeleteLocale}
+              useAsTitle={useAsTitle}
+              contentLocale={contentLocale}
+              contentLocales={contentLocales}
+              defaultLocale={defaultLocale}
             />
-          )}
-          {guard.isBlocked && (
-            <NavigationGuardModal onStay={stayOnGuard} onProceed={guard.proceed} />
-          )}
-        </form>
-      </div>
+            <FormConcurrencyNotices
+              disabled={mutationsBlocked || discarding}
+              mutationIssue={mutationIssue}
+              scheduledPublicationsNeedReconfirmation={scheduledPublicationsNeedReconfirmation}
+              scheduledPublicationsHref={scheduledPublicationsHref}
+              warningRef={warningRef}
+              discarding={discarding}
+              reloadFailed={reloadFailed}
+              onDiscardRequested={requestDiscard}
+              scheduling={scheduling}
+              restoreWarnings={restoreWarnings}
+              unavailableBlocks={unavailableBlocks}
+            />
+            <FormLayout
+              fields={fields}
+              adminConfig={adminConfig}
+              initialData={initialData}
+              activeLocale={contentLocale}
+              collectionPath={collectionPath ?? undefined}
+              activeTabBySet={activeTabBySet}
+              onTabChange={handleTabChange}
+              sidebarSlot={
+                <FormSidebarWidgets
+                  disabled={mutationsBlocked || discarding}
+                  mode={mode}
+                  initialData={initialData}
+                  collectionPath={collectionPath ?? ''}
+                  defaultLocale={defaultLocale}
+                  contentLocale={contentLocale}
+                  contentLocales={contentLocales}
+                  showPath={showPath}
+                  useAsPath={useAsPath}
+                  lockPath={adminConfig?.lockPath}
+                  pathSlugifier={pathSlugifier}
+                  pathSourceLocked={pathSourceLocked}
+                  tree={tree}
+                  useAsTitle={useAsTitle}
+                  advertiseLocales={advertiseLocales}
+                  observedRevision={observedRevision}
+                  onMutationError={onMutationError}
+                  onTreeMutationCommitted={onTreeMutationCommitted}
+                />
+              }
+            />
+            {showUnsavedModal && <UnsavedChangesModal onClose={() => setShowUnsavedModal(false)} />}
+            {!mutationsBlocked && !discarding && pendingSystemFieldsSubmit != null && (
+              <SystemFieldsConfirmModal
+                contentDirty={pendingSystemFieldsSubmit.contentDirty}
+                pathDirty={pendingSystemFieldsSubmit.pathDirty}
+                availableLocalesDirty={pendingSystemFieldsSubmit.availableLocalesDirty}
+                onCancel={submission.cancelSystemFields}
+                onConfirm={() => {
+                  void submission.confirmSystemFields()
+                }}
+              />
+            )}
+            {guard.isBlocked && (
+              <NavigationGuardModal onStay={stayOnGuard} onProceed={guard.proceed} />
+            )}
+          </form>
+        </div>
+      </FormAssistantBoundary>
     </TargetFormContext.Provider>
   )
 }
@@ -606,6 +623,7 @@ export const FormRenderer = (props: FormRendererProps) => {
           }
           collectionPath={collectionPath ?? null}
           fields={props.fields}
+          fieldAdmin={props.adminConfig?.fields}
         >
           {/* Forwarded wholesale. An enumerated prop list here silently dropped
           every prop added to FormRendererProps but not copied down — which is

@@ -186,7 +186,21 @@ export interface EditorViewStateStore {
    * transition to this locale. Returns whether the locale changed.
    */
   observeContentLocale(locale: string): boolean
+  /**
+   * The form assistant's interface state for this visit: whether its panel is
+   * open and the instruction being drafted. Held here, outside the keyed form
+   * content, so both survive the remount that follows a save.
+   */
+  getAssistantUi(): FormAssistantUi
+  setAssistantUi(next: Partial<FormAssistantUi>): void
+  /** Notified only when the assistant's interface state changes. */
+  subscribeAssistantUi(listener: () => void): () => void
   subscribe(listener: () => void): () => void
+}
+
+export interface FormAssistantUi {
+  open: boolean
+  draft: string
 }
 
 export function createEditorViewStateStore(): EditorViewStateStore {
@@ -201,6 +215,10 @@ export function createEditorViewStateStore(): EditorViewStateStore {
   let actionSeq = 0
   let action: PendingActionRestore | null = null
   let observedLocale: string | null = null
+  let assistantUi: FormAssistantUi = { open: false, draft: '' }
+  // Kept apart from `listeners`: typing an instruction must not wake the
+  // restoration machinery that listens for target and save changes.
+  const assistantUiListeners = new Set<() => void>()
   // The working target's latest caret or selection.
   let selection: { path: string; record: LiveSelection; owner: object | null } | null = null
   // The selection current when the latest save began.
@@ -386,6 +404,19 @@ export function createEditorViewStateStore(): EditorViewStateStore {
       action = null
       dropSelectionReplay()
       if (hadPending) notify()
+    },
+    getAssistantUi: () => assistantUi,
+    setAssistantUi(next) {
+      const merged = { ...assistantUi, ...next }
+      if (merged.open === assistantUi.open && merged.draft === assistantUi.draft) return
+      assistantUi = merged
+      for (const listener of [...assistantUiListeners]) listener()
+    },
+    subscribeAssistantUi(listener) {
+      assistantUiListeners.add(listener)
+      return () => {
+        assistantUiListeners.delete(listener)
+      }
     },
     subscribe(listener) {
       listeners.add(listener)

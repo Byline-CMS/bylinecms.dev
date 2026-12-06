@@ -7,11 +7,13 @@
  */
 
 import type React from 'react'
+import { useEffect, useRef } from 'react'
 
 import {
   LocaleBadge,
   useFieldError,
   useFieldValue,
+  useFormContext,
   useRichTextSelectionMemory,
 } from '@byline/admin/react'
 import type { RichTextField as FieldType } from '@byline/core'
@@ -24,6 +26,7 @@ import { resolveEditorConfig } from './field/config/resolve-editor-config'
 import { EditorField } from './field/editor-field'
 import styles from './richtext-field.module.css'
 import type { EditorConfig } from './field/config/types'
+import type { RichTextFieldControl } from './types'
 
 interface Props {
   field: FieldType
@@ -74,6 +77,21 @@ export const RichTextField = ({
   // Root-editor selection only; nested editors never receive it, and a form
   // without a visit store gets none, so it does no selection work.
   const selectionMemory = useRichTextSelectionMemory(fieldPath)
+  // The mounted editor fills this in; the form reaches it by path to flush a
+  // deferred change or to ask whether a write is safe now.
+  const fieldControl = useRef<RichTextFieldControl>({})
+  const { registerFieldControl, captureFieldTarget } = useFormContext()
+  // Lets the editor ask, when a change is deferred, for a check that this
+  // field's address still names the same field once the editor has unmounted.
+  fieldControl.current.captureTarget = () => captureFieldTarget(fieldPath)
+  useEffect(
+    () =>
+      registerFieldControl(fieldPath, {
+        flush: () => fieldControl.current.flush?.(),
+        writable: () => fieldControl.current.writable?.() ?? { ok: true },
+      }),
+    [registerFieldControl, fieldPath]
+  )
   const incomingValue = value ?? fieldValue
   const incomingDefault = defaultValue
 
@@ -138,6 +156,7 @@ export const RichTextField = ({
           featureAfterEditor={featureAfterEditor}
           featureChildren={featureChildren}
           selectionMemory={selectionMemory ?? undefined}
+          fieldControl={fieldControl}
           // Ensure React fully remounts when instanceKey changes
           key={fieldId}
         />
