@@ -23,6 +23,15 @@ import type { Field, FieldBeforeChangeResult, FieldHookContext } from '@byline/c
 import { normalizeHooks, validateDocumentFields } from '@byline/core'
 import type { DocumentPatch, FieldSetPatch } from '@byline/core/patches'
 
+import {
+  type FieldChangeOutcome,
+  formValuesEqual,
+  type GuardedChangeOptions,
+  getFieldChangeHooks,
+  isPathReadOnly,
+  pathResolves,
+  runFieldChangeHooks,
+} from './field-change-pipeline'
 import { FormDomScopeProvider } from './form-dom-scope'
 // Vendored nested get/set (see ./nested-path) — removes the lodash-es dep
 // outright. A bare `from 'lodash-es'` import otherwise pools into a single
@@ -56,6 +65,7 @@ type MetaListener = () => void
 type SystemPathListener = (value: string | null) => void
 type SystemAvailableLocalesListener = (value: string[]) => void
 type FieldUploadingListener = (uploading: boolean) => void
+type SavingListener = (saving: boolean) => void
 
 /**
  * Order-insensitive set equality for the advertised-locale slot. The slot
@@ -93,6 +103,8 @@ export interface DirtyBreakdown {
 const SYSTEM_PATH_DIRTY_KEY = '__systemPath__'
 const SYSTEM_AVAILABLE_LOCALES_DIRTY_KEY = '__systemAvailableLocales__'
 
+const noop = () => {}
+
 interface FormContextType {
   /**
    * The persisted document id when the form edits an existing document,
@@ -127,6 +139,38 @@ interface FormContextType {
   validateForm: (fields: Field[], additionalErrors?: FormError[]) => FormError[]
   trackFieldChange: (pending: Promise<void>) => () => void
   waitForFieldChanges: () => Promise<void>
+  /**
+   * The current change generation for a path; `0` for a path no change has
+   * claimed. Every typed edit and guarded change takes the next generation
+   * for its path before doing anything else, and an asynchronous step commits
+   * only while its generation is still current: the newest action wins.
+   */
+  getPathGeneration: (path: string) => number
+  /**
+   * Take the next generation for a path and return it. Used by the typed
+   * change handler; guarded changes claim through `commitGuardedChange`.
+   */
+  claimPathGeneration: (path: string) => number
+  /**
+   * Write a value on the editor's behalf through the field's hooks, once,
+   * after they finish, and only if the path is unchanged since `guard` was
+   * captured. Never writes a provisional value. Resolves with what happened.
+   */
+  commitGuardedChange: (
+    field: Field,
+    path: string,
+    value: unknown,
+    options: GuardedChangeOptions
+  ) => Promise<FieldChangeOutcome>
+  /** Whether a save has captured (or is about to capture) its payload. */
+  isSaving: () => boolean
+  /** Listen for the saving flag changing. Listeners are called only on change. */
+  subscribeSaving: (listener: SavingListener) => () => void
+  /**
+   * Set or clear the saving flag. Internal to the form's submission flow
+   * (`useFormSubmission`); other code reads the flag with `isSaving`.
+   */
+  setSavingInProgress: (saving: boolean) => void
   errors: FormError[]
   getErrors: () => FormError[]
   clearErrors: () => void
@@ -186,9 +230,16 @@ export const FormProvider = ({
   initialData = {},
   documentId = null,
   collectionPath = null,
+  fields,
 }: {
   children: React.ReactNode
   initialData?: Record<string, any>
+  /**
+   * The form's field definitions. Optional; when supplied, guarded changes
+   * also refuse a path under a read-only group, array or block field, not
+   * only a read-only leaf field.
+   */
+  fields?: readonly Field[]
   /**
    * The persisted document id (edit mode); `null` while unsaved. Exposed on
    * the context for upload widgets honouring `upload.requireSavedDocument`.
@@ -205,6 +256,8 @@ export const FormProvider = ({
     JSON.parse(JSON.stringify(initialData?.fields ?? initialData))
   )
   const errorsRef = useRef<FormError[]>([])
+  const fieldDefinitionsRef = useRef(fields)
+  fieldDefinitionsRef.current = fields
   const dirtyFields = useRef<Set<string>>(new Set())
   const patchesRef = useRef<DocumentPatch[]>([])
   const pendingUploadsRef = useRef<Map<string, PendingUpload>>(new Map())
@@ -592,6 +645,136 @@ export const FormProvider = ({
     [notifyErrorListeners]
   )
 
+  // Change generations, one counter per path, kept for the life of this store.
+  // They are never cleared: a reset of dirty state does not end changes still
+  // in flight, and a fresh form (new key) gets a fresh store.
+  const generationsRef = useRef(new Map<string, number>())
+  const getPathGeneration = useCallback((path: string) => generationsRef.current.get(path) ?? 0, [])
+  const claimPathGeneration = useCallback((path: string) => {
+    const next = (generationsRef.current.get(path) ?? 0) + 1
+    generationsRef.current.set(path, next)
+    return next
+  }, [])
+
+  // Save-in-progress flag. Set by the submission flow immediately before it
+  // captures its payload and cleared on every exit, so no guarded change can
+  // land in a window where it would be marked saved without being sent.
+  const savingRef = useRef(false)
+  const savingListeners = useRef(new Set<SavingListener>())
+  const isSaving = useCallback(() => savingRef.current, [])
+  const subscribeSaving = useCallback((listener: SavingListener) => {
+    savingListeners.current.add(listener)
+    return () => {
+      savingListeners.current.delete(listener)
+    }
+  }, [])
+  const setSavingInProgress = useCallback((saving: boolean) => {
+    if (savingRef.current === saving) return
+    savingRef.current = saving
+    for (const listener of [...savingListeners.current]) listener(saving)
+  }, [])
+
+  const commitGuardedChange = useCallback(
+    (
+      field: Field,
+      path: string,
+      value: unknown,
+      options: GuardedChangeOptions
+    ): Promise<FieldChangeOutcome> => {
+      const { guard, signal, settleInput, writable } = options
+
+      // Shared by the entry check (step 1) and the final check (step 5).
+      // `claimed` is undefined at entry, where the captured generation is
+      // compared instead and a mismatch means the capture is stale.
+      const check = (claimed?: number): FieldChangeOutcome | null => {
+        if (savingRef.current) return { status: 'skipped', reason: 'saving' }
+        if (signal?.aborted) return { status: 'skipped', reason: 'cancelled' }
+        const generation = getPathGeneration(path)
+        if (claimed === undefined) {
+          if (generation !== guard.generation) return { status: 'skipped', reason: 'stale' }
+        } else if (generation !== claimed) {
+          return { status: 'superseded' }
+        }
+        if (!pathResolves(fieldValues.current, path)) {
+          return { status: 'skipped', reason: 'missing' }
+        }
+        if (!formValuesEqual(getNestedValue(fieldValues.current, path), guard.value)) {
+          return { status: 'skipped', reason: 'stale' }
+        }
+        if (isPathReadOnly(fieldDefinitionsRef.current, fieldValues.current, field, path)) {
+          return { status: 'skipped', reason: 'read-only' }
+        }
+        const allowed = writable?.(path)
+        if (allowed && !allowed.ok) {
+          return { status: 'skipped', reason: 'not-writable', message: allowed.reason }
+        }
+        return null
+      }
+
+      // 1. Entry check, synchronous, before claiming anything.
+      const refused = check()
+      if (refused) return Promise.resolve(refused)
+
+      // 2. Claim the next generation for the path.
+      const claimed = claimPathGeneration(path)
+      const current = () =>
+        getPathGeneration(path) === claimed && !signal?.aborted && !savingRef.current
+
+      const run = (async (): Promise<FieldChangeOutcome> => {
+        // 3. Run hooks against the proposed value. Nothing is written yet.
+        let committed: unknown = value
+        let advisoryError: string | undefined
+        const hooks = getFieldChangeHooks(field)
+        if (hooks.validateFns.length > 0 || hooks.changeFns.length > 0) {
+          const ctx: FieldHookContext = {
+            value,
+            previousValue: getNestedValue(fieldValues.current, path),
+            data: fieldValues.current,
+            path,
+            field,
+            operation: 'change',
+            // A stale, cancelled or mid-save hook callback cannot write.
+            setFieldValue: (target, next) => {
+              if (current()) setFieldValue(target, next)
+            },
+          }
+          const result = await runFieldChangeHooks(hooks, ctx, current)
+          // Rechecked here as well: the helper's last check is one microtask
+          // behind, and a blocked or failed outcome must not be published for
+          // a change that has since been superseded, cancelled or frozen.
+          if (result.status === 'stale' || !current()) {
+            return check(claimed) ?? { status: 'superseded' }
+          }
+          if (result.status === 'blocked' || result.status === 'threw') {
+            setFieldError(path, result.message)
+            return { status: 'blocked', message: result.message }
+          }
+          committed = result.value
+          advisoryError = result.advisoryError
+        }
+
+        // 4. Settle input. A flushed pending edit is a typed edit, which
+        //    claims a newer generation, so step 5 then reports superseded.
+        if (settleInput) await settleInput(path)
+
+        // 5. Final check and write, in one synchronous block.
+        const late = check(claimed)
+        if (late) return late
+        setFieldValue(path, committed)
+        // Mirrors the typed path: an advisory beforeValidate error is shown
+        // but never blocks the value.
+        if (advisoryError) setFieldError(path, advisoryError)
+        return { status: 'committed', value: committed }
+      })()
+
+      // A save waits for this to settle before it validates. The guarded
+      // change never waits for a save, so the two cannot deadlock.
+      trackFieldChange(run.then(noop, noop))
+      return run
+    },
+    [getPathGeneration, claimPathGeneration, setFieldValue, setFieldError, trackFieldChange]
+  )
+
   /**
    * Run `beforeValidate` hooks for every top-level field that defines one.
    * Called at submit time, before `validateForm()`. Hooks may return
@@ -690,6 +873,12 @@ export const FormProvider = ({
       getErrors,
       trackFieldChange,
       waitForFieldChanges,
+      getPathGeneration,
+      claimPathGeneration,
+      commitGuardedChange,
+      isSaving,
+      subscribeSaving,
+      setSavingInProgress,
       clearErrors,
       setFieldError,
       clearFieldError,
@@ -731,6 +920,12 @@ export const FormProvider = ({
       getErrors,
       trackFieldChange,
       waitForFieldChanges,
+      getPathGeneration,
+      claimPathGeneration,
+      commitGuardedChange,
+      isSaving,
+      subscribeSaving,
+      setSavingInProgress,
       clearErrors,
       setFieldError,
       clearFieldError,

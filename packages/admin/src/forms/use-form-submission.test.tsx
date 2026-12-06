@@ -702,3 +702,157 @@ describe('useFormSubmission save lifecycle with a view-state store', () => {
     expect(store.takePendingRestore(undefined)).toMatchObject({ target })
   })
 })
+
+describe('useFormSubmission saving flag', () => {
+  const editOptions = { mode: 'edit' as const, documentId: 'doc-1' }
+  const titleField = { name: 'title', label: 'Title', type: 'text' as const }
+
+  it('a guarded change during a delayed system-field confirmation is skipped as saving, whether the editor then confirms or cancels', async () => {
+    for (const decision of ['confirm', 'cancel'] as const) {
+      const onSubmit = vi.fn(async () => {})
+      const h = renderHookInForm({ ...editOptions, onSubmit })
+      act(() => {
+        h.ctx.setSystemPath(`/moved-${decision}`)
+      })
+      await act(async () => {
+        await h.result.submit()
+      })
+      expect(h.result.phase.kind).toBe('confirmingSystemFields')
+      expect(h.ctx.isSaving()).toBe(true)
+
+      const before = h.ctx.getFieldValue('title')
+      let outcome: unknown
+      await act(async () => {
+        outcome = await h.ctx.commitGuardedChange(titleField, 'title', 'written while held', {
+          guard: { generation: h.ctx.getPathGeneration('title'), value: before },
+        })
+      })
+      expect(outcome).toEqual({ status: 'skipped', reason: 'saving' })
+      expect(h.ctx.getFieldValue('title')).toBe(before)
+
+      if (decision === 'confirm') {
+        await act(async () => {
+          await h.result.confirmSystemFields()
+        })
+        expect(onSubmit).toHaveBeenCalledTimes(1)
+        expect((onSubmit.mock.calls[0] as any)?.[0].data.title).toBe(before)
+      } else {
+        act(() => {
+          h.result.cancelSystemFields()
+        })
+        expect(onSubmit).not.toHaveBeenCalled()
+      }
+      expect(h.ctx.isSaving()).toBe(false)
+      expect(h.ctx.getFieldValue('title')).toBe(before)
+    }
+  })
+
+  it('the saving flag clears on success, refusal, cancelled confirmation, blocked delivery, error and unmount', async () => {
+    const transitions: boolean[] = []
+    const watch = (h: Harness) => {
+      transitions.length = 0
+      return h.ctx.subscribeSaving((saving) => transitions.push(saving))
+    }
+
+    // Success: set before the payload is captured, held through delivery.
+    let savingDuringSubmit = false
+    const success = renderHookInForm({
+      onSubmit: async () => {
+        savingDuringSubmit = success.ctx.isSaving()
+      },
+    })
+    let stop = watch(success)
+    act(() => success.ctx.setFieldValue('title', 'success'))
+    await act(async () => {
+      await success.result.submit()
+    })
+    expect(savingDuringSubmit).toBe(true)
+    expect(transitions).toEqual([true, false])
+    expect(success.ctx.isSaving()).toBe(false)
+    stop()
+
+    // Refusal: no submit handler.
+    const refusal = renderHookInForm({ onSubmit: undefined as any })
+    stop = watch(refusal)
+    await act(async () => {
+      await refusal.result.submit()
+    })
+    expect(transitions).toEqual([true, false])
+    stop()
+
+    // Error: the host handler rejects.
+    const error = renderHookInForm({
+      onSubmit: async () => {
+        throw new Error('rejected')
+      },
+    })
+    stop = watch(error)
+    await act(async () => {
+      await error.result.submit()
+    })
+    expect(transitions).toEqual([true, false])
+    stop()
+
+    // Cancelled confirmation.
+    const cancelled = renderHookInForm({ ...editOptions })
+    stop = watch(cancelled)
+    act(() => cancelled.ctx.setSystemPath('/cancelled'))
+    await act(async () => {
+      await cancelled.result.submit()
+    })
+    expect(transitions).toEqual([true])
+    act(() => cancelled.result.cancelSystemFields())
+    expect(transitions).toEqual([true, false])
+    stop()
+
+    // Blocked delivery after confirmation.
+    let blocked = false
+    const onSubmit = vi.fn(async () => {})
+    const blockedDelivery = renderHookInForm({
+      ...editOptions,
+      onSubmit,
+      isBlocked: () => blocked,
+    })
+    stop = watch(blockedDelivery)
+    act(() => blockedDelivery.ctx.setSystemPath('/blocked'))
+    await act(async () => {
+      await blockedDelivery.result.submit()
+    })
+    blocked = true
+    await act(async () => {
+      await blockedDelivery.result.confirmSystemFields()
+    })
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(transitions).toEqual([true, false])
+    stop()
+
+    // An exception after the flag was set.
+    const thrown = renderHookInForm({
+      onSaveSettled: () => {
+        throw new Error('settle failed')
+      },
+    })
+    stop = watch(thrown)
+    act(() => thrown.ctx.setFieldValue('title', 'thrown'))
+    await act(async () => {
+      await expect(thrown.result.submit()).rejects.toThrow('settle failed')
+    })
+    expect(transitions).toEqual([true, false])
+    stop()
+
+    // Unmount while a confirmation holds the payload.
+    const unmounted = renderHookInForm({ ...editOptions })
+    stop = watch(unmounted)
+    act(() => unmounted.ctx.setSystemPath('/unmounted'))
+    await act(async () => {
+      await unmounted.result.submit()
+    })
+    expect(unmounted.ctx.isSaving()).toBe(true)
+    act(() => {
+      root.render(<div />)
+    })
+    expect(transitions).toEqual([true, false])
+    expect(unmounted.ctx.isSaving()).toBe(false)
+    stop()
+  })
+})

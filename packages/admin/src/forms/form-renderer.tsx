@@ -605,6 +605,7 @@ export const FormRenderer = (props: FormRendererProps) => {
             mode === 'edit' && typeof initialData?.id === 'string' ? initialData.id : null
           }
           collectionPath={collectionPath ?? null}
+          fields={props.fields}
         >
           {/* Forwarded wholesale. An enumerated prop list here silently dropped
           every prop added to FormRendererProps but not copied down — which is

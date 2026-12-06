@@ -109,3 +109,8 @@ export type {
   UploadedFileResult,
   UploadFieldFn,
 } from './fields/field-services-types.js'
+export type {
+  FieldChangeGuard,
+  FieldChangeOutcome,
+  GuardedChangeOptions,
+} from './forms/field-change-pipeline.js'

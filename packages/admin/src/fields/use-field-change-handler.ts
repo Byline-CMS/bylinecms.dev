@@ -8,9 +8,9 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 
-import type { Field, FieldBeforeChangeResult, FieldHookContext } from '@byline/core'
-import { normalizeHooks } from '@byline/core'
+import type { Field, FieldHookContext } from '@byline/core'
 
+import { getFieldChangeHooks, runFieldChangeHooks } from '../forms/field-change-pipeline'
 import { useFormContext } from '../forms/form-context'
 
 /**
@@ -26,6 +26,11 @@ import { useFormContext } from '../forms/form-context'
  *
  * When the field has no hooks the function is a zero-overhead pass-through
  * to `setFieldValue` (no promises, no extra allocations).
+ *
+ * Each call takes the next change generation for `path` from the form store
+ * (see `claimPathGeneration`), so a newer typed edit or guarded change on the
+ * same path makes an older call's pending hook results stale. The hook loop
+ * itself is shared with guarded changes (`./forms/field-change-pipeline`).
  */
 export function useFieldChangeHandler(field: Field, path: string) {
   const {
@@ -35,31 +40,38 @@ export function useFieldChangeHandler(field: Field, path: string) {
     setFieldError,
     clearFieldError,
     trackFieldChange,
+    getPathGeneration,
+    claimPathGeneration,
   } = useFormContext()
 
-  const generation = useRef(0)
+  // Widget-local token. A call from this widget is current only while it is
+  // the widget's newest call AND still holds the path's shared generation.
+  // The local half invalidates this widget's own pending work when a newer
+  // call starts, when its path changes (a positionally addressed item that
+  // moved) and on unmount, without advancing the shared generation, which may
+  // by then belong to another writer.
+  const localToken = useRef(0)
   const releasePending = useRef<(() => void) | undefined>(undefined)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the cleanup must run whenever the path changes, and on unmount
   useEffect(
     () => () => {
-      generation.current++
+      localToken.current++
       releasePending.current?.()
     },
-    []
+    [path]
   )
 
   return useCallback(
     (value: any) => {
       releasePending.current?.()
-      const invocation = ++generation.current
+      const local = ++localToken.current
+      const invocation = claimPathGeneration(path)
       if (field.readOnly) return
-      const current = () => invocation === generation.current
-      const hooks = field.hooks
+      const current = () => local === localToken.current && invocation === getPathGeneration(path)
+      const hooks = getFieldChangeHooks(field)
 
       // ── fast path: no hooks defined ────────────────────────────
-      const validateFns = normalizeHooks(hooks?.beforeValidate)
-      const changeFns = normalizeHooks(hooks?.beforeChange)
-
-      if (validateFns.length === 0 && changeFns.length === 0) {
+      if (hooks.validateFns.length === 0 && hooks.changeFns.length === 0) {
         setFieldValue(path, value)
         return
       }
@@ -88,49 +100,32 @@ export function useFieldChangeHandler(field: Field, path: string) {
       // (e.g. <input value={...}>) receive the updated value before React's next
       // render. Deferring even one microtask tick (via await) causes React to
       // reconcile the stale value prop against the DOM and reset cursor position.
-      if (changeFns.length === 0) {
+      const hasChangeHooks = hooks.changeFns.length > 0
+      if (!hasChangeHooks) {
         setFieldValue(path, value)
       }
 
       const pending = (async () => {
-        try {
-          // 1. beforeValidate (advisory — value is always committed)
-          let advisoryError: string | undefined
-          for (const fn of validateFns) {
-            const result = (await fn(ctx)) as FieldBeforeChangeResult | undefined
-            if (!current()) return
-            if (result?.error) {
-              advisoryError = result.error
+        const result = await runFieldChangeHooks(hooks, ctx, current)
+        // The helper's own last check is one microtask behind this point.
+        if (!current()) return
+        switch (result.status) {
+          case 'stale':
+            return
+          case 'blocked':
+            setFieldError(path, result.message) // block the change
+            return
+          case 'threw':
+            setFieldError(path, result.message)
+            return
+          case 'ok':
+            // Commit the (possibly transformed) value and surface any advisory error.
+            if (hasChangeHooks || !Object.is(result.value, value)) {
+              setFieldValue(path, result.value)
             }
-            if (result?.value !== undefined) {
-              ctx.value = result.value
+            if (result.advisoryError) {
+              setFieldError(path, result.advisoryError)
             }
-          }
-
-          // 2. beforeChange
-          for (const fn of changeFns) {
-            const result = (await fn(ctx)) as FieldBeforeChangeResult | undefined
-            if (!current()) return
-            if (result?.error) {
-              setFieldError(path, result.error)
-              return // block the change
-            }
-            if (result?.value !== undefined) {
-              ctx.value = result.value
-            }
-          }
-
-          // 3. commit the (possibly transformed) value and surface any advisory error.
-          if (!current()) return
-          if (changeFns.length > 0 || !Object.is(ctx.value, value)) setFieldValue(path, ctx.value)
-          if (advisoryError) {
-            setFieldError(path, advisoryError)
-          }
-        } catch (err) {
-          if (!current()) return
-          // Surface unexpected hook errors as field errors rather than crashing
-          const message = err instanceof Error ? err.message : 'Unexpected hook error'
-          setFieldError(path, message)
         }
       })()
       releasePending.current = trackFieldChange(pending)
@@ -145,6 +140,8 @@ export function useFieldChangeHandler(field: Field, path: string) {
       setFieldError,
       clearFieldError,
       trackFieldChange,
+      getPathGeneration,
+      claimPathGeneration,
     ]
   )
 }

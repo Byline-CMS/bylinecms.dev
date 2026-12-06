@@ -8,7 +8,7 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { type Field, getDocumentFieldValidationDetails } from '@byline/core'
 import type { DocumentPatch } from '@byline/core/patches'
@@ -128,6 +128,7 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
     clearFieldError,
     waitForFieldChanges,
     setFieldUploading,
+    setSavingInProgress,
   } = useFormContext()
   const { t } = useTranslation('byline-admin')
   const { uploadField } = useBylineFieldServices()
@@ -137,6 +138,27 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
   const confirmationRef = useRef<SystemFieldsSubmitPayload | null>(null)
 
   const isBusy = phase.kind === 'uploading' || phase.kind === 'submitting'
+
+  // The form store's saving flag is set immediately before the payload is
+  // captured and cleared on every exit: delivery (success, refusal or error),
+  // a cancelled confirmation, an exception, and unmount. A held confirmation
+  // keeps it set, because the captured payload is still waiting to be sent.
+  // `ownsSavingRef` records whether this hook set it, so unmount clears only
+  // a flag this hook owns.
+  const ownsSavingRef = useRef(false)
+  const setSaving = useCallback(
+    (saving: boolean) => {
+      ownsSavingRef.current = saving
+      setSavingInProgress(saving)
+    },
+    [setSavingInProgress]
+  )
+  useEffect(
+    () => () => {
+      if (ownsSavingRef.current) setSaving(false)
+    },
+    [setSaving]
+  )
 
   // Await the host handler. Resolution means the save succeeded and the clean
   // baseline can be committed; rejection preserves dirty state so the editor
@@ -300,19 +322,30 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
         return
       }
 
-      const { payload, reason } = buildPayload()
+      // From here until the payload is delivered or dropped, a store write
+      // would be marked saved without having been sent; the saving flag makes
+      // guarded changes refuse. A held confirmation keeps the flag set and the
+      // confirm / cancel callbacks clear it.
+      setSaving(true)
+      let holdForConfirmation = false
+      try {
+        const { payload, reason } = buildPayload()
 
-      // Editing the document-grain system fields (path / advertised locales) is
-      // an immediate, non-versioned write that does NOT reset workflow status,
-      // so confirm it before saving. Create mode writes everything as part of
-      // the initial version, so no confirmation applies there.
-      if (mode === 'edit' && (reason === 'direct-write' || reason === 'both')) {
-        confirmationRef.current = payload
-        setPhase({ kind: 'confirmingSystemFields', payload })
-        return
+        // Editing the document-grain system fields (path / advertised locales) is
+        // an immediate, non-versioned write that does NOT reset workflow status,
+        // so confirm it before saving. Create mode writes everything as part of
+        // the initial version, so no confirmation applies there.
+        if (mode === 'edit' && (reason === 'direct-write' || reason === 'both')) {
+          confirmationRef.current = payload
+          setPhase({ kind: 'confirmingSystemFields', payload })
+          holdForConfirmation = true
+          return
+        }
+
+        await deliver(payload)
+      } finally {
+        if (!holdForConfirmation) setSaving(false)
       }
-
-      await deliver(payload)
     } finally {
       inFlightRef.current = false
     }
@@ -325,6 +358,7 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
     mode,
     runUploads,
     runFieldHooks,
+    setSaving,
     validateForm,
     waitForFieldChanges,
   ])
@@ -339,13 +373,18 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
       await deliver(payload)
     } finally {
       inFlightRef.current = false
+      setSaving(false)
     }
-  }, [deliver, phase])
+  }, [deliver, phase, setSaving])
 
   const cancelSystemFields = useCallback(() => {
+    // Only a held confirmation owns the saving flag here; a cancel that finds
+    // none (already confirmed or cancelled) must not clear a save in flight.
+    const held = confirmationRef.current != null
     confirmationRef.current = null
+    if (held) setSaving(false)
     setPhase((current) => (current.kind === 'confirmingSystemFields' ? IDLE : current))
-  }, [])
+  }, [setSaving])
 
   return { phase, isBusy, submit, confirmSystemFields, cancelSystemFields }
 }
