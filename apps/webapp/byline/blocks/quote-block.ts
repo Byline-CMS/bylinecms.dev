@@ -35,9 +35,9 @@ const quoteTextEditorConfig: EditorConfig = (() => {
 /**
  * Reference block for the per-block schema/admin split. This file is the
  * schema half (React-free, tsx-loadable); its admin counterpart
- * (`./quote-block.admin.ts`) opts `quoteText` into a plain non-AI editor via
- * `defineBlockAdmin` while the site-wide richtext registration stays
- * AI-enabled — see `byline/admin.config.ts`.
+ * (`./quote-block.admin.ts`) opts `quoteText` into a minimal editor via
+ * `defineBlockAdmin` while the site-wide richtext registration stays in
+ * place for other fields — see `byline/admin.config.ts`.
  */
 export const QuoteBlock = defineBlock({
   blockType: 'quoteBlock',

@@ -9,43 +9,26 @@
 /**
  * Browser-safe public surface for `@byline/ai`.
  *
- * Importing this entry pulls only: type definitions, the public config
- * provider, and small provider/model helpers. It does NOT pull in the
- * AI execution code (which depends on the Anthropic/OpenAI/Google
- * SDKs, etc., and would crash in the browser).
+ * Importing this entry pulls only type definitions, the assistant's request
+ * contract and target listing, the `ai.use` ability, and small provider and
+ * model helpers. It does NOT pull in the AI execution code (which depends on
+ * the Anthropic/OpenAI/Google SDKs, etc., and would crash in the browser).
  *
- * Server-only execution APIs live at `@byline/ai/server`.
+ * The assistant's interface lives at `@byline/ai/assistant`, its interface
+ * strings at `@byline/ai/i18n`, and the server-only execution APIs at
+ * `@byline/ai/server`.
  */
 
-export { INSTRUCTION_MODES } from './@types'
 export { AI_ABILITIES, registerAiAbilities } from './assist/abilities'
 export { listAiAssistTargets } from './assist/targets'
 export { aiAssistPresetInstruction, aiAssistRequestSchema } from './assist/types'
 export {
-  type AiPublicConfig,
-  DEFAULT_AI_ENDPOINT,
   DEFAULT_MODELS,
-  getAiPublicConfig,
-  getDefaultModel,
   isProvider,
   PROVIDER_MODELS,
   PROVIDERS,
 } from './config/ai-config'
-export {
-  AiPublicConfigContext,
-  AiPublicConfigProvider,
-  useAiPublicConfig,
-  useOptionalAiPublicConfig,
-} from './config/ai-provider'
-export type {
-  ExecuteInstruction,
-  ExecuteInstructionOptions,
-  ExecuteInstructionParams,
-  InstructionMode,
-  InstructionState,
-  OutputPreference,
-  Provider,
-} from './@types'
+export type { Provider } from './@types'
 export type {
   AiAssistDiscovery,
   AiAssistEvent,

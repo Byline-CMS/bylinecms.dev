@@ -14,6 +14,7 @@
  */
 
 import { type AdminStore, registerAdminAbilities } from '@byline/admin'
+import { registerAiAbilities } from '@byline/ai'
 import { createAuthMaintenanceTasks, createPasswordSignInLimiter, createPasskeyRequestLimiter, JwtSessionProvider } from '@byline/admin/auth'
 import { getRequestIP } from '@tanstack/react-start/server'
 import { createClientIpResolver } from '@byline/host-tanstack-start/integrations/client-ip'
@@ -129,6 +130,12 @@ async function buildBylineCore(): Promise<BylineCore<AdminStore>> {
   })
 
   registerAdminAbilities(core.abilities)
+  // `ai.use` gates the AI assistant. It is granted per role like any other
+  // admin ability; no role holds it by default. The assistant offers the
+  // built-in models of every provider that has an API key in the
+  // environment; call `configureAiAssist()` from `@byline/ai/server` here
+  // to offer a fixed list instead.
+  registerAiAbilities(core.abilities)
   return core
 }
 

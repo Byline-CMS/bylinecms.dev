@@ -103,10 +103,11 @@ const config = defineConfig({
         // `services/*` resolve to one module instance regardless of which
         // file in @byline/ui imports them.
         //
-        // @byline/ai and its plugin subpaths are pre-bundled for the same
-        // reason — the published package ships compiled JS that the dep
-        // optimizer needs to walk so its CJS interop and `node:async_hooks`
-        // rewrite (below) take effect in the client bundle.
+        // @byline/ai/assistant and @byline/ai/i18n, the AI assistant's two
+        // browser entries, are pre-bundled for the same reason — the published
+        // package ships compiled JS that the dep optimizer needs to walk so
+        // its CJS interop and `node:async_hooks` rewrite (below) take effect
+        // in the client bundle.
         //
         // We intentionally do NOT pre-bundle @byline/host-tanstack-start
         // subpaths — they transitively pull in @tanstack/start-server-core,
@@ -137,9 +138,8 @@ const config = defineConfig({
         include: [
           '@byline/ui/react',
           '@byline/i18n/react',
-          '@byline/ai',
-          '@byline/ai/plugins/text',
-          '@byline/ai/plugins/lexical',
+          '@byline/ai/assistant',
+          '@byline/ai/i18n',
           'use-sync-external-store/shim',
           'use-sync-external-store/shim/with-selector',
         ],

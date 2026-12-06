@@ -11,9 +11,7 @@ import { DateTimeFormatter } from '@byline/admin/react'
 
 import { SummaryLength } from '~/components/summary-length.js'
 
-import { aiTextFieldAdmin } from '../../fields/ai-text.js'
-import { aiTextAreaFieldAdmin } from '../../fields/ai-textarea.js'
-import { aiRichTextAdmin } from '../../fields/lexical-richtext-ai.js'
+import { LexicalRichTextSite } from '../../fields/lexical-richtext-site.js'
 import { FeaturedFormatter } from './components/feature-formatter.js'
 import { News } from './schema.js'
 
@@ -123,13 +121,15 @@ export const NewsAdmin: CollectionAdminConfig = defineAdmin(News, {
    * Placement is controlled exclusively through the layout primitives below.
    */
   fields: {
-    title: aiTextFieldAdmin(),
-    summary: aiTextAreaFieldAdmin({
+    summary: {
       components: {
         HelpText: SummaryLength,
       },
-    }),
-    content: aiRichTextAdmin(),
+    },
+    // The editor with the Markdown source toggle and Markdown shortcuts,
+    // for this field only. Every other rich-text field uses the editor
+    // registered in `byline/admin.config.ts`.
+    content: { editor: LexicalRichTextSite },
   },
 
   /**

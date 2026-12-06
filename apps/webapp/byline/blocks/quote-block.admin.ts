@@ -23,7 +23,7 @@ import { QuoteBlock } from './quote-block.js'
  * the `lexicalRichTextMinimal()` schema helper on `quoteText` in
  * ./quote-block.ts: settings ride in the schema's `editorConfig` (JSON-safe),
  * extension removals live here (React references). The minimal editor also
- * replaces the site-wide AI-enabled registration for this field —
+ * replaces the site-wide editor registration for this field —
  * deliberately: a quotation is inline-formatting-only content.
  */
 /**

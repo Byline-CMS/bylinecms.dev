@@ -35,6 +35,7 @@ export const KNOWN_MANAGED_VALUES: Readonly<Record<ManagedKey, readonly string[]
     'fe6849ad53880b6f', // b5a771ab 2026-05-05
     '4c491439ccff077c', // e0e4cb8e 2026-05-18
     '60567e6cb34b5e26', // 74214970 2026-06-13
+    'c6c2d8551a3deceb', // e972a552 2026-11-09
   ],
   ssr: [
     '4d5fff8b081c0af8', // 8f1b250d 2026-05-04
@@ -59,7 +60,7 @@ export const KNOWN_MANAGED_VALUES: Readonly<Record<ManagedKey, readonly string[]
  * fails a test until its previous fingerprint is added to the known list.
  */
 export const CURRENT_MANAGED_VALUES: Readonly<Record<ManagedKey, string>> = {
-  environments: 'c6c2d8551a3deceb',
+  environments: '7bcb0e2229a043e1',
   ssr: 'cc13e6456f315cde',
   optimizeDeps: 'd6735dd480e8b5de',
   'nitro.noExternals': 'ca65f9d7f863e1b4',

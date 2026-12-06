@@ -90,7 +90,7 @@ export const DEP_SPECS: readonly DepSpec[] = [
     name: '@byline/ai',
     version: BYLINE_VERSION,
     group: 'byline',
-    note: 'AI subsystem; pre-bundled by the host vite.config.ts via optimizeDeps.include',
+    note: 'AI assistant; its browser entries are pre-bundled by the host vite.config.ts via optimizeDeps.include',
   },
   {
     name: '@byline/auth',

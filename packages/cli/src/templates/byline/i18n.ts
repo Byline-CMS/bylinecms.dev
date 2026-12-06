@@ -20,6 +20,8 @@
  * `content` locales govern the languages a document can be published in.
  */
 
+import { aiTranslations } from '@byline/ai/i18n'
+import { mergeTranslations } from '@byline/i18n'
 import { adminTranslations } from '@byline/i18n/admin'
 
 import {
@@ -60,11 +62,12 @@ export const i18n = {
   // Admin UI translations. `adminTranslations({...})` ships the `byline-admin`
   // namespace bundled into `@byline/i18n/admin`. A non-empty `admin.locales`
   // REQUIRES this — `initBylineCore()` throws at boot otherwise. To extend the
-  // registry with your own namespace (custom fields, plugins), merge bundles:
-  //   import { mergeTranslations } from '@byline/i18n'
-  //   translations: mergeTranslations(
-  //     adminTranslations({ locales: adminLocales.map((l) => l.code) }),
+  // registry with your own namespace (custom fields, plugins), add another
+  // bundle to the `mergeTranslations(...)` call below:
   //     myPluginTranslations({ locales: adminLocales.map((l) => l.code) })
-  //   ),
-  translations: adminTranslations({ locales: adminLocales.map((l) => l.code) }),
+  translations: mergeTranslations(
+    adminTranslations({ locales: adminLocales.map((l) => l.code) }),
+    // The AI assistant's interface strings (`byline-ai` namespace).
+    aiTranslations({ locales: adminLocales.map((l) => l.code) })
+  ),
 }

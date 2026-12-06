@@ -18,10 +18,8 @@
  * (TableExtension, AdmonitionExtension, etc.) are
  * not JSON-safe and would break tsx-loaded seeds; per-field extension
  * removal goes through a client-side wrapper component registered via
- * `FieldAdminConfig.editor` — see `aiRichTextAdmin()` for the pattern.
- *
- * To AI-enable the resulting field, pair this with `aiRichTextAdmin()`
- * on the admin side — see `lexical-richtext-ai.tsx`.
+ * `FieldAdminConfig.editor` — see `lexical-richtext-compact-admin.tsx`
+ * for the pattern.
  *
  * See `docs/04-collections/01-fields.md` for the full schema-vs-admin model.
  */
@@ -62,8 +60,8 @@ type Options = Partial<Omit<RichTextField, 'type' | 'editorConfig'>> & {
  * removes the extensions owning those node classes — removing an
  * extension removes its node registration along with its controls.
  * Extension references are not JSON-safe, so they cannot be baked into a
- * schema and must travel through `FieldAdminConfig.editor`, the same
- * pattern as `aiRichTextAdmin()`.
+ * schema and must travel through `FieldAdminConfig.editor`, as the editor
+ * in `lexical-richtext-site.tsx` does.
  *
  * Neither half can constrain bold, italic or inline code: they are
  * `TextNode` formats rather than node types, so there is no node to

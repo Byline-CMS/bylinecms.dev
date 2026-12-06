@@ -18,10 +18,8 @@
  * (TableExtension, AdmonitionExtension, etc.) are
  * not JSON-safe and would break tsx-loaded seeds; per-field extension
  * removal goes through a client-side wrapper component registered via
- * `FieldAdminConfig.editor` — see `aiRichTextAdmin()` for the pattern.
- *
- * To AI-enable the resulting field, pair this with `aiRichTextAdmin()`
- * on the admin side — see `lexical-richtext-ai.tsx`.
+ * `FieldAdminConfig.editor` — see `lexical-richtext-compact-admin.tsx`
+ * for the pattern.
  *
  * See `docs/04-collections/01-fields.md` for the full schema-vs-admin model.
  */

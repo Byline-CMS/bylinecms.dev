@@ -59,13 +59,6 @@ export const isProvider = (value: string): value is Provider => {
   return value === 'openai' || value === 'google' || value === 'anthropic'
 }
 
-export const getDefaultModel = (provider: Provider): string => {
-  if (!isProvider(provider)) {
-    throw new Error(`Invalid provider: ${provider}`)
-  }
-  return DEFAULT_MODELS[provider]
-}
-
 /**
  * Server configuration schema and functions. Note that these
  * values are ONLY available on the server and NOT available
@@ -124,46 +117,4 @@ export const getAiServerConfig = (): AiServerConfig => {
     cachedAiServerConfig = initServerConfig()
   }
   return cachedAiServerConfig
-}
-
-/**
- * Default path for the AI execute endpoint. Host adapters mount the
- * actual handler at this path (or override via AiPublicConfigProvider).
- */
-export const DEFAULT_AI_ENDPOINT = '/api/admin/ai'
-
-/**
- * Public configuration. These values are passed to the browser via
- * <AiPublicConfigProvider> and read by the AI plugins. Must NOT contain
- * secrets — only transport configuration.
- *
- * - `endpoint`: URL the plugins POST `ExecuteInstruction` to
- * - `enabled`: when explicitly `false`, wrappers may hide AI affordances
- * - `fetch`: optional fetch override (auth interceptors, tests, etc.)
- * - `headers`: optional headers merged into every request
- */
-const aiPublicSchema = z.object({
-  endpoint: z.string().default(DEFAULT_AI_ENDPOINT),
-  enabled: z.boolean().optional(),
-})
-
-type AiPublicEnvConfig = z.infer<typeof aiPublicSchema>
-
-export type AiPublicConfig = AiPublicEnvConfig & {
-  fetch?: typeof fetch
-  headers?: HeadersInit
-}
-
-const initAiPublicConfig = (): AiPublicEnvConfig =>
-  aiPublicSchema.parse({
-    endpoint: process.env.BYLINE_AI_ENDPOINT ?? DEFAULT_AI_ENDPOINT,
-  })
-
-let cachedAiPublicConfig: AiPublicEnvConfig
-
-export const getAiPublicConfig = (): AiPublicEnvConfig => {
-  if (cachedAiPublicConfig == null) {
-    cachedAiPublicConfig = initAiPublicConfig()
-  }
-  return cachedAiPublicConfig
 }

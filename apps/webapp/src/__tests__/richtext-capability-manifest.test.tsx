@@ -37,7 +37,6 @@ import { act } from 'react'
 
 import { BylineFieldServicesProvider } from '@byline/admin/react'
 import { getAdminConfig } from '@byline/core'
-import { BylineAiAdminProvider } from '@byline/host-tanstack-start/integrations/byline-ai'
 import { buildManifest, type FieldCapabilities } from '@byline/richtext-lexical'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it } from 'vitest'
@@ -78,14 +77,12 @@ async function measureAll(): Promise<FieldCapabilities[]> {
     await act(async () => {
       root.render(
         <BylineFieldServicesProvider services={services}>
-          <BylineAiAdminProvider>
-            <CapabilityProbe
-              target={target}
-              onMeasured={(result) => {
-                capabilities = result
-              }}
-            />
-          </BylineAiAdminProvider>
+          <CapabilityProbe
+            target={target}
+            onMeasured={(result) => {
+              capabilities = result
+            }}
+          />
         </BylineFieldServicesProvider>
       )
     })

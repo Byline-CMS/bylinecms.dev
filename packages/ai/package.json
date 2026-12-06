@@ -51,14 +51,6 @@
       "types": "./dist/i18n/index.d.ts",
       "import": "./dist/i18n/index.js"
     },
-    "./plugins/lexical": {
-      "types": "./dist/plugins/lexical/index.d.ts",
-      "import": "./dist/plugins/lexical/index.js"
-    },
-    "./plugins/text": {
-      "types": "./dist/plugins/text/index.d.ts",
-      "import": "./dist/plugins/text/index.js"
-    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -74,13 +66,8 @@
     "@byline/auth": "workspace:*",
     "@byline/core": "workspace:*",
     "@byline/i18n": "workspace:*",
-    "@byline/richtext-lexical": "workspace:*",
     "@byline/ui": "workspace:*",
     "@google/genai": "^3.7.0",
-    "@lexical/html": "^0.54.0",
-    "@lexical/react": "^0.54.0",
-    "@lexical/utils": "^0.54.0",
-    "ajv": "^8.20.0",
     "lexical": "^0.54.0",
     "openai": "^7.69.0",
     "zod": "^4.6.7"

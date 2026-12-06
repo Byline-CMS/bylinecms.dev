@@ -110,6 +110,21 @@ describe('Vite config safety', () => {
     expect(readFileSync(ctx.resolve('vite.config.ts'), 'utf8')).toBe(canonical)
   })
 
+  it('replaces the canonical predecessor from before the AI assistant', async () => {
+    const ctx = fixture()
+    const canonical = readFileSync(`${ctx.templatesDir()}/host/vite.config.ts`, 'utf8')
+    const predecessor = withPerFieldAiPlugins(canonical)
+    expect(predecessor).toContain("'@byline/ai/plugins/lexical'")
+    expect(canonical).not.toContain('@byline/ai/plugins')
+    writeFileSync(ctx.resolve('vite.config.ts'), predecessor)
+
+    const preview = await wireViteConfig.preview(ctx)
+    expect(preview.message).toContain('recognized canonical predecessor')
+    expect(await wireViteConfig.apply(ctx, preview.writes)).toMatchObject({ status: 'done' })
+    expect(readBackup(ctx)).toBe(predecessor)
+    expect(readFileSync(ctx.resolve('vite.config.ts'), 'utf8')).toBe(canonical)
+  })
+
   it('replaces the canonical predecessor from before bylineNitroFeatures()', async () => {
     const ctx = fixture()
     const canonical = readFileSync(`${ctx.templatesDir()}/host/vite.config.ts`, 'utf8')
@@ -344,8 +359,30 @@ describe('customized Byline settings', () => {
 })
 
 /** The canonical config before `bylineNitroFeatures()` disabled srvx FastResponse. */
-function withoutNitroFeatures(canonical: string): string {
+/** The canonical config as it was while `@byline/ai` shipped per-field plugins. */
+function withPerFieldAiPlugins(canonical: string): string {
   return canonical
+    .replace(
+      `        // @byline/ai/assistant and @byline/ai/i18n, the AI assistant's two
+        // browser entries, are pre-bundled for the same reason — the published
+        // package ships compiled JS that the dep optimizer needs to walk so
+        // its CJS interop and \`node:async_hooks\` rewrite (below) take effect
+        // in the client bundle.
+`,
+      `        // @byline/ai and its plugin subpaths are pre-bundled for the same
+        // reason — the published package ships compiled JS that the dep
+        // optimizer needs to walk so its CJS interop and \`node:async_hooks\`
+        // rewrite (below) take effect in the client bundle.
+`
+    )
+    .replace(
+      "          '@byline/ai/assistant',\n          '@byline/ai/i18n',\n",
+      "          '@byline/ai',\n          '@byline/ai/plugins/text',\n          '@byline/ai/plugins/lexical',\n"
+    )
+}
+
+function withoutNitroFeatures(canonical: string): string {
+  return withPerFieldAiPlugins(canonical)
     .replace(
       "import { bylineClientHookBoundary, bylineNitroFeatures } from '@byline/host-tanstack-start/vite'",
       "import { bylineClientHookBoundary } from '@byline/host-tanstack-start/vite'"

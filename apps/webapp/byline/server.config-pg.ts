@@ -22,6 +22,7 @@ import { getRequestIP } from '@tanstack/react-start/server'
  */
 import { type AdminStore, registerAdminAbilities } from '@byline/admin'
 import { createPasswordSignInLimiter, JwtSessionProvider } from '@byline/admin/auth'
+import { registerAiAbilities } from '@byline/ai'
 import { getAdminBylineClient } from '@byline/client/server'
 import { type BylineCore, initBylineCore } from '@byline/core'
 import { pgAdapter } from '@byline/db-postgres'
@@ -287,6 +288,9 @@ async function buildBylineCore(): Promise<BylineCore<AdminStore>> {
   // `initBylineCore()`; admin abilities are opt-in here so `@byline/core`
   // does not depend on `@byline/admin`.
   registerAdminAbilities(core.abilities)
+  // `ai.use` gates the AI assistant. It is granted per role like any other
+  // admin ability; no role holds it by default.
+  registerAiAbilities(core.abilities)
 
   return core
 }

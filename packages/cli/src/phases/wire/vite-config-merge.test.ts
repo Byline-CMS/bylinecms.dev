@@ -167,7 +167,12 @@ describe('merging into a host config', () => {
       if (first.kind !== 'mergeable') throw new Error('expected mergeable')
       return first.plan.apply()
     })()
-    const stale = merged.replace("'@byline/i18n/react',\n", '')
+    // The value the release before the AI assistant wrote: the per-field AI
+    // plugin entries in place of the assistant's two browser entries.
+    const stale = merged.replace(
+      /'@byline\/ai\/assistant',\s*'@byline\/ai\/i18n',/,
+      "'@byline/ai', '@byline/ai/plugins/text', '@byline/ai/plugins/lexical',"
+    )
     expect(stale).not.toBe(merged)
 
     const analysis = analyzeUserConfig(stale, canonical)
@@ -177,7 +182,8 @@ describe('merging into a host config', () => {
     expect(analysis.plan.changes.join(' ')).toContain('update')
     expect(analysis.plan.unplaced).toEqual([])
     const upgraded = analysis.plan.apply()
-    expect(upgraded).toContain("'@byline/i18n/react'")
+    expect(upgraded).toContain("'@byline/ai/assistant'")
+    expect(upgraded).not.toContain('@byline/ai/plugins')
     // The host's own settings must survive an upgrade just as they do an install.
     expect(upgraded).toContain('@sentry')
   })

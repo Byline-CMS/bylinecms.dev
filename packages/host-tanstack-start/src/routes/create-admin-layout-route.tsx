@@ -42,7 +42,6 @@ import { RouteProgressBar } from '../admin-shell/chrome/route-progress-bar.js'
 import { SessionChangeBoundary } from '../admin-shell/chrome/session-change-boundary.js'
 import { buildLocaleDefinitions } from '../i18n/locale-definitions.js'
 import { bylineAdminServices } from '../integrations/byline-admin-services.js'
-import { BylineAiAdminProvider } from '../integrations/byline-ai.js'
 import {
   abilityFingerprint,
   buildBylineFieldServices,
@@ -128,21 +127,19 @@ export function createAdminLayoutRoute(path: string) {
           >
             <BylineAdminServicesProvider services={bylineAdminServices}>
               <BylineFieldServicesProvider services={fieldServices}>
-                <BylineAiAdminProvider>
-                  <AdminMenuProvider>
-                    <RouteProgressBar />
-                    <AdminAppBar user={user} />
-                    <main className={cx('byline-admin-layout-main', layoutStyles.main)}>
-                      <AdminMenuDrawer
-                        analyticsEnabled={analyticsRuntime.enabled}
-                        scheduledPublicationEnabled={scheduledPublicationRuntime.enabled}
-                      />
-                      <Content>
-                        <Outlet />
-                      </Content>
-                    </main>
-                  </AdminMenuProvider>
-                </BylineAiAdminProvider>
+                <AdminMenuProvider>
+                  <RouteProgressBar />
+                  <AdminAppBar user={user} />
+                  <main className={cx('byline-admin-layout-main', layoutStyles.main)}>
+                    <AdminMenuDrawer
+                      analyticsEnabled={analyticsRuntime.enabled}
+                      scheduledPublicationEnabled={scheduledPublicationRuntime.enabled}
+                    />
+                    <Content>
+                      <Outlet />
+                    </Content>
+                  </main>
+                </AdminMenuProvider>
               </BylineFieldServicesProvider>
             </BylineAdminServicesProvider>
           </I18nProvider>

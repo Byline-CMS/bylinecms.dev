@@ -20,8 +20,10 @@
  * registration into the SSR render module graph.
  */
 
+import { createAiAssistant } from '@byline/ai/assistant'
 import type { AdminConfig } from '@byline/core'
 import { defineAdminConfig } from '@byline/core'
+import { aiAssistTransport } from '@byline/host-tanstack-start/integrations/byline-ai-assistant'
 import { RichTextField as LexicalRichTextField } from '@byline/richtext-lexical'
 
 // Import `lexicalEditor` instead of (or alongside) `RichTextField` if you
@@ -45,6 +47,15 @@ export const config: AdminConfig = {
   collections,
   collectionGroups: [{ name: 'settings', label: 'Settings' }],
   admin: [DocsAdmin, NewsAdmin, PagesAdmin, MediaAdmin, NewsCategoriesAdmin, SiteSettingsAdmin],
+  // The AI assistant: a panel that works beside every document form, opened
+  // from the form's menu row or from the button beside a text or rich-text
+  // field. `aiAssistTransport` reaches the host's assist server functions.
+  // The server decides who may use it: a viewer needs the `ai.use` ability
+  // (see `registerAiAbilities` in `server.config.ts`) and at least one
+  // provider API key must be configured, so it stays hidden until both are
+  // in place. Remove this line to leave the assistant out. Its interface
+  // strings are merged in `byline/i18n.ts`.
+  assistant: createAiAssistant({ transport: aiAssistTransport }),
   fields: {
     // Default registration — every `type: 'richText'` field gets the full
     // Lexical feature set unless overridden per-field via
@@ -73,16 +84,12 @@ export const config: AdminConfig = {
     // },
     // ---------------------------------------------------------------------
     //
-    // Or — enable the AI assistant on every richtext field globally by
-    // registering the `LexicalRichTextAi` editor. It is built with
-    // `lexicalEditor((c) => c.extensions.add(AiLexicalExtension))`, so
-    // the AI drawer mounts as a Lexical extension decorator and the
-    // toolbar button arrives via the BylineToolbarExtension peer
-    // contract. Server-side auth is provided by `executeAiInstruction`
-    // via `<BylineAiAdminProvider>` in the admin layout.
+    // Or — register the editor with the Markdown source toggle and Markdown
+    // shortcuts on every richtext field. The news collection uses it for
+    // one field; see `fields/lexical-richtext-site.tsx`.
     //
-    // import { LexicalRichTextAi } from './fields/lexical-richtext-ai.js'
-    // richText: { editor: LexicalRichTextAi },
+    // import { LexicalRichTextSite } from './fields/lexical-richtext-site.js'
+    // richText: { editor: LexicalRichTextSite },
     // ---------------------------------------------------------------------
   },
 }

@@ -8,13 +8,9 @@
 
 /**
  * Admin-only AI server functions: the assistant's execute and discovery
- * functions, and the instruction endpoint backing the `@byline/ai` plugins.
- *
- * The plugins use a `fetch`-shaped API; the host adapter ships a
- * `aiFetchAdapter` in `@byline/host-tanstack-start/integrations/byline-ai`
- * that wraps `executeAiInstruction` so the plugins remain transport-agnostic.
+ * functions. The browser reaches them through `aiAssistTransport` in
+ * `@byline/host-tanstack-start/integrations/byline-ai-assistant`.
  */
 
 export { executeAiAssist } from './assist'
 export { getAiAssistDiscovery } from './discovery'
-export { executeAiInstruction } from './execute'

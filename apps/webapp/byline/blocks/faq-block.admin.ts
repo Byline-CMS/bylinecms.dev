@@ -24,8 +24,8 @@ import { FAQBlock } from './faq-block.js'
  * `answerEditorConfig` settings baked into ./faq-block.ts (JSON-safe toolbar
  * toggles); the removals here drop the node extensions an FAQ answer doesn't
  * need while keeping structural prose — lists and Link/AutoLink survive.
- * Registering this also replaces the site-wide AI-enabled editor for the
- * answer field only.
+ * Registering this also replaces the site-wide editor for the answer field
+ * only.
  */
 export const FAQBlockAdmin = defineBlockAdmin(FAQBlock, {
   fields: {

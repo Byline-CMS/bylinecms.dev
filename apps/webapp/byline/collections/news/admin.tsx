@@ -12,9 +12,6 @@ import { type CollectionAdminConfig, type ColumnDefinition, defineAdmin } from '
 import { SummaryLength } from '~/components/summary-length.js'
 
 import { buildLocalizedPath } from '@/lib/localized-path'
-import { aiTextFieldAdmin } from '../../fields/ai-text.js'
-import { aiTextAreaFieldAdmin } from '../../fields/ai-textarea.js'
-// import { aiRichTextAdmin } from '../../fields/lexical-richtext-ai.js'
 import { FeaturedFormatter } from './components/feature-formatter.js'
 import { News } from './schema.js'
 
@@ -124,17 +121,11 @@ export const NewsAdmin: CollectionAdminConfig = defineAdmin(News, {
    * Placement is controlled exclusively through the layout primitives below.
    */
   fields: {
-    title: aiTextFieldAdmin(),
-    summary: aiTextAreaFieldAdmin({
+    summary: {
       components: {
         HelpText: SummaryLength,
       },
-    }),
-    // The AI-enabled richtext editor is now registered site-wide in
-    // `byline/admin.config.ts` (`fields.richText.editor = LexicalRichTextAi`),
-    // so the per-field opt-in below is redundant. Re-enable it (and the
-    // import above) only if the global registration is reverted.
-    // content: aiRichTextAdmin(),
+    },
   },
 
   /**

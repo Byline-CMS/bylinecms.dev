@@ -427,6 +427,14 @@ async function buildBylineCore(): Promise<BylineCore<AdminStore>> {
   // `ai.use` gates the AI assistant. It is granted per role like any other
   // admin ability; no role holds it by default.
   registerAiAbilities(core.abilities)
+  // The assistant offers the built-in models of every provider that has an
+  // API key in the environment. To offer a fixed list instead, declare it
+  // here (import `configureAiAssist` from `@byline/ai/server`):
+  //
+  // configureAiAssist({
+  //   models: [{ provider: 'anthropic', model: '<model id>', label: '<name shown to editors>' }],
+  //   defaultModel: { provider: 'anthropic', model: '<model id>' },
+  // })
 
   return core
 }

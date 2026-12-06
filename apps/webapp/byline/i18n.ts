@@ -19,6 +19,7 @@
  * `content` locales govern the languages a document can be published in.
  */
 
+import { aiTranslations } from '@byline/ai/i18n'
 import { mergeTranslations } from '@byline/i18n'
 import { adminTranslations } from '@byline/i18n/admin'
 
@@ -82,6 +83,7 @@ export const i18n = {
   // any order.
   translations: mergeTranslations(
     adminTranslations({ locales: adminLocales.map((l) => l.code) }),
-    mediaAdminTranslations({ locales: adminLocales.map((l) => l.code) })
+    mediaAdminTranslations({ locales: adminLocales.map((l) => l.code) }),
+    aiTranslations({ locales: adminLocales.map((l) => l.code) })
   ),
 }

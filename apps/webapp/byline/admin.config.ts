@@ -20,8 +20,10 @@
  * registration into the SSR render module graph.
  */
 
+import { createAiAssistant } from '@byline/ai/assistant'
 import type { AdminConfig } from '@byline/core'
 import { defineAdminConfig } from '@byline/core'
+import { aiAssistTransport } from '@byline/host-tanstack-start/integrations/byline-ai-assistant'
 
 import { FAQBlockAdmin } from './blocks/faq-block.admin.js'
 import { PhotoBlockAdmin } from './blocks/photo-block.admin.js'
@@ -35,7 +37,7 @@ import { NewsAdmin } from './collections/news/admin.js'
 import { NewsCategoriesAdmin } from './collections/news-categories/admin.js'
 import { PagesAdmin } from './collections/pages/admin.js'
 import { VideosAdmin } from './collections/videos/admin.js'
-import { LexicalRichTextAi } from './fields/richtext/lexical-richtext-ai.js'
+import { LexicalRichTextSite } from './fields/richtext/lexical-richtext-site.js'
 import { i18n } from './i18n.js'
 import { routes } from './routes.js'
 import { SiteSettingsAdmin } from './singletons/site-settings/admin.js'
@@ -75,7 +77,8 @@ export const config: AdminConfig = {
   // Per-block admin config, keyed by blockType — applies wherever the block
   // renders. Quote/Photo opt a block richtext field into the minimal
   // editor (extension half of `lexicalRichTextMinimal`, see the block
-  // schema files) while the site-wide registration below stays AI-enabled.
+  // schema files) while the site-wide registration below stays in place
+  // for every other field.
   // FAQ is the dotted schema-path reference: its `faq.answer` key reaches
   // the answer field inside the block's array.
   blockAdmin: [
@@ -87,26 +90,28 @@ export const config: AdminConfig = {
   ],
   // Site-wide defaults for field editors. Collection-specific field admin
   // config can still override these choices.
+  // The AI assistant: a panel that works beside every document form, opened
+  // from the form's menu row or from the button beside a text or rich-text
+  // field. `aiAssistTransport` reaches the host's assist server functions.
+  // The server decides who may use it: a viewer needs the `ai.use` ability
+  // (see `registerAiAbilities` in `server.config.ts`) and at least one
+  // provider API key must be configured. Remove this line to leave the
+  // assistant out. Its interface strings are merged in `byline/i18n.ts`.
+  assistant: createAiAssistant({ transport: aiAssistTransport }),
   fields: {
-    // Site-wide registration of the AI-enabled editor on every richtext
-    // field. `LexicalRichTextAi` is built with
-    // `lexicalEditor((c) => c.extensions.add(AiLexicalExtension))`, so the
-    // AI drawer mounts as a Lexical extension decorator and the toolbar
-    // button arrives via the BylineToolbarExtension peer contract.
-    // Server-side auth is provided by `executeAiInstruction` via
-    // `<BylineAiAdminProvider>` in the admin layout.
-    //
-    // It also removes `FloatingTextFormatExtension`, so the floating
-    // text-format popover stays suppressed on the root editor. The popover
-    // still mounts inside nested composers (inline-image captions,
-    // admonition content) where `<FloatingTextFormatToolbarPlugin />` is
-    // rendered as a direct child of the `LexicalNestedComposer` — the AI
-    // assistant is intentionally NOT available in those nested editors.
-    richText: { editor: LexicalRichTextAi },
+    // Site-wide registration of the rich-text editor on every richtext
+    // field. `LexicalRichTextSite` is the default editor with the Markdown
+    // source toggle and Markdown shortcuts turned on, and with
+    // `FloatingTextFormatExtension` removed, so the floating text-format
+    // popover stays suppressed on the root editor. The popover still mounts
+    // inside nested composers (inline-image captions, admonition content)
+    // where `<FloatingTextFormatToolbarPlugin />` is rendered as a direct
+    // child of the `LexicalNestedComposer`.
+    richText: { editor: LexicalRichTextSite },
 
     // ---------------------------------------------------------------------
-    // Alternatively — register the editor without the AI assistant, only
-    // suppressing the floating text-format popover on the root editor.
+    // Alternatively — register the editor inline, only suppressing the
+    // floating text-format popover on the root editor.
     // Import from the light `/config` subpath and toggle built-ins by name
     // so the registration stays free of the editor runtime:
     //

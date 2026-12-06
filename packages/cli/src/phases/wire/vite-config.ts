@@ -34,6 +34,9 @@ function backupNote(backupPath: string): string {
   return `Your existing ${REL} will be backed up to ${basename(backupPath)}.`
 }
 const PREDECESSOR_HASHES = new Set([
+  // Canonical config immediately before the AI assistant replaced the
+  // per-field AI plugins and their pre-bundled entries.
+  '76182735f63faed746412578b553c1cc00caae7b1219dc6b6e3c3bcd884967ef',
   // Canonical config immediately before bylineNitroFeatures() disabled srvx
   // FastResponse (h3js/srvx#343).
   '61779518c370fd09b851a007f237920e7bed860517aee6395e940e87ea3eb07b',

@@ -132,13 +132,7 @@ const config = defineConfig({
         // the re-export with cjs-module-lexer and emit a proper named-export
         // facade, so the named import resolves regardless of which path reaches
         // it.
-        include: [
-          '@byline/ai',
-          '@byline/ai/plugins/text',
-          '@byline/ai/plugins/lexical',
-          'use-sync-external-store/shim',
-          'use-sync-external-store/shim/with-selector',
-        ],
+        include: ['use-sync-external-store/shim', 'use-sync-external-store/shim/with-selector'],
         exclude: ['@byline/ui/react'],
         rolldownOptions: {
           plugins: [

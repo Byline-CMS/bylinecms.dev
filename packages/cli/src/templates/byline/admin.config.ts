@@ -18,8 +18,10 @@
  * schemas to `collections/index.ts` and presentation configs to `admin`.
  */
 
+import { createAiAssistant } from '@byline/ai/assistant'
 import type { AdminConfig } from '@byline/core'
 import { defineAdminConfig } from '@byline/core'
+import { aiAssistTransport } from '@byline/host-tanstack-start/integrations/byline-ai-assistant'
 import { RichTextField as LexicalRichTextField } from '@byline/richtext-lexical'
 
 import { collections } from './collections/index.js'
@@ -32,6 +34,15 @@ export const config: AdminConfig = {
   routes,
   collections,
   admin: [],
+  // The AI assistant: a panel that works beside every document form, opened
+  // from the form's menu row or from the button beside a text or rich-text
+  // field. `aiAssistTransport` reaches the host's assist server functions.
+  // The server decides who may use it: a viewer needs the `ai.use` ability
+  // (see `registerAiAbilities` in `server.config.ts`) and at least one
+  // provider API key must be configured, so it stays hidden until both are
+  // in place. Remove this line to leave the assistant out. Its interface
+  // strings are merged in `byline/i18n.ts`.
+  assistant: createAiAssistant({ transport: aiAssistTransport }),
   fields: {
     richText: { editor: LexicalRichTextField },
   },
