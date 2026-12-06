@@ -552,6 +552,9 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.17.0
         version: 1.17.0(zod@4.6.7)
+      '@byline/auth':
+        specifier: workspace:*
+        version: link:../auth
       '@byline/core':
         specifier: workspace:*
         version: link:../core

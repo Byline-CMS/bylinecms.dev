@@ -18,6 +18,9 @@
  */
 
 export { INSTRUCTION_MODES } from './@types'
+export { AI_ABILITIES, registerAiAbilities } from './assist/abilities'
+export { listAiAssistTargets } from './assist/targets'
+export { aiAssistPresetInstruction, aiAssistRequestSchema } from './assist/types'
 export {
   type AiPublicConfig,
   DEFAULT_AI_ENDPOINT,
@@ -43,3 +46,16 @@ export type {
   OutputPreference,
   Provider,
 } from './@types'
+export type {
+  AiAssistDiscovery,
+  AiAssistEvent,
+  AiAssistFailureCode,
+  AiAssistFieldType,
+  AiAssistMode,
+  AiAssistModelChoice,
+  AiAssistModelOption,
+  AiAssistPreset,
+  AiAssistRequest,
+  AiAssistTarget,
+  AiAssistTransport,
+} from './assist/types'
