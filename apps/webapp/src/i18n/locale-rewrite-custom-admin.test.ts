@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/public', () => ({
   contentLocales: [],
+  defaultContentLocale: 'en',
   routes: { admin: '/cms', api: '/api', signIn: '/staff/login' },
 }))
 

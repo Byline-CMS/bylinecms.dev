@@ -1,0 +1,86 @@
+/**
+ * Buttons that open the docs search modal.
+ *
+ * Override handles:
+ *   .byline-docs-search-field       — the drawer's input-like button
+ *   .byline-docs-search-icon-button — the app-bar icon button
+ */
+
+/* Drawn like the Byline Input it replaces (outlined, md, primary): the same
+   36px height keeps the breadcrumb, the drawer and the "On this Page" rail on
+   one line — see the note in routes/$lng/_frontend/docs/route.tsx. */
+.field,
+:global(.byline-docs-search-field) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 36px;
+  padding: 0.3rem 0.4rem 0.3rem 0.6rem;
+  border: 1px solid var(--stroke-primary);
+  border-radius: var(--border-radius-sm);
+  background-color: transparent;
+  color: inherit;
+  font-size: 1rem;
+  text-align: left;
+  cursor: text;
+  transition: border-color var(--transition-normal);
+}
+
+.field:hover,
+:global(.byline-docs-search-field):hover {
+  border-color: var(--stroke-primary-hover);
+}
+
+.field:focus-visible,
+:global(.byline-docs-search-field):focus-visible {
+  outline: 2px solid var(--ring-primary);
+  outline-offset: 2px;
+}
+
+.fieldIcon,
+:global(.byline-docs-search-field-icon) {
+  display: inline-flex;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.fieldText,
+:global(.byline-docs-search-field-text) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fieldPlaceholder {
+  opacity: 0.6;
+}
+
+.kbd,
+:global(.byline-docs-search-field-kbd) {
+  flex-shrink: 0;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--stroke-primary);
+  border-radius: var(--border-radius-sm);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  opacity: 0.7;
+}
+
+/* No keyboard to press it with. */
+@media (pointer: coarse) {
+  .kbd,
+  :global(.byline-docs-search-field-kbd) {
+    display: none;
+  }
+}
+
+.iconButton,
+:global(.byline-docs-search-icon-button) {
+  outline: none;
+  min-width: 36px;
+  height: 36px;
+}

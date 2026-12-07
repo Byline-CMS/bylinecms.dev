@@ -19,6 +19,7 @@
 
 import { createServerFn } from '@tanstack/react-start'
 
+import { type ContentLocale, isContentLocale } from '@/i18n/i18n-config'
 import { publicCacheMiddleware } from '@/middleware/public-cache'
 
 /** One rendered docs search result. */
@@ -27,6 +28,8 @@ export interface DocSearchHit {
   title: string
   /** Canonical URL segments after `/docs/`, e.g. `['getting-started', 'cli']`. */
   chain: string[]
+  /** Titles of the document's ancestors, outermost first. Empty at the top level. */
+  trail: string[]
   /**
    * Matched snippet — plain text with `<mark>…</mark>` around the matched
    * terms (rendered safely, not as raw HTML — see the route's `Highlighted`).
@@ -37,14 +40,32 @@ export interface DocSearchHit {
 
 export interface DocsSearchInput {
   query: string
+  /** The route locale. Sets the language of result links and section titles. */
   lng?: string
+  /**
+   * The language of the text to match against. Absent means the route's own
+   * content locale; see `./search-params`.
+   */
+  contentLocale?: string
 }
 
 export interface DocsSearchResult {
   /** The (trimmed) query that produced these hits. */
   query: string
+  /** The content locale that was searched. */
+  contentLocale: ContentLocale
   total: number
   hits: DocSearchHit[]
+  /**
+   * Matches for the same query in the documentation's source language. Present
+   * only when the searched locale returned nothing and the source language has
+   * matches. It is its own ranked list, never merged into `hits`.
+   */
+  fallback?: {
+    contentLocale: ContentLocale
+    total: number
+    hits: DocSearchHit[]
+  }
 }
 
 export const searchDocsFn = createServerFn({ method: 'GET' })
@@ -53,6 +74,7 @@ export const searchDocsFn = createServerFn({ method: 'GET' })
     (input: DocsSearchInput | undefined): DocsSearchInput => ({
       query: input?.query ?? '',
       lng: input?.lng,
+      contentLocale: isContentLocale(input?.contentLocale) ? input?.contentLocale : undefined,
     })
   )
   .handler(async (ctx): Promise<DocsSearchResult> => {

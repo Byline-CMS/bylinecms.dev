@@ -6,6 +6,7 @@ import cx from 'clsx'
 
 import { LanguageMenu } from '@/i18n/components/language-menu'
 import { isRoutableLocale, routableLocales } from '@/i18n/i18n-config'
+import { DocsSearchButton } from '@/modules/docs/components/docs-search-button'
 import { DocsDrawerToggle } from '@/modules/docs/components/drawer-toggle'
 import { MainMenu } from '@/ui/components/main-menu'
 import { MobileMenu } from '@/ui/components/mobile-menu'
@@ -123,6 +124,7 @@ export const AppBarFront = ({ className, lng, aboutPath, ref, ...other }: AppBar
         </div>
         <MainMenu aboutPath={aboutPath} lng={lng} color={appBarTextColor} />
         <div className="flex items-center gap-2 lg:gap-4 ml-auto">
+          {DOCS_PATH_RE.test(pathname) ? <DocsSearchButton variant="icon" /> : null}
           <LanguageMenu lng={lng} color={appBarTextColor} />
           <ThemeSwitch />
           <a

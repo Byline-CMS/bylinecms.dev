@@ -1,6 +1,9 @@
 // https://github.com/vercel/next.js/tree/canary/examples/app-dir-i18n-routing
 
-import { contentLocales as publicContentLocales } from '~/public'
+import {
+  contentLocales as publicContentLocales,
+  defaultContentLocale as publicDefaultContentLocale,
+} from '~/public'
 
 export const i18nConfig = {
   // Interface locales — the languages the host **frontend** chrome is
@@ -28,6 +31,9 @@ export const contentLocales = contentLocaleDefinitions.map((locale) => locale.co
 export const contentLocaleLabels = Object.fromEntries(
   contentLocaleDefinitions.map((locale) => [locale.code, locale.nativeName])
 ) as Readonly<Record<ContentLocale, string>>
+
+/** The content locale documents fall back to, and the docs' source language. */
+export const defaultContentLocale: ContentLocale = publicDefaultContentLocale
 
 /**
  * Routable locales = interface ∪ content. The `$lng` matcher resolves
@@ -66,4 +72,13 @@ export function isRoutableLocale(lng: string | null | undefined): lng is Routabl
  */
 export function toInterfaceLocale(lng: string | null | undefined): Locale {
   return isInterfaceLocale(lng) ? lng : i18nConfig.defaultLocale
+}
+
+/**
+ * The content locale to use for **data** on a given URL locale: the
+ * counterpart of `toInterfaceLocale`. Anything that is not a configured
+ * content locale reads the default content locale.
+ */
+export function toContentLocale(lng: string | null | undefined): ContentLocale {
+  return isContentLocale(lng) ? lng : defaultContentLocale
 }

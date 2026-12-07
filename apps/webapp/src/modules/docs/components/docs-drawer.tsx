@@ -32,7 +32,7 @@ import { useSwipeable } from 'react-swipeable'
 import { lngParam } from '@/i18n/hooks/use-locale-navigation'
 import styles from './docs-drawer.module.css'
 import { useDocsMenu } from './docs-provider.js'
-import { DocsSearchTrigger } from './docs-search-trigger.js'
+import { DocsSearchButton } from './docs-search-button.js'
 import type { Locale } from '@/i18n/i18n-config'
 import type { DocNavNode } from '@/modules/docs/nav'
 
@@ -205,7 +205,7 @@ export function DocsDrawer({ nodes, lng }: DocsDrawerProps): React.JSX.Element |
           search above it as a sibling) let the search scroll away. */}
       <div className={cx('byline-docs-drawer-sticky', styles.sticky)}>
         <div className={cx('byline-docs-drawer-header', styles.header)}>
-          <DocsSearchTrigger lng={lng} onNavigate={closeDrawer} />
+          <DocsSearchButton variant="field" />
         </div>
         <nav className={cx('byline-docs-drawer docs-drawer', styles.nav)}>
           <ul>

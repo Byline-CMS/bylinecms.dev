@@ -30,13 +30,14 @@ import cx from 'clsx'
 import { useTranslations } from '@/i18n/client/translations-provider'
 import { useInterfaceLocale } from '@/i18n/hooks/use-locale-navigation'
 import { advertisedLocalesFor, resolveAlternates } from '@/lib/alternates'
-import { buildLocalizedPath, getMeta, truncateForMeta } from '@/lib/meta'
+import { getMeta, truncateForMeta } from '@/lib/meta'
 import { DocDetails } from '@/modules/docs/components/details'
 import detailsLayoutStyles from '@/modules/docs/components/details-layout.module.css'
 import { DocsPageUtilities } from '@/modules/docs/components/page-utilities'
 import { DocsPrevNext } from '@/modules/docs/components/prev-next'
 import { DocsToc } from '@/modules/docs/components/toc'
 import { type DocSplatResult, getDocBySplatFn } from '@/modules/docs/details'
+import { docsCanonicalHref } from '@/modules/docs/search-params'
 import { extractDocHeadings } from '@/modules/docs/toc'
 import { BreadcrumbsClient } from '@/ui/components/breadcrumbs/breadcrumbs-client'
 import { RouteError, RouteNotFound } from '@/ui/components/route-error'
@@ -54,7 +55,7 @@ function segmentsOf(splat: string): string[] {
 }
 
 export const Route = createFileRoute('/$lng/_frontend/docs/$')({
-  loader: async ({ params, context }) => {
+  loader: async ({ params, context, location }) => {
     const lng = context.locale
     const splat = params._splat ?? ''
     const resolution = await getDocBySplatFn({ data: { splat, lng } })
@@ -64,9 +65,14 @@ export const Route = createFileRoute('/$lng/_frontend/docs/$')({
     // true URL derived from the live tree (301, self-healing after a re-parent).
     const requested = segmentsOf(splat).join('/')
     const canonical = resolution.chainSegments.join('/')
+    // The explicit-edition marker survives the hop (see `docsCanonicalHref`).
     if (requested !== canonical) {
       throw redirect({
-        href: buildLocalizedPath(lng, 'docs', ...resolution.chainSegments),
+        href: docsCanonicalHref(
+          lng,
+          resolution.chainSegments,
+          location.search as Record<string, unknown>
+        ),
         statusCode: 301,
       })
     }

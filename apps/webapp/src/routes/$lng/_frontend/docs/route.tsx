@@ -13,6 +13,7 @@ import { Container, Section } from '@byline/ui/react'
 import { useInterfaceLocale } from '@/i18n/hooks/use-locale-navigation'
 import { DocsContent } from '@/modules/docs/components/content'
 import { DocsDrawer } from '@/modules/docs/components/docs-drawer'
+import { DocsSearchDialog } from '@/modules/docs/components/docs-search-dialog'
 import { getDocsNavFn } from '@/modules/docs/nav'
 import { Breadcrumbs } from '@/ui/components/breadcrumbs'
 import { useBreadcrumbs } from '@/ui/components/breadcrumbs/breadcrumbs-provider'
@@ -48,6 +49,9 @@ function DocsLayout() {
         </Section>
         <Outlet />
       </DocsContent>
+      {/* Mounted here, and only here, so ⌘K / Ctrl+K opens docs search on
+          docs pages alone. Open state lives in DocsProvider for the app bar. */}
+      <DocsSearchDialog />
     </div>
   )
 }

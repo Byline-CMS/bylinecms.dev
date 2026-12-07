@@ -1,0 +1,71 @@
+/**
+ * The docs search modal.
+ *
+ * Override handles:
+ *   .byline-docs-search-dialog — the panel
+ *   .byline-docs-search-form   — the form inside it
+ */
+
+/* A search box belongs near the top of the screen, where the eye goes and
+   where a phone keyboard cannot cover it. Byline's Modal wrapper centres on
+   desktop and anchors to the bottom on phones; for this modal only, anchor it
+   to the top instead. */
+:global(.byline-modal-wrapper):has(:global(.byline-docs-search-dialog)) {
+  justify-content: flex-start;
+  padding-top: min(14vh, 7rem);
+}
+
+.dialog,
+:global(.byline-docs-search-dialog) {
+  width: min(560px, calc(100vw - 2rem));
+  min-height: 0;
+  padding: 0.75rem;
+}
+
+.form,
+:global(.byline-docs-search-form) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.footer,
+:global(.byline-docs-search-footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.language,
+:global(.byline-docs-search-language) {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-left: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.submit,
+:global(.byline-docs-search-submit) {
+  margin-left: auto;
+}
+
+/* Phones: the language choice and the button each take a full row. */
+@media screen and (width < 40rem) {
+  :global(.byline-modal-wrapper):has(:global(.byline-docs-search-dialog)) {
+    padding-top: 0.75rem;
+  }
+
+  .footer,
+  :global(.byline-docs-search-footer) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .submit,
+  :global(.byline-docs-search-submit) {
+    width: 100%;
+    margin-left: 0;
+  }
+}

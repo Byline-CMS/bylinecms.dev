@@ -26,10 +26,18 @@
  *
  * Only interface locales are negotiated — content-only locales are never
  * auto-applied (they are per-page, non-sticky; see `detectLocale`).
+ *
+ * Explicit default edition: a bare path carrying `contentLocale=<default
+ * content locale>` (`/docs/cli?contentLocale=en`) is served as is. The default
+ * edition has no prefix of its own, so without the marker a reader who prefers
+ * another language could never load it directly: docs search results link to
+ * the edition whose text matched, and must survive a reload or a new tab. The
+ * marker is never written to the cookie, and links without it negotiate as
+ * before.
  */
 
 import { detectLocale } from '@/i18n/detect-locale'
-import { i18nConfig, isRoutableLocale } from '@/i18n/i18n-config'
+import { defaultContentLocale, i18nConfig, isRoutableLocale } from '@/i18n/i18n-config'
 import { isLocalizablePath } from '@/i18n/locale-rewrite'
 
 /** Read a single cookie value out of a raw `Cookie` request header. */
@@ -70,6 +78,9 @@ export function negotiateLocaleRedirect(request: Request): Response | null {
 
   // Bare path — negotiate only for localizable frontend paths.
   if (!isLocalizablePath(pathname)) return null
+
+  // An explicit request for the default edition is not negotiated.
+  if (url.searchParams.get('contentLocale') === defaultContentLocale) return null
 
   const detected = detectLocale({
     cookie: readCookie(request.headers.get('cookie'), i18nConfig.cookieName),
