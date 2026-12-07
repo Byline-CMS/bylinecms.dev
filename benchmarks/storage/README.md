@@ -37,15 +37,18 @@ publish.
 
 ---
 
-## Next benchmark and read-path review
+## The December 2026 refresh and what remains
 
-Review [MCP and transports](../../specs/2026-10-10-mcp-server-plan.md#strategy-review-before-benchmarking) before starting the PostgreSQL refresh and the [MySQL comparison (#53)](https://github.com/Byline-CMS/bylinecms.dev/issues/53).
+The December 2026 refresh measured PostgreSQL and MySQL side by side, which closed the [MySQL comparison (#53)](https://github.com/Byline-CMS/bylinecms.dev/issues/53). It kept the July fixture and query shapes, measured 1k to 20k articles as the realistic range and 100k as a theoretical point, and added a statement trace with query plans. The [Results](#results) section links each file.
 
-The November code review found that query construction, locale handling and document reconstruction span two large SQL adapter modules and the client collection handle. At v6.15.0 the [PostgreSQL module](../../packages/db-postgres/src/modules/storage/storage-queries.ts) was 3,189 lines, the [MySQL module](../../packages/db-mysql/src/modules/storage/storage-queries.ts) 3,270, and the [client handle](../../packages/client/src/collection-handle.ts) 1,936. A change to one read rule can require tracing behavior across all three.
+The [read-path code review](./results/2026-12-read-path-review.md) turned the trace into proposals. The 5 December sweep and trace ran at revision `e9ae6fc0`. Four list-read changes then shipped in v6.16.0: the count no longer evaluates the sort join, `findOne` skips the count, list reads number only the listed collection's versions, and PostgreSQL returns the page and its total from one statement. A second sweep on 7 December measured v7.0.0 with those changes in place, and compared the two revisions in one session at 10k.
 
-1. Retain the July fixture and scale points. Measure full and selective reads, list pages, filters with sort, batch reads, population and single-locale saves on both engines under equivalent conditions. Record the revision, fixture, host, engine version, median, p95 and execution plans for slow reads.
-2. Trace the costly calls from the SDK through the adapter SQL and row reconstruction. Distinguish database time from application work. Check whether each engine joins document metadata before limiting the page, as PostgreSQL did in July ([#40](https://github.com/Byline-CMS/bylinecms.dev/issues/40)).
-3. Record which query changes the measurements support and which code changes would make those paths easier to maintain. Preserve published-version selection, authorization, locale fallback, sorting and pagination. Test proposed changes against the same workload and the shared storage conformance cases on both engines.
+The following work remains open:
+
+- **Deferring the PostgreSQL `byline_documents` join until after `LIMIT`** ([#40](https://github.com/Byline-CMS/bylinecms.dev/issues/40)). The trigger for taking it up is a real large-collection deployment reporting slow admin list pagination.
+- **Partitioning the current-version views by collection** ([#114](https://github.com/Byline-CMS/bylinecms.dev/issues/114)).
+- **A single-statement page and total on MySQL, concurrent independent reads, and shared query-building SQL** ([#115](https://github.com/Byline-CMS/bylinecms.dev/issues/115)).
+- **Writes on MySQL.** `bench:save` runs on PostgreSQL only.
 
 ## Scope
 
@@ -78,7 +81,8 @@ The November code review found that query construction, locale handling and docu
 The April and July read sweeps ran on an **Apple M1 Pro MacBook Pro**
 against local Dockerised PostgreSQL 17. The November save measurement and the
 December read sweep used an **Apple M5 Max** with local Dockerised PostgreSQL
-18.4 and MySQL 9.7.1, at image-default settings. These are developer machines.
+18.4 and MySQL 9.7.1. Both ran at image-default settings when checked on 5 December;
+MySQL's settings were not re-read for the 7 December sweep. These are developer machines.
 They are fast enough to show real performance characteristics, but nothing like
 a tuned production database host.
 
@@ -234,11 +238,13 @@ these as markdown so they render directly on GitHub.
 
 Current results:
 
-- **[December 2026 sweep summary](./results/2026-12-05-storage-sweep-summary.md)** measures PostgreSQL 18.4 and MySQL 9.7.1 on an M5 Max, using the July fixture at 1k, 5k, 10k and 20k, which is the realistic range, plus 100k as a theoretical point.
-  - **Flat on both engines.** Single-document, batch and populate reads stay flat.
-  - **List shapes grow linearly with collection size.** At 10k the page of 20 takes 14 ms on PostgreSQL and 25 ms on MySQL, and filter plus sort takes 50 ms on PostgreSQL and 92 ms on MySQL.
-  - **The [read-path code review](./results/2026-12-read-path-review.md)** turns the trace's findings into proposals ordered by payoff, with the conformance tests each one needs.
-  - **The [read-path trace](./results/2026-12-05-read-path-trace.md) explains why.** The count and page statements take most of every list call, and the count repeats the page's work. The current-version window covers every version in the installation, not only the listed collection's. Two measured query changes and one indicative one point to substantially cheaper list calls.
+- **[7 December 2026 sweep summary](./results/2026-12-07-storage-sweep-summary.md)** measures v7.0.0 on PostgreSQL 18.4 and MySQL 9.7.1 on an M5 Max, using the July fixture at 1k, 5k, 10k and 20k, which is the realistic range, plus 100k as a theoretical point.
+  - **Flat on both engines.** Single-document, batch and populate reads do not grow with collection size.
+  - **List shapes grow with collection size.** At 10k the page of 20 takes 11 ms on PostgreSQL and 31 ms on MySQL, and filter plus sort takes 26 ms on PostgreSQL and 94 ms on MySQL.
+  - **A [same-session comparison](./results/2026-12-07-revision-comparison-10k.md)** of `e9ae6fc0` and v7.0.0 at 10k shows faster PostgreSQL list reads. MySQL list reads took longer for a collection holding nearly all versions: about 29% for the page of 20 and about 6% for filter plus sort, from one retained old-revision run and two v7.0.0 runs. Batch and populate reads measured higher than on 5 December on both revisions, so the comparison did not reproduce a twofold regression, and the cause of the cross-date difference remains unknown.
+- **[5 December 2026 sweep summary](./results/2026-12-05-storage-sweep-summary.md)** measured revision `e9ae6fc0`, before the v6.16.0 list-read changes, with the same engines, fixture and scales.
+  - **The [read-path trace](./results/2026-12-05-read-path-trace.md) explains where list time went at that revision.** The count and page statements took most of every list call, and the count repeated the page's work. The current-version window covered every version in the installation, not only the listed collection's.
+  - **The [read-path code review](./results/2026-12-read-path-review.md)** turned the trace's findings into proposals. Its "Outcome" section records the changes that shipped in v6.16.0, the before-and-after measurement for each, and the proposals that were deferred.
 - [November single-locale save](./results/2026-11-09-storage-save-single-locale.md) measured localization checks on PostgreSQL at 10,000 documents. It covers a different workload and machine from the July read sweep.
 
 - **[2026-07-21 sweep summary](./results/2026-07-21-storage-cold-summary.md)** — rerun of the same 1k / 10k / 50k / 100k sweep on the same M1 Pro. Single-doc reads, batch, and populate are unchanged; list-view queries regressed ≈2× (128 → 276 ms page-list at 100k) after the document-grain / version split added a `byline_documents` join to the `current_documents` view. Root-cause plan analysis and the fix direction are in the summary.
