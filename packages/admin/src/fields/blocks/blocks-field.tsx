@@ -6,10 +6,11 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { type ComponentProps, Fragment, useEffect, useMemo, useState } from 'react'
 
 import type {
   BlockAdminConfig,
+  BlockLabelErrorCode,
   BlocksField as BlocksFieldType,
   Field,
   GroupField as GroupFieldType,
@@ -43,7 +44,50 @@ import {
   removedItemTarget,
 } from '../../forms/view-state/structural-targets'
 import { targetMarker, useRecordTarget } from '../../forms/view-state/target-markers'
+import { translateValidationError } from '../../lib/translate-validation-error'
+import { isBlockLabelError, renameBlock } from './block-label'
 import styles from './blocks-field.module.css'
+
+/**
+ * One block's frame. A component of its own because it subscribes to the
+ * error on the block's item path, which is where a save reports a problem
+ * with the block itself, such as an over-long label.
+ */
+const BlockItem = ({
+  readOnly,
+  ...props
+}: ComponentProps<typeof SortableItem> & { itemPath: string; readOnly: boolean }) => {
+  const { t } = useTranslation('byline-admin')
+  const { clearFieldError, setDraftError } = useFormContext()
+  const { itemPath, onRename } = props
+  const itemError = useFieldError(itemPath) ?? undefined
+  const labelError = translateValidationError(t, itemError)
+  const Item = readOnly ? StaticItem : SortableItem
+
+  // A refused rename leaves text in the input that the form store has never
+  // seen. Recording it as a draft error makes a save refuse instead of
+  // submitting the previous label and discarding what the editor typed.
+  // Settling the rename withdraws it, along with any label error a save
+  // reported; an unrelated error on the block stays.
+  const settleRename = () => {
+    setDraftError(itemPath, null)
+    if (isBlockLabelError(itemError)) clearFieldError(itemPath)
+  }
+  const handleRename = onRename
+    ? (input: string) => {
+        const code = onRename(input)
+        if (code) setDraftError(itemPath, code)
+        else settleRename()
+        return code
+      }
+    : undefined
+  // A block removed mid-rename takes its input with it.
+  useEffect(() => () => setDraftError(itemPath, null), [itemPath, setDraftError])
+
+  return (
+    <Item {...props} labelError={labelError} onRename={handleRename} onRenameEnd={settleRename} />
+  )
+}
 
 // ---------------------------------------------------------------------------
 // BlocksField — renders `type: 'blocks'` fields. Children are heterogeneous
@@ -228,6 +272,33 @@ export const BlocksField = ({
     recordTarget(next.path, next.role)
   }
 
+  /**
+   * Commit a rename from a block's header. The item is read from the form
+   * store, not from this widget's render-time snapshot, so an unsaved edit to
+   * one of the block's fields is kept. The store is written before the patch
+   * is appended: appending notifies listeners, which then read the new label.
+   */
+  const handleRename = (blockId: string, input: string): BlockLabelErrorCode | undefined => {
+    if (field.readOnly) return undefined
+    const currentArray = (getFieldValue(path) ?? defaultValue) as any[]
+    if (!Array.isArray(currentArray)) return undefined
+    const index = currentArray.findIndex((item) => item?._id === blockId)
+    if (index === -1) return undefined
+
+    const outcome = renameBlock(path, currentArray[index], input)
+    if (outcome.kind === 'invalid') return outcome.code
+    if (outcome.kind === 'unchanged') return undefined
+
+    const next = [...currentArray]
+    next[index] = outcome.item
+    setItems((prev) =>
+      prev.map((wrapper) => (wrapper.id === blockId ? { ...wrapper, data: outcome.item } : wrapper))
+    )
+    setFieldStore(path, next)
+    appendPatch(outcome.patch)
+    return undefined
+  }
+
   const handleInsertBelow = (index: number, forcedVariantName?: string) => {
     if (availableBlocks.length > 1 && forcedVariantName == null) {
       setPendingInsertIndex(index + 1)
@@ -246,9 +317,11 @@ export const BlocksField = ({
     const subField = field.blocks?.find((b) => b.blockType === item._type)
     if (subField == null) return null
 
-    // Extract field data (everything except _id and _type)
-    const { _id, _type, ...fieldData } = item
-    const label = subField.label ?? _type
+    // Extract field data (everything except _id, _type and the editorial _label)
+    const { _id, _type, _label, ...fieldData } = item
+    const typeLabel = subField.label ?? _type
+    const editorLabel = typeof _label === 'string' && _label.trim() !== '' ? _label : undefined
+    const renamable = !field.readOnly && typeof _id === 'string'
 
     // Render the block's children directly with arrayElementPath as the
     // path (not basePath).  FieldRenderer would append the group name
@@ -280,18 +353,22 @@ export const BlocksField = ({
       />
     )
 
-    const Item = field.readOnly ? StaticItem : SortableItem
     return (
-      <Item
+      <BlockItem
         key={itemWrapper.id}
         id={itemWrapper.id}
+        readOnly={field.readOnly === true}
         itemPath={arrayElementPath}
-        label={label ?? subField.blockType}
+        // With an editor's label, the block type follows it in muted text.
+        label={editorLabel ?? typeLabel}
+        secondaryLabel={editorLabel === undefined ? undefined : typeLabel}
+        renameValue={editorLabel ?? ''}
+        onRename={renamable ? (input) => handleRename(_id, input) : undefined}
         onAddBelow={field.readOnly ? undefined : () => handleInsertBelow(index)}
         onRemove={field.readOnly ? undefined : () => handleRemoveItem(index)}
       >
         {body}
-      </Item>
+      </BlockItem>
     )
   }
 

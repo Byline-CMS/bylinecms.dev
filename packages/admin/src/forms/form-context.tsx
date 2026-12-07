@@ -245,6 +245,15 @@ interface FormContextType {
   clearErrors: () => void
   setFieldError: (field: string, message: string) => void
   clearFieldError: (field: string) => void
+  /**
+   * Record, or with `null` withdraw, a problem with text an editor has typed
+   * but a widget has refused to write to the store — an inline rename that is
+   * too long, for example. Store validation cannot see such text, so a save
+   * would otherwise go ahead with the previous value and discard it. While a
+   * draft error is recorded, `validateForm` reports it and a save is refused.
+   */
+  setDraftError: (field: string, message: string | null) => void
+  getDraftErrors: () => FormError[]
   isDirty: (fieldName: string) => boolean
   /**
    * Partition the current dirty state into content vs. system-field (path /
@@ -688,17 +697,36 @@ export const FormProvider = ({
       await new Promise<void>((resolve) => fieldChangeWaiters.current.add(resolve))
   }, [])
 
+  const draftErrorsRef = useRef(new Map<string, string>())
+  const setDraftError = useCallback((field: string, message: string | null) => {
+    if (message == null) draftErrorsRef.current.delete(field)
+    else draftErrorsRef.current.set(field, message)
+  }, [])
+  const getDraftErrors = useCallback(
+    (): FormError[] =>
+      Array.from(draftErrorsRef.current, ([field, message]) => ({ field, message })),
+    []
+  )
+
   const validateForm = useCallback(
     (fields: Field[], additionalErrors: FormError[] = []): FormError[] => {
       const formErrors = validateDocumentFields(fields, getFieldValues(), {
         respectConditions: true,
         skip: (path) => pendingUploadsRef.current.has(path),
       })
-      errorsRef.current = [...additionalErrors, ...formErrors]
+      // A draft error stands in for the store's verdict on the same path: the
+      // editor is correcting that value, and one message is enough.
+      const drafts = getDraftErrors()
+      const draftFields = new Set(drafts.map((error) => error.field))
+      errorsRef.current = [
+        ...additionalErrors,
+        ...drafts,
+        ...formErrors.filter((error) => !draftFields.has(error.field)),
+      ]
       notifyErrorListeners()
       return errorsRef.current
     },
-    [getFieldValues, notifyErrorListeners]
+    [getFieldValues, getDraftErrors, notifyErrorListeners]
   )
 
   const clearErrors = useCallback(() => {
@@ -1023,6 +1051,8 @@ export const FormProvider = ({
       clearErrors,
       setFieldError,
       clearFieldError,
+      setDraftError,
+      getDraftErrors,
       isDirty,
       getDirtyBreakdown,
       subscribeField,
@@ -1078,6 +1108,8 @@ export const FormProvider = ({
       clearErrors,
       setFieldError,
       clearFieldError,
+      setDraftError,
+      getDraftErrors,
       isDirty,
       getDirtyBreakdown,
       subscribeField,

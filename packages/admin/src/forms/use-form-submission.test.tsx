@@ -404,6 +404,29 @@ describe('useFormSubmission system-field confirmation', () => {
     expect(h.result.phase.payload.systemPath).toBe('/moved')
   })
 
+  it('refuses a system-fields-only save while a widget holds refused text, and allows it once withdrawn', async () => {
+    const h = renderHookInForm(editOptions)
+
+    act(() => {
+      h.ctx.setSystemPath('/moved')
+      h.ctx.setDraftError('content[id=a]', 'blockLabel.tooLong')
+    })
+    await act(async () => {
+      await h.result.submit()
+    })
+
+    expect(h.result.phase.kind).toBe('idle')
+    expect(h.ctx.getErrors()).toEqual([{ field: 'content[id=a]', message: 'blockLabel.tooLong' }])
+
+    act(() => {
+      h.ctx.setDraftError('content[id=a]', null)
+    })
+    await act(async () => {
+      await h.result.submit()
+    })
+    expect(h.result.phase.kind).toBe('confirmingSystemFields')
+  })
+
   it('submits the held payload on confirmation', async () => {
     const onSubmit = vi.fn(async () => {})
     const h = renderHookInForm({ ...editOptions, onSubmit })

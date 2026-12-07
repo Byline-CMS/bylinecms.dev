@@ -22,6 +22,7 @@
  * and add the matching key here.
  */
 
+import { BLOCK_LABEL_MAX_LENGTH, type BlockLabelErrorCode } from '@byline/core'
 import type { UseTranslationReturn } from '@byline/i18n/react'
 
 type Translate = UseTranslationReturn['t']
@@ -34,6 +35,19 @@ const VALIDATION_CODE_KEYS: Record<string, string> = {
   'password.tooShort': 'validation.password.tooShort',
   'password.tooLong': 'validation.password.tooLong',
   'password.complexity': 'validation.password.complexity',
+  ...({
+    'blockLabel.tooLong': 'validation.blockLabel.tooLong',
+    'blockLabel.invalid': 'validation.blockLabel.invalid',
+  } satisfies Record<BlockLabelErrorCode, string>),
+}
+
+/**
+ * Values a translated message interpolates. Read when a message is
+ * translated, not when this module loads, so that importing the module does
+ * not require the core values to be present.
+ */
+function valuesForCode(code: string): Record<string, number> | undefined {
+  return code === 'blockLabel.tooLong' ? { max: BLOCK_LABEL_MAX_LENGTH } : undefined
 }
 
 /**
@@ -51,6 +65,6 @@ export function translateValidationError(
   message: string | undefined
 ): string | undefined {
   if (message == null) return message
-  const key = VALIDATION_CODE_KEYS[message]
-  return key ? t(key) : message
+  if (!Object.hasOwn(VALIDATION_CODE_KEYS, message)) return message
+  return t(VALIDATION_CODE_KEYS[message] as string, valuesForCode(message))
 }

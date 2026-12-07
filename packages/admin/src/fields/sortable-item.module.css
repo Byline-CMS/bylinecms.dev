@@ -23,7 +23,11 @@
  *   .byline-sortable-header-collapsed — added to header when collapsed
  *   .byline-sortable-grip             — drag handle button
  *   .byline-sortable-grip-icon        — drag handle icon
- *   .byline-sortable-label            — header label text
+ *   .byline-sortable-label            — header label area
+ *   .byline-sortable-label-text       — the label itself
+ *   .byline-sortable-label-secondary  — muted text after the label (block type)
+ *   .byline-sortable-label-input      — the rename input
+ *   .byline-sortable-label-error      — message under the header
  *   .byline-sortable-toggle           — collapse/expand button
  *   .byline-sortable-toggle-icon      — chevron icon (rotates when collapsed)
  *   .byline-sortable-content          — body container (children)
@@ -101,13 +105,54 @@
 
   .label,
   :global(.byline-sortable-label) {
+    display: flex;
+    align-items: baseline;
     flex: 1;
     min-width: 0;
     font-size: 1rem;
     font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+  }
+
+  /* The label truncates; the text after it (the block type) never does, so a
+     long editorial label cannot push the block type out of the header. */
+  .label-text,
+  :global(.byline-sortable-label-text) {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+
+  .label-secondary,
+  :global(.byline-sortable-label-secondary) {
+    flex-shrink: 0;
+    margin-left: var(--spacing-8);
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: var(--font-weight-normal);
+  }
+
+  .label-input,
+  :global(.byline-sortable-label-input) {
+    width: min(100%, 28rem);
+    padding: 0.125rem var(--spacing-8);
+    border: var(--border-width-thin) solid var(--gray-600);
+    border-radius: var(--border-radius-sm);
+    background: var(--canvas-50);
+    color: inherit;
+    font: inherit;
+  }
+
+  .label-input[aria-invalid="true"],
+  :global(.byline-sortable-label-input[aria-invalid="true"]) {
+    border-color: var(--text-danger);
+  }
+
+  .label-error,
+  :global(.byline-sortable-label-error) {
+    margin: 0 0 var(--spacing-8);
+    color: var(--text-danger);
+    font-size: 0.875rem;
   }
 
   .toggle,
@@ -178,6 +223,11 @@
     .grip-icon,
     :global(.byline-sortable-grip-icon) {
       color: var(--primary-200);
+    }
+
+    .label-input,
+    :global(.byline-sortable-label-input) {
+      background: var(--canvas-900);
     }
   }
 }

@@ -12,6 +12,7 @@ import { useTranslation } from '@byline/i18n/react'
 import {
   DeleteIcon,
   Dropdown as DropdownMenu,
+  EditIcon,
   EllipsisIcon,
   IconButton,
   PlusIcon,
@@ -26,12 +27,15 @@ interface DraggableContextMenuProps {
   itemPath?: string
   onAddBelow?: () => void
   onRemove?: () => void
+  /** Adds a "Rename" action above "Remove" when provided. */
+  onRename?: () => void
 }
 
 export function DraggableContextMenu({
   itemPath,
   onAddBelow,
   onRemove,
+  onRename,
 }: DraggableContextMenuProps): React.JSX.Element {
   const { t } = useTranslation('byline-admin')
   const itemClass = cx('byline-draggable-menu-item', styles.item)
@@ -68,6 +72,16 @@ export function DraggableContextMenu({
               <span className={labelClass}>{t('fields.draggableMenu.addBelow')}</span>
             </div>
           </DropdownMenu.Item>
+          {onRename && (
+            <DropdownMenu.Item className={itemClass} onClick={onRename}>
+              <div className={rowClass}>
+                <span className={iconSlotClass}>
+                  <EditIcon width="18px" height="18px" />
+                </span>
+                <span className={labelClass}>{t('fields.blocks.rename')}</span>
+              </div>
+            </DropdownMenu.Item>
+          )}
           <DropdownMenu.Separator
             className={cx('byline-draggable-menu-separator', styles.separator)}
           />

@@ -116,6 +116,7 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
     getFieldValues,
     runFieldHooks,
     validateForm,
+    getDraftErrors,
     resetHasChanges,
     getPatches,
     getDirtyBreakdown,
@@ -323,6 +324,15 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
           setPhase(IDLE)
           return
         }
+      } else {
+        // No store validation on this path, but text a widget refused to
+        // write still blocks: saving would remount the form and discard it.
+        const drafts = getDraftErrors()
+        if (drafts.length > 0) {
+          for (const draft of drafts) setFieldError(draft.field, draft.message)
+          setPhase(IDLE)
+          return
+        }
       }
 
       if (isBlocked()) {
@@ -373,6 +383,8 @@ export function useFormSubmission(options: UseFormSubmissionOptions): UseFormSub
     runFieldHooks,
     setSaving,
     validateForm,
+    getDraftErrors,
+    setFieldError,
     waitForFieldChanges,
   ])
 
