@@ -74,8 +74,12 @@ export interface AiAssistTarget {
   localized: boolean
   empty: boolean
   maxLength?: number
-  /** Enclosing block and array items, outermost first. */
-  trail: Array<{ path: string; label: string }>
+  /**
+   * Enclosing block and array items, outermost first. For a block that an
+   * editor has labelled, `label` is that label and `detail` is the block
+   * type's label; neither is shortened. Otherwise `detail` is absent.
+   */
+  trail: Array<{ path: string; label: string; detail?: string }>
 }
 
 /** The portable transport contract. The host implements it; the assistant consumes it. */

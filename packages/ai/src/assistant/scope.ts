@@ -41,7 +41,7 @@ export function targetsForPreset(
 
 export type ScopeNode =
   | { kind: 'field'; path: string; target: AiAssistTarget }
-  | { kind: 'group'; path: string; label: string; children: ScopeNode[] }
+  | { kind: 'group'; path: string; label: string; detail?: string; children: ScopeNode[] }
 
 /**
  * Arranges targets as a tree for the panel: a field inside block or array
@@ -57,7 +57,13 @@ export function buildScopeTree(targets: readonly AiAssistTarget[]): ScopeNode[] 
     for (const step of target.trail) {
       let group = groups.get(step.path)
       if (!group) {
-        group = { kind: 'group', path: step.path, label: step.label, children: [] }
+        group = {
+          kind: 'group',
+          path: step.path,
+          label: step.label,
+          ...(step.detail === undefined ? {} : { detail: step.detail }),
+          children: [],
+        }
         groups.set(step.path, group)
         siblings.push(group)
       }

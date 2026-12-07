@@ -533,3 +533,25 @@ describe('runAiAssist', () => {
     }
   })
 })
+
+describe('runAiAssist — editorial block labels', () => {
+  it('sends nothing of a block label to the provider', async () => {
+    const { provider, calls } = fakeProvider()
+    const labelled = values()
+    Object.assign(labelled.content[0] as object, { _label: 'Zzyzx-label-probe' })
+    const heading = `content[id=${ITEM_ID}].heading`
+    const copy = `content[id=${ITEM_ID}].copy`
+
+    await collect(
+      runAiAssist(
+        request({ targets: ['title', heading, copy], values: labelled }),
+        makeDeps(provider, { richTextToMarkdown: () => 'Rich text' })
+      )
+    )
+
+    expect(calls.length).toBeGreaterThan(0)
+    const sent = JSON.stringify(calls.map((call) => call.input))
+    expect(sent).toContain('Block heading text')
+    expect(sent).not.toContain('Zzyzx-label-probe')
+  })
+})

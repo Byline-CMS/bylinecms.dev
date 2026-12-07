@@ -135,7 +135,10 @@ const sameTargets = (a: AiAssistTarget[], b: AiAssistTarget[]) =>
       target.maxLength === other.maxLength &&
       target.trail.length === other.trail.length &&
       target.trail.every(
-        (step, i) => step.path === other.trail[i]?.path && step.label === other.trail[i]?.label
+        (step, i) =>
+          step.path === other.trail[i]?.path &&
+          step.label === other.trail[i]?.label &&
+          step.detail === other.trail[i]?.detail
       )
     )
   })

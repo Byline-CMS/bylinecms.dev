@@ -88,3 +88,15 @@ describe('buildScopeTree', () => {
     expect(tree.flatMap(scopeNodePaths)).toEqual(targets.map((t) => t.path))
   })
 })
+
+describe('buildScopeTree — editorial block labels', () => {
+  it('carries a trail step detail onto its group node, and omits it otherwise', () => {
+    const labelled = { path: 'content[id=a]', label: 'Intro', detail: 'Quote' }
+    const [a, b] = buildScopeTree([
+      target('content[id=a].text', {}, [labelled]),
+      target('content[id=b].text', {}, [second]),
+    ])
+    expect(a).toMatchObject({ kind: 'group', label: 'Intro', detail: 'Quote' })
+    expect(b && 'detail' in b).toBe(false)
+  })
+})

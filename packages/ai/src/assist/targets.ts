@@ -121,18 +121,26 @@ export function listAiAssistTargets(
             const itemPath = formatInstancePath(itemSegments)
             let itemFields: readonly Field[]
             let base: string
+            let editorLabel: string | undefined
             if (field.type === 'blocks') {
               const block = field.blocks.find((b) => b.blockType === item._type)
               if (!block) continue
               itemFields = block.fields
               base = block.label ?? block.blockType
+              if (typeof item._label === 'string' && item._label.trim() !== '') {
+                editorLabel = item._label.trim()
+              }
             } else {
               itemFields = field.fields
               base = field.label ?? field.name
             }
             walk(itemFields, item, itemSegments, [
               ...trail,
-              { path: itemPath, label: itemLabel(base, itemFields, item) },
+              // An editor's label is shown whole beside the block type, so it
+              // is not passed through `truncate` as a derived label is.
+              editorLabel === undefined
+                ? { path: itemPath, label: itemLabel(base, itemFields, item) }
+                : { path: itemPath, label: editorLabel, detail: base },
             ])
           }
           break

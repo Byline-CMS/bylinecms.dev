@@ -91,7 +91,16 @@ function Node({
           // A mixed group selects everything beneath it, as an unchecked one does.
           onChange={() => onToggle(paths, !all)}
         />
-        <label htmlFor={id}>{node.label}</label>
+        <label
+          htmlFor={id}
+          className="byline-ai-assistant__tree-group-label"
+          title={node.detail === undefined ? undefined : `${node.label} · ${node.detail}`}
+        >
+          <span className="byline-ai-assistant__tree-label">{node.label}</span>
+          {node.detail !== undefined && (
+            <span className="byline-ai-assistant__tree-detail">{node.detail}</span>
+          )}
+        </label>
       </div>
       <ul className="byline-ai-assistant__tree">
         {node.children.map((child) => (

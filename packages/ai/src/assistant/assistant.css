@@ -217,6 +217,13 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /* An editor's block label, followed by the block type in muted text. */
+  .byline-ai-assistant__tree-detail {
+    margin-left: var(--spacing-8);
+    color: var(--muted);
+    font-weight: var(--font-weight-normal);
+  }
+
   .byline-ai-assistant__tick,
   .byline-ai-assistant__mode input {
     flex: none;

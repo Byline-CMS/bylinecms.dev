@@ -145,3 +145,34 @@ describe('listAiAssistTargets', () => {
     expect(listAiAssistTargets(def, { n: 1 })).toEqual([])
   })
 })
+
+describe('listAiAssistTargets — editorial block labels', () => {
+  const labelled = (label: unknown) => ({
+    ...values,
+    content: [{ _id: 'b1', _type: 'richTextBlock', _label: label, heading: 'First' }],
+  })
+  const step = (label: unknown) =>
+    listAiAssistTargets(definition, labelled(label)).find(
+      (target) => target.path === 'content[id=b1].heading'
+    )?.trail[0]
+
+  it("uses the editor's label, with the block type as detail", () => {
+    expect(step('Zzyzx-label-probe')).toEqual({
+      path: 'content[id=b1]',
+      label: 'Zzyzx-label-probe',
+      detail: 'Rich text',
+    })
+  })
+
+  it('keeps an 80-character label and the block type in full', () => {
+    expect(step('x'.repeat(80))).toEqual({
+      path: 'content[id=b1]',
+      label: 'x'.repeat(80),
+      detail: 'Rich text',
+    })
+  })
+
+  it.each([undefined, '   ', 7])('falls back to the block type and first text for %j', (label) => {
+    expect(step(label)).toEqual({ path: 'content[id=b1]', label: 'Rich text: First' })
+  })
+})
