@@ -9,7 +9,7 @@ summary: "Define authenticated content discovery, drafting, and publication from
 Companions:
 
 - [MCP server implementation plan](./2026-10-10-mcp-server-plan.md) sequences the code changes, compatibility proofs, and verification checkpoints for this specification.
-- [MCP Server](../docs/05-reading-and-delivery/05-mcp-server.md) describes the earlier planned transport and its scope.
+- [MCP Server](../docs/05-reading-and-delivery/05-mcp-server.md) summarises this specification for developers evaluating Byline and states that the server has not shipped. The [original proposal](../docs-retired/05-mcp-server-proposal.md) it replaced is retired.
 - [Transports](../docs/05-reading-and-delivery/03-transports.md) establishes shared operation contracts and separate protocol bindings.
 - [Client SDK](../docs/05-reading-and-delivery/01-client-sdk.md) describes the existing document operations and revision preconditions.
 - [Authentication & Authorization](../docs/07-auth-and-security/01-authn-authz.md) describes actors, abilities, and service enforcement.
