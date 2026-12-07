@@ -538,6 +538,7 @@
     "packages/core/src/@types/field-data-types.ts|type|JsonObject",
     "packages/core/src/@types/field-data-types.ts|type|PerLocale",
     "packages/core/src/@types/field-types.ts|export|isValueField",
+    "packages/core/src/@types/field-types.ts|type|BlockDefaultItem",
     "packages/core/src/@types/field-types.ts|type|BooleanField",
     "packages/core/src/@types/field-types.ts|type|DateField",
     "packages/core/src/@types/field-types.ts|type|FieldBeforeValidateResult",

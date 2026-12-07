@@ -325,4 +325,20 @@ describe('fingerprintCollection', () => {
 
     expect(asSingleton).not.toBe(asCollection)
   })
+
+  it('ignores a blocks field defaultValue', async () => {
+    const stories = { blockType: 'stories', fields: [{ name: 'heading', type: 'text' as const }] }
+    const withSidebarDefault = (defaultValue: unknown): CollectionDefinition => {
+      const collection = baseCollection()
+      collection.fields = [
+        ...collection.fields,
+        { name: 'sidebar', type: 'blocks', blocks: [stories], defaultValue } as never,
+      ]
+      return collection
+    }
+
+    expect(await fingerprintCollection(withSidebarDefault([stories]))).toBe(
+      await fingerprintCollection(withSidebarDefault(undefined))
+    )
+  })
 })

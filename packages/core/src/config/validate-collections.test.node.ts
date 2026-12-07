@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { validateCollections } from './validate-collections.js'
-import type { CollectionDefinition } from '../@types/index.js'
+import type { Block, BlocksField, CollectionDefinition } from '../@types/index.js'
 
 const baseCollection: CollectionDefinition = {
   path: 'pages',
@@ -763,5 +763,86 @@ describe('validateCollections — singletons', () => {
       fields: [{ name: 'title', label: 'Title', type: 'text' }],
     } as any
     expect(() => validateCollections([collection, singleton({})])).toThrow(/site-settings/)
+  })
+})
+
+describe('validateCollections — blocks field defaults', () => {
+  const news: Block = {
+    blockType: 'news',
+    fields: [{ name: 'heading', label: 'Heading', type: 'text', optional: true }],
+  }
+  const stories: Block = {
+    blockType: 'stories',
+    fields: [{ name: 'heading', label: 'Heading', type: 'text', optional: true }],
+  }
+
+  function withSidebarDefault(defaultValue: BlocksField['defaultValue']): CollectionDefinition {
+    return {
+      path: 'news',
+      labels: { singular: 'News', plural: 'News' },
+      fields: [
+        { name: 'title', label: 'Title', type: 'text' },
+        {
+          name: 'sidebar',
+          label: 'Sidebar',
+          type: 'blocks',
+          optional: true,
+          blocks: [news, stories],
+          defaultValue,
+        },
+      ],
+    }
+  }
+
+  it('rejects a static blocks default naming a block the field does not allow', () => {
+    expect(() => validateCollections([withSidebarDefault([{ _type: 'gallery' }])])).toThrow(
+      'Collection "news" blocks field "sidebar": default item 1 names block type "gallery", which is not in the field\'s blocks list.'
+    )
+  })
+
+  it('rejects a static blocks default that is not an array', () => {
+    expect(() => validateCollections([withSidebarDefault('news' as never)])).toThrow(
+      'Collection "news" blocks field "sidebar": default must be an array of blocks.'
+    )
+  })
+
+  it('rejects a misspelt field in an explicit default item', () => {
+    expect(() =>
+      validateCollections([withSidebarDefault([{ _type: 'news', headng: 'x' }])])
+    ).toThrow('sets "headng", which block "news" does not declare.')
+  })
+
+  it('rejects an invalid default on a blocks field nested inside a block', () => {
+    const outer: Block = {
+      blockType: 'outer',
+      fields: [
+        {
+          name: 'inner',
+          label: 'Inner',
+          type: 'blocks',
+          optional: true,
+          blocks: [stories],
+          defaultValue: [{ _type: 'gallery' }],
+        },
+      ],
+    }
+    const collection: CollectionDefinition = {
+      path: 'news',
+      labels: { singular: 'News', plural: 'News' },
+      fields: [
+        { name: 'title', label: 'Title', type: 'text' },
+        { name: 'content', label: 'Content', type: 'blocks', optional: true, blocks: [outer] },
+      ],
+    }
+    expect(() => validateCollections([collection])).toThrow(
+      /Collection "news" blocks field "content\S*outer\S*inner": default item 1 names block type "gallery", which is not in the field's blocks list\./
+    )
+  })
+
+  it('accepts definitions, explicit items and function defaults', () => {
+    expect(() =>
+      validateCollections([withSidebarDefault([stories, { _type: 'news' }])])
+    ).not.toThrow()
+    expect(() => validateCollections([withSidebarDefault(() => [stories])])).not.toThrow()
   })
 })

@@ -458,9 +458,31 @@ export interface Block {
   validate?: FieldValidateFn
 }
 
+/**
+ * One entry of a blocks field's `defaultValue`.
+ *
+ * - A block definition (the usual form) seeds that block with its own field
+ *   defaults.
+ * - An explicit item, `{ _type: 'newsBlock', heading: 'Latest' }`, also
+ *   pre-fills some of the block's fields. `_type` takes precedence when both
+ *   shapes could match.
+ */
+export type BlockDefaultItem = Block | ({ _type: string } & Record<string, unknown>)
+
 export interface BlocksField extends NonlocalizableField {
   type: 'blocks'
   blocks: Block[]
+  /**
+   * The blocks a new document starts with, in order. Each entry is a block
+   * definition from `blocks` or an explicit `{ _type, ...fields }` item, and
+   * one list may mix the two.
+   *
+   * The default seeds a document once, when it is created in the admin. Each
+   * seeded block receives a fresh `_id`. It does not apply to documents
+   * created through `@byline/client`, the importer or seeds, and it never
+   * changes an existing document.
+   */
+  defaultValue?: DefaultValue<BlockDefaultItem[]>
 }
 
 // ---------------------------------------------------------------------------

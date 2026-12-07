@@ -7,6 +7,7 @@
  */
 
 import { isSingleton } from '../@types/collection-types.js'
+import { checkBlocksDefault } from '../defaults/default-values.js'
 import { formatDeclarationPath, walkFieldDeclarations } from '../paths/index.js'
 import { fieldTypeToStore } from '../storage/field-store-map.js'
 import type {
@@ -416,8 +417,33 @@ export function validateCollections(collections: readonly CollectionDefinition[]
 
     validateSearchFields(collection)
     validateVirtualFields(collection)
+    validateBlocksDefaults(collection)
     validateUploadLocations(collection)
   }
+}
+
+/**
+ * Reject a blocks field whose static `defaultValue` names a block the field
+ * does not allow, or sets a field that block does not declare. Without this
+ * the mistake would surface on an editor's first save of a new document.
+ *
+ * A function default cannot be evaluated at boot. `normalizeBlocksDefault`
+ * applies the same check when it resolves.
+ */
+function validateBlocksDefaults(collection: CollectionDefinition): void {
+  walkFieldsWithPath(collection.fields, (field, fieldPath) => {
+    if (field.type !== 'blocks') return
+    if (field.defaultValue === undefined || typeof field.defaultValue === 'function') return
+
+    const messages = checkBlocksDefault(
+      field,
+      field.defaultValue,
+      `Collection "${collection.path}" blocks field "${fieldPath}":`
+    )
+    if (messages.length > 0) {
+      throw new Error(messages.join(' '))
+    }
+  })
 }
 
 /**
