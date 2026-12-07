@@ -217,6 +217,73 @@ field of every FAQ item.
 
 ---
 
+## Default blocks
+
+A `blocks` field can declare `defaultValue`: the blocks a new document starts
+with, in order. You reach for it when every new document should carry the same
+blocks, and most often for blocks that need no authored input. A block that
+tells the frontend to render a list of recent items is one example.
+
+```ts
+{
+  name: 'sidebar',
+  type: 'blocks',
+  optional: true,
+  blocks: [AttachmentsBlock, RecentNewsBlock, RecentStoriesBlock],
+  defaultValue: [RecentStoriesBlock, RecentNewsBlock],
+}
+```
+
+Each entry of `defaultValue` takes one of two forms, and one list may mix them:
+
+| Form | Example | Effect |
+| --- | --- | --- |
+| A block definition | `RecentNewsBlock` | Seeds the block with its own field defaults. |
+| An explicit item | `{ _type: 'recentNewsBlock', heading: 'Latest' }` | Seeds the block and sets the fields you name. |
+
+An object with a string `_type` is always read as an explicit item. `defaultValue`
+also accepts a function that returns the same list. The function receives the
+context described in
+[Default values](../10-api-reference/03-fields.md#default-values).
+
+**What Byline does with the default.** When Byline's admin user interface opens
+the create form, Byline resolves the default into complete block items:
+
+- Each block receives a fresh `_id`, so an editor can edit, reorder and remove a
+  seeded block before the first save. An `_id` written in the declaration is
+  replaced.
+- A field that an entry does not set takes that block's own `defaultValue`, when
+  the field declares one. A field that an entry does set keeps the value you
+  wrote, and its default is not evaluated.
+- An explicit item may set a nested `blocks` or `array` field. Byline gives
+  each nested block and each nested array item a fresh `_id` in the same way,
+  including inside a `group` field.
+- The blocks are part of the form's initial data. They are saved with the
+  document even if the editor never opens the tab that holds the field.
+
+The same resolution runs when an editor adds a block or an array item that
+contains a `blocks` field with a default.
+
+**Validation.** At server start, `validateCollections` rejects a static default
+that is not an array, that names a block type missing from the field's `blocks`
+list, or that sets a field the block does not declare. The error names the
+collection and the field's declaration path. A function default cannot be
+checked at start-up. Byline applies the same checks when the function resolves,
+and that error names the field only. A function default must return a list:
+returning `undefined` is an error.
+
+**Where the default does not apply.**
+
+- The default seeds a document once. After that the field belongs to the editor:
+  a removed block does not come back.
+- Documents created through `@byline/client`, the document importer or a seed
+  script do not receive it. No field's `defaultValue` applies on those paths.
+- Existing documents are not changed.
+- `array` fields have no equivalent. `defaultValue` on an `array` field is not
+  supported.
+
+---
+
 ## Blocks and type generation
 
 Blocks are fully covered by `emitCollectionTypes` (see the generate script in

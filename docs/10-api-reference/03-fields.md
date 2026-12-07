@@ -103,7 +103,7 @@ Byline has three structure fields and 19 value fields.
 |---|---|---|---|
 | `group` | Object from nested fields | No | `fields` |
 | `array` | Ordered array of `{ _id, ...fields }` | No | `fields`, `validation.minLength`, `validation.maxLength` |
-| `blocks` | Ordered discriminated block array | No | `blocks` |
+| `blocks` | Ordered discriminated block array | No | `blocks`, `defaultValue` |
 | `text` | `string` | Yes | `defaultValue`, length/pattern/rule validation |
 | `textArea` | `string` | Yes | `defaultValue`, length/pattern/rule validation |
 | `code` | `string` | Yes | `defaultValue`, `language`, `languageField`, length/rule validation |
@@ -183,10 +183,15 @@ interface BlocksField {
   name: string
   type: 'blocks'
   blocks: Block[]
+  defaultValue?: DefaultValue<BlockDefaultItem[]>
 }
+
+type BlockDefaultItem = Block | ({ _type: string } & Record<string, unknown>)
 ```
 
 Each block value contains synthetic `_id` identity and a `_type` discriminator equal to the definition's `blockType`.
+
+`defaultValue` lists the blocks a new document starts with. Each entry is a block definition from `blocks`, or an explicit `{ _type, ...fields }` item that also sets some of the block's fields. [Default blocks](../04-collections/02-blocks.md#default-blocks) describes how Byline's admin user interface seeds them and where the default does not apply.
 
 ```ts
 {
