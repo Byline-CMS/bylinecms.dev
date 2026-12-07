@@ -92,7 +92,11 @@ interface FlattenedMetaFieldValue extends BaseFlattenedFieldData {
   field_type: 'meta'
   type: 'array_item' | 'group'
   item_id: string
-  meta?: unknown
+  /**
+   * The row's opaque metadata payload. A block row holds `{ label }` when the
+   * editor has labelled the block (see `block-label.ts`); otherwise `null`.
+   */
+  meta?: Record<string, unknown> | null
 }
 
 export type FlattenedFieldValue =
@@ -166,4 +170,6 @@ export interface UnifiedFieldValue {
   // Meta fields
   meta_type: string | null
   meta_item_id: string | null
+  /** The meta row's payload, when the read path carries meta rows as unified rows. */
+  meta_payload?: Record<string, unknown> | null
 }

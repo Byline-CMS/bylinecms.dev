@@ -136,3 +136,36 @@ describe('array item schemas', () => {
     expect(parsed.fields.faq).toHaveLength(1)
   })
 })
+
+const Pages = defineCollection({
+  path: 'pages',
+  labels: { singular: 'Page', plural: 'Pages' },
+  fields: [
+    {
+      name: 'content',
+      type: 'blocks',
+      blocks: [
+        {
+          blockType: 'note',
+          fields: [{ name: 'body', type: 'text', optional: true }],
+        },
+      ],
+    },
+  ],
+})
+
+describe('block item schemas', () => {
+  const schemas = createCollectionSchemas(Pages)
+
+  it('accepts a block with or without the editorial _label', () => {
+    const result = schemas.fields.safeParse({
+      content: [{ _type: 'note' }, { _type: 'note', _label: 'Intro' }],
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it('rejects a _label that is not text', () => {
+    const result = schemas.fields.safeParse({ content: [{ _type: 'note', _label: 7 }] })
+    expect(result.success).toBe(false)
+  })
+})

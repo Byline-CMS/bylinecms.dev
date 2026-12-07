@@ -48,6 +48,9 @@ export function mergeWriteLocale(
         return {
           ...(item._id != null ? { _id: item._id } : {}),
           ...(field.type === 'blocks' ? { _type: item._type } : {}),
+          // The label comes from the incoming item only: a write that omits it
+          // clears it, whatever the previous version had.
+          ...(field.type === 'blocks' && item._label !== undefined ? { _label: item._label } : {}),
           ...mergeWriteLocale(childFields ?? [], prior ?? {}, item, locale),
         }
       })

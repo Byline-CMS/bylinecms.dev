@@ -166,6 +166,7 @@ function mergeFieldValue(
       const merged = { ...itemMerge.data } as Record<string, any>
       if (tItem._id !== undefined) merged._id = tItem._id
       merged._type = blockType
+      if (tItem._label !== undefined) merged._label = tItem._label
       mergedItems.push(merged)
       count += itemMerge.fieldsUpdated
     }

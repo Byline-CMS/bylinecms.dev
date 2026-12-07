@@ -14,6 +14,7 @@ import { normaliseDateFields } from '../../utils/normalise-dates.js'
 import { slugify } from '../../utils/slugify.js'
 import { getDefaultStatus, getWorkflowStatuses } from '../../workflow/workflow.js'
 import { assignCounterValues } from '../assign-counter-values.js'
+import { normalizeBlockLabels } from '../normalize-block-labels.js'
 import { normalizeNumericFields } from '../normalize-numeric-fields.js'
 import { requireTreeAuditCapability } from './audit.js'
 import { runCommittedDocumentHook } from './committed-hook.js'
@@ -117,9 +118,11 @@ export async function createDocument(
 
       normaliseDateFields(data)
       normalizeNumericFields(definition.fields, data)
+      normalizeBlockLabels(definition.fields, data)
 
       await invokeHook(hooks?.beforeCreate, { data, collectionPath })
       normalizeNumericFields(definition.fields, data)
+      normalizeBlockLabels(definition.fields, data)
 
       // Allocate counter-field values after beforeCreate so user-land hooks
       // can run their own logic on the raw payload, but before the flatten/

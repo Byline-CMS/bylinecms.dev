@@ -9,6 +9,7 @@
 import { RESERVED_FIELD_NAMES } from '../config/validate-collections.js'
 import { ERR_DATABASE } from '../lib/errors.js'
 import { getLogger } from '../lib/logger.js'
+import { decodeBlockMeta } from './block-label.js'
 import type { ArrayField, BlocksField, Field, FieldSet, GroupField } from '../@types/index.js'
 import type { FlattenedFieldValue, UnifiedFieldValue } from './storage-row-types.js'
 
@@ -389,6 +390,10 @@ const restoreBlocksFieldData = (
     if (data.field_type === 'meta') {
       target[arrayIndex]._id = data.item_id
       target[arrayIndex]._type = blockType
+      // The editor's label, when the block has one. An unlabelled block
+      // carries no `_label` key at all.
+      const label = decodeBlockMeta(data.meta)
+      if (label !== undefined) target[arrayIndex]._label = label
     } else {
       warnings.push(
         `Expected meta field for block item but got ${data.field_type} at path ${data.field_path.join('.')}`
@@ -627,6 +632,7 @@ export const extractFlattenedFieldValue = (
         field_type: 'meta',
         type: unifiedValue.meta_type as 'group' | 'array_item',
         item_id: unifiedValue.meta_item_id as string,
+        meta: unifiedValue.meta_payload ?? null,
       }
 
     default:

@@ -8,6 +8,7 @@
 
 import { ERR_VALIDATION, ErrorCodes } from '../lib/errors.js'
 import { fieldToZodSchema } from '../schemas/zod/builder.js'
+import { blockLabelIssue } from '../storage/block-label.js'
 import type { Field, FieldSet } from '../@types/field-types.js'
 import type { BylineLogger } from '../lib/logger.js'
 
@@ -178,6 +179,10 @@ export function validateDocumentFields(
           }
           if (field.type === 'array') visit(field.fields, item, itemPath)
           else {
+            // The editor's label is validated on the block item itself. The
+            // message is a stable code that Byline's admin translates.
+            const labelIssue = blockLabelIssue(item._label)
+            if (labelIssue) add(itemPath, labelIssue)
             const block = field.blocks.find((candidate) => candidate.blockType === item._type)
             if (!block) add(itemPath, 'Unknown block type')
             else visit(block.fields, item, itemPath)

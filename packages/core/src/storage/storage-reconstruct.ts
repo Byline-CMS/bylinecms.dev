@@ -131,6 +131,7 @@ export function reconstructStoredFields({
         field_type: 'meta',
         type: meta.type as 'group' | 'array_item',
         item_id: meta.item_id,
+        meta: meta.meta,
       })
     }
   }

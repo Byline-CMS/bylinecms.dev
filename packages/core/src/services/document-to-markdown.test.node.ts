@@ -209,3 +209,31 @@ describe('documentToMarkdown', () => {
     expect(markdown).toContain('title: "The \\"Big\\" One"')
   })
 })
+
+describe('documentToMarkdown — editorial block labels', () => {
+  it('produces the same Markdown with and without a block label', () => {
+    const render = (label?: string) =>
+      documentToMarkdown(
+        {
+          ...baseDoc,
+          fields: {
+            ...baseDoc.fields,
+            content: [
+              {
+                _type: 'richTextBlock',
+                ...(label === undefined ? {} : { _label: label }),
+                richText: { root: { children: [] } },
+              },
+            ],
+          },
+        },
+        definition,
+        { richTextToMarkdown: ({ fieldPath }) => `serialized(${fieldPath})` }
+      )
+
+    const labelled = render('Zzyzx-label-probe')
+    expect(labelled).toBe(render())
+    expect(labelled).toContain('serialized(richText)')
+    expect(labelled).not.toContain('Zzyzx-label-probe')
+  })
+})

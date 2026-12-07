@@ -81,6 +81,7 @@ type BlocksFieldData<T extends BlocksField> = Array<
         {
           _id: string
           _type: K['blockType']
+          _label?: string | undefined
         } & FieldSetData<K['fields']>
       >
     }>
@@ -136,6 +137,7 @@ type BlocksFieldDataAllLocales<T extends BlocksField> = Array<
       [K in T['blocks'][number] as K['blockType']]: {
         _id: string
         _type: K['blockType']
+        _label?: string | undefined
       } & FieldSetDataAllLocales<K['fields']>
     }>
   >

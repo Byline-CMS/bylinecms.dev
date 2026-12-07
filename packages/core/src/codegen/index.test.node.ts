@@ -59,12 +59,14 @@ describe('emitCollectionTypes', () => {
     expectTypeOf<MediaBlockData>().toEqualTypeOf<{
       _id: string
       _type: 'media'
+      _label?: string | undefined
       caption?: string | undefined
       image: import('../@types/field-data-types.js').StoredFileValue
     }>()
     expectTypeOf<MediaBlockDataAllLocales>().toEqualTypeOf<{
       _id: string
       _type: 'media'
+      _label?: string | undefined
       caption?: Record<string, string> | undefined
       image: import('../@types/field-data-types.js').StoredFileValue
     }>()
@@ -74,6 +76,7 @@ describe('emitCollectionTypes', () => {
     expectTypeOf<QuoteBlockDataAllLocales>().toEqualTypeOf<{
       _id: string
       _type: "quote'block"
+      _label?: string | undefined
       quotation: Record<string, string>
       "tone'choice"?: 'calm' | "author's" | undefined
       snippet?: string | undefined

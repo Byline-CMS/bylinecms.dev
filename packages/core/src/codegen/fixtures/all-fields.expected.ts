@@ -3,6 +3,7 @@ import type { JsonObject, JsonValue, RelatedDocumentValue, StoredFileValue } fro
 export type MediaBlockData = {
   _id: string
   _type: 'media'
+  _label?: string | undefined
   caption?: string | undefined
   image: StoredFileValue
 }
@@ -10,6 +11,7 @@ export type MediaBlockData = {
 export type MediaBlockDataAllLocales = {
   _id: string
   _type: 'media'
+  _label?: string | undefined
   caption?: { [locale: string]: string } | undefined
   image: StoredFileValue
 }
@@ -17,6 +19,7 @@ export type MediaBlockDataAllLocales = {
 export type QuoteBlockData = {
   _id: string
   _type: "quote'block"
+  _label?: string | undefined
   quotation: string
   "tone'choice"?: 'calm' | "author's" | undefined
   snippet?: string | undefined
@@ -25,6 +28,7 @@ export type QuoteBlockData = {
 export type QuoteBlockDataAllLocales = {
   _id: string
   _type: "quote'block"
+  _label?: string | undefined
   quotation: { [locale: string]: string }
   "tone'choice"?: 'calm' | "author's" | undefined
   snippet?: string | undefined

@@ -14,6 +14,7 @@ import { applyPatches } from '../../patches/index.js'
 import { normaliseDateFields } from '../../utils/normalise-dates.js'
 import { getDefaultStatus, getWorkflowStatuses } from '../../workflow/workflow.js'
 import { assignCounterValues } from '../assign-counter-values.js'
+import { normalizeBlockLabels } from '../normalize-block-labels.js'
 import { normalizeNumericFields } from '../normalize-numeric-fields.js'
 import { runCommittedDocumentHook } from './committed-hook.js'
 import {
@@ -134,9 +135,11 @@ async function replaceFields(
 
       normaliseDateFields(data)
       normalizeNumericFields(definition.fields, data)
+      normalizeBlockLabels(definition.fields, data)
 
       await invokeHook(hooks?.beforeUpdate, { data, originalData, collectionPath })
       normalizeNumericFields(definition.fields, data)
+      normalizeBlockLabels(definition.fields, data)
 
       // Counter fields are immutable: carry their values forward from the
       // previous version rather than trusting whatever (or nothing) the
@@ -305,10 +308,12 @@ export async function updateDocumentWithPatches(
       // 4. Normalise dates.
       normaliseDateFields(nextData)
       normalizeNumericFields(definition.fields, nextData)
+      normalizeBlockLabels(definition.fields, nextData)
 
       // 5. beforeUpdate hook.
       await invokeHook(hooks?.beforeUpdate, { data: nextData, originalData, collectionPath })
       normalizeNumericFields(definition.fields, nextData)
+      normalizeBlockLabels(definition.fields, nextData)
 
       // 5b. Carry counter values forward from the previous version (or
       // lazy-allocate if the previous version is missing a value). See

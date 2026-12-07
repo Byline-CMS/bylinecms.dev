@@ -706,6 +706,7 @@
     "packages/core/src/patches/patch-types.ts|type|BlockAddPatch",
     "packages/core/src/patches/patch-types.ts|type|BlockMovePatch",
     "packages/core/src/patches/patch-types.ts|type|BlockRemovePatch",
+    "packages/core/src/patches/patch-types.ts|type|BlockSetLabelPatch",
     "packages/core/src/patches/patch-types.ts|type|BlockUpdateFieldPatch",
     "packages/core/src/patches/patch-types.ts|type|FieldClearPatch",
     "packages/core/src/patches/patch-types.ts|type|PatchContext",

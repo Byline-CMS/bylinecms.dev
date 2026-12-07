@@ -464,6 +464,8 @@ function emitBody(analysis: Analysis): string {
     const baseProperties = [
       { key: '_id', value: ['string'] },
       { key: '_type', value: [quote(block.blockType)] },
+      // The editor's optional label for the block; absent when unlabelled.
+      { key: '_label', optional: true, value: ['string'] },
     ]
     declarations.push(
       `export type ${block.alias} = ${objectType([

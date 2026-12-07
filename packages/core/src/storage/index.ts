@@ -6,6 +6,12 @@
  * Copyright (c) Infonomic Company Limited
  */
 
+export {
+  BLOCK_LABEL_MAX_LENGTH,
+  type BlockLabelErrorCode,
+  blockLabelIssue,
+  cleanBlockLabel,
+} from './block-label.js'
 export { fingerprintCollection } from './collection-fingerprint.js'
 export { CONTENT_HASH_PATTERN, isSameStorageValidator } from './content-hash.js'
 export {

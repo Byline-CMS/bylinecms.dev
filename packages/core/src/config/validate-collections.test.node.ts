@@ -846,3 +846,57 @@ describe('validateCollections — blocks field defaults', () => {
     expect(() => validateCollections([withSidebarDefault(() => [stories])])).not.toThrow()
   })
 })
+
+describe('validateCollections — reserved block field names', () => {
+  const collectionWith = (blockFields: Block['fields']): CollectionDefinition => ({
+    path: 'pages',
+    labels: { singular: 'Page', plural: 'Pages' },
+    fields: [
+      { name: 'title', label: 'Title', type: 'text' },
+      {
+        name: 'content',
+        label: 'Content',
+        type: 'blocks',
+        optional: true,
+        blocks: [{ blockType: 'card', fields: blockFields }],
+      },
+    ],
+  })
+
+  it('rejects a field named _label declared directly on a block', () => {
+    expect(() =>
+      validateCollections([
+        collectionWith([{ name: '_label', label: 'Label', type: 'text', optional: true }]),
+      ])
+    ).toThrow(
+      'Collection "pages" block "card" (in "content") declares a field named "_label". That name is reserved for the editor\'s block label. Rename the field; see the upgrade note in the blocks guide for how to keep existing content.'
+    )
+  })
+
+  it('accepts _label inside a group or an array within a block, and at collection level', () => {
+    const nested = collectionWith([
+      {
+        name: 'meta',
+        label: 'Meta',
+        type: 'group',
+        optional: true,
+        fields: [{ name: '_label', label: 'Label', type: 'text', optional: true }],
+      },
+      {
+        name: 'rows',
+        label: 'Rows',
+        type: 'array',
+        optional: true,
+        fields: [{ name: '_label', label: 'Label', type: 'text', optional: true }],
+      },
+    ])
+    expect(() => validateCollections([nested])).not.toThrow()
+
+    const topLevel = collectionWith([{ name: 'text', label: 'Text', type: 'text' }])
+    topLevel.fields = [
+      ...topLevel.fields,
+      { name: '_label', label: 'Label', type: 'text', optional: true },
+    ]
+    expect(() => validateCollections([topLevel])).not.toThrow()
+  })
+})

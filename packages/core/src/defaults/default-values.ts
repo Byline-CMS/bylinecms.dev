@@ -1,6 +1,11 @@
 import { v7 as uuidv7 } from 'uuid'
 
 import { isStructureField } from '../@types/field-types.js'
+import {
+  blockLabelIssue,
+  cleanBlockLabel,
+  describeBlockLabelIssue,
+} from '../storage/block-label.js'
 import type {
   Block,
   BlocksField,
@@ -80,7 +85,7 @@ function defaultItemBlockType(item: unknown): string | undefined {
 /** The field values an explicit item supplies. A block definition supplies none. */
 function explicitValues(item: unknown): Record<string, unknown> {
   if (!isRecord(item) || typeof item._type !== 'string') return {}
-  const { _type, _id, ...values } = item
+  const { _type, _id, _label, ...values } = item
   return values
 }
 
@@ -145,6 +150,8 @@ export function checkBlocksDefault(field: BlocksField, value: unknown, prefix: s
       )
       return
     }
+    const labelIssue = isRecord(item) ? blockLabelIssue(item._label) : undefined
+    if (labelIssue) messages.push(`${prefix} ${position}: ${describeBlockLabelIssue(labelIssue)}.`)
     const explicit = explicitValues(item)
     const declared = new Set(block.fields.map((child) => child.name))
     for (const key of Object.keys(explicit)) {
@@ -213,6 +220,7 @@ async function buildBlockItems(
     const explicit = await normalizeSuppliedValues(block.fields, explicitValues(item), ctx)
     // Own properties only: a declared field named `toString` is not "set"
     // merely because every object inherits that name.
+    const label = isRecord(item) ? cleanBlockLabel(item._label) : undefined
     const omitted = block.fields.filter((child) => !Object.hasOwn(explicit, child.name))
     const defaults = await buildInitialDataFromFields(omitted, {
       ...ctx,
@@ -223,6 +231,7 @@ async function buildBlockItems(
       ...explicit,
       _id: ctx.uuid?.() ?? uuidv7(),
       _type: type,
+      ...(label === undefined ? {} : { _label: label }),
     })
   }
   return out

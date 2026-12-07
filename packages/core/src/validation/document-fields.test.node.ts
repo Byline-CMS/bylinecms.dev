@@ -406,4 +406,34 @@ describe('document field validation', () => {
       expect(details?.issues.map((issue) => issue.kind)).toEqual(['invalid', 'invalid', 'required'])
     })
   })
+
+  describe('block labels', () => {
+    const withLabel = (_label: unknown) => ({
+      ...valid,
+      content: [{ _id: 'a', _type: 'heading', text: 'OK', _label }],
+    })
+
+    it('accepts a label of 80 characters, including with surrounding spaces', () => {
+      expect(validateDocumentFields(fields, withLabel('x'.repeat(80)))).toEqual([])
+      expect(validateDocumentFields(fields, withLabel(`  ${'x'.repeat(80)}  `))).toEqual([])
+      expect(validateDocumentFields(fields, withLabel(undefined))).toEqual([])
+    })
+
+    it('reports an over-long label as a stable code on the block item path', () => {
+      expect(validateDocumentFields(fields, withLabel('x'.repeat(81)))).toEqual([
+        { field: 'content[id=a]', message: 'blockLabel.tooLong', kind: 'invalid' },
+      ])
+    })
+
+    it('reports a label that is not text', () => {
+      expect(validateDocumentFields(fields, withLabel(7))).toEqual([
+        { field: 'content[id=a]', message: 'blockLabel.invalid', kind: 'invalid' },
+      ])
+    })
+
+    it('does not treat _label on an array item as a block label', () => {
+      const data = { ...valid, items: [{ _id: 'i', name: 'OK', _label: 'x'.repeat(200) }] }
+      expect(validateDocumentFields(fields, data)).toEqual([])
+    })
+  })
 })

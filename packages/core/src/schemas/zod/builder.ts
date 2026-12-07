@@ -234,6 +234,7 @@ export const fieldToZodSchema = (field: Field, strict = true): z.ZodType => {
             ...createFieldsSchema(block.fields, strict).shape,
             _id: z.string().optional(),
             _type: z.literal(block.blockType),
+            _label: z.string().optional(),
           })
           .passthrough()
       )

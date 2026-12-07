@@ -45,4 +45,25 @@ describe('document write request shapes', () => {
     }
     expect(validateDocumentWriteInput(input, 'patch')).toBe(input)
   })
+  it('accepts block.setLabel after an insert, with a text or null label', () => {
+    const input = {
+      collection: 'pages',
+      id: 'doc',
+      patches: [
+        { kind: 'array.insert', path: 'content', item: { _id: 'a', _type: 'note' } },
+        { kind: 'block.setLabel', path: 'content', blockId: 'a', label: 'Intro' },
+        { kind: 'block.setLabel', path: 'content', blockId: 'a', label: null },
+      ],
+    }
+    expect(validateDocumentWriteInput(input, 'patch')).toBe(input)
+  })
+  it.each([
+    [{ kind: 'block.setLabel', path: 'content', blockId: 'a', label: 7 }],
+    [{ kind: 'block.setLabel', path: 'content', blockId: 'a' }],
+    [{ kind: 'block.setLabel', path: 'content', label: 'Intro' }],
+  ])('rejects malformed block.setLabel patches: %j', (patches) => {
+    expect(() =>
+      validateDocumentWriteInput({ collection: 'pages', id: 'doc', patches }, 'patch')
+    ).toThrow()
+  })
 })

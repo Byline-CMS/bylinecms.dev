@@ -43,6 +43,8 @@ function patches(value: unknown): boolean {
           return text(patch.blockId)
         case 'block.updateField':
           return text(patch.blockId) && path(patch.fieldPath) && 'value' in patch
+        case 'block.setLabel':
+          return text(patch.blockId) && (patch.label === null || typeof patch.label === 'string')
         default:
           return false
       }

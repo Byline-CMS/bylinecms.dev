@@ -18,6 +18,9 @@ import type {
   MultiCollectionDefinition,
 } from '../@types/index.js'
 
+/** The key a block item carries its editorial label under. See `storage/block-label.ts`. */
+const RESERVED_BLOCK_LABEL_KEY = '_label'
+
 /**
  * Field names that cannot be declared in a collection schema because they
  * collide with system-managed attributes on `documentVersions`. Exported
@@ -348,6 +351,8 @@ export function validateCollections(collections: readonly CollectionDefinition[]
       }
     }
 
+    validateReservedBlockFieldNames(collection)
+
     walkFields(collection.fields, (field) => {
       if ('name' in field && RESERVED_FIELD_NAMES.has(field.name)) {
         const hint = RESERVED_FIELD_HINTS[field.name] ?? ''
@@ -420,6 +425,30 @@ export function validateCollections(collections: readonly CollectionDefinition[]
     validateBlocksDefaults(collection)
     validateUploadLocations(collection)
   }
+}
+
+/**
+ * Reject a field named `_label` declared directly on a block. A block item
+ * carries the editor's label under that key, so an authored field of the same
+ * name would leave type generation, the schema walkers and the stored
+ * metadata disagreeing about what the value is.
+ *
+ * Only a block's direct children are checked: `_label` inside a group or an
+ * array within a block, or at collection level, never shares an object with
+ * the reserved key.
+ */
+function validateReservedBlockFieldNames(collection: CollectionDefinition): void {
+  walkFieldDeclarations(collection.fields, () => {}, {
+    onBlock: (block, segments) => {
+      if (!block.fields.some((field) => field.name === RESERVED_BLOCK_LABEL_KEY)) return
+      // The block's segments end with its block type; the blocks field that
+      // holds it is everything before that.
+      const blocksFieldPath = formatDeclarationPath(segments.slice(0, -1))
+      throw new Error(
+        `Collection "${collection.path}" block "${block.blockType}" (in "${blocksFieldPath}") declares a field named "${RESERVED_BLOCK_LABEL_KEY}". That name is reserved for the editor's block label. Rename the field; see the upgrade note in the blocks guide for how to keep existing content.`
+      )
+    },
+  })
 }
 
 /**

@@ -31,6 +31,7 @@ import {
   persistInitialDocumentVersion,
 } from '../document-lifecycle/persistence.js'
 import { assertLifecycleTransactionOwnership } from '../document-lifecycle/revision-guard.js'
+import { normalizeBlockLabels } from '../normalize-block-labels.js'
 import { normalizeNumericFields } from '../normalize-numeric-fields.js'
 import { authorizeSingletonUpdate } from './internals.js'
 import type {
@@ -116,6 +117,7 @@ export async function updateSingleton(
   const originalData = observed.current?.fields ?? null
   normaliseDateFields(data)
   normalizeNumericFields(definition.fields, data)
+  normalizeBlockLabels(definition.fields, data)
   const hooks = await resolveHooks(definition)
   const before: BeforeSingletonSaveContext = {
     data,
@@ -135,6 +137,7 @@ export async function updateSingleton(
         : [hooks.beforeSave]
   for (const hook of beforeHooks) await hook(before)
   normalizeNumericFields(definition.fields, data)
+  normalizeBlockLabels(definition.fields, data)
   await assignCounterValues({
     fields: definition.fields,
     data,

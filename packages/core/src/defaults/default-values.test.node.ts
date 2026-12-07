@@ -289,3 +289,41 @@ describe('blocks field defaults', () => {
     expect(data.sidebar).toEqual([{ _id: expect.any(String), _type: 'stories' }])
   })
 })
+
+describe('block labels in blocks defaults', () => {
+  const labelled: BlocksField = {
+    name: 'sidebar',
+    type: 'blocks',
+    blocks: [{ blockType: 'news', fields: [{ name: 'heading', type: 'text', optional: true }] }],
+  }
+
+  it('keeps a trimmed label from an explicit default item', async () => {
+    const field: BlocksField = { ...labelled, defaultValue: [{ _type: 'news', _label: ' Lead ' }] }
+    const data = await buildInitialDataFromFields([field], { uuid: () => 'fresh' })
+    expect(data.sidebar).toEqual([{ _id: 'fresh', _type: 'news', _label: 'Lead' }])
+  })
+
+  it('leaves the label off when the default item has a blank one', async () => {
+    const field: BlocksField = { ...labelled, defaultValue: [{ _type: 'news', _label: '  ' }] }
+    const data = await buildInitialDataFromFields([field], { uuid: () => 'fresh' })
+    expect(data.sidebar).toEqual([{ _id: 'fresh', _type: 'news' }])
+  })
+
+  it('accepts a label and reports an over-long or non-text one with its position', () => {
+    expect(checkBlocksDefault(labelled, [{ _type: 'news', _label: 'Lead' }], 'P:')).toEqual([])
+    expect(
+      checkBlocksDefault(
+        labelled,
+        [
+          { _type: 'news' },
+          { _type: 'news', _label: 'x'.repeat(81) },
+          { _type: 'news', _label: 7 },
+        ],
+        'P:'
+      )
+    ).toEqual([
+      'P: default item 2: block label must be 80 characters or fewer.',
+      'P: default item 3: block label must be text.',
+    ])
+  })
+})

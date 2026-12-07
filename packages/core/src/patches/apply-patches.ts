@@ -2,6 +2,7 @@
 
 import { isBlocksField, isStructureField } from '../@types/field-types.js'
 import { parseInstancePath } from '../paths/parse-path.js'
+import { cleanBlockLabel } from '../storage/block-label.js'
 import type { CollectionDefinition } from '../@types/collection-types.js'
 import type { BlocksField, Field } from '../@types/field-types.js'
 import type {
@@ -320,7 +321,58 @@ function applyArrayPatch(doc: any, patch: ArrayPatch, definition: CollectionDefi
   }
 }
 
+/**
+ * Whether `path` addresses a schema-declared blocks field in this document.
+ *
+ * The walk follows the document beside the schema, because a block's child
+ * fields depend on the `_type` of the item the path selects. It is exact where
+ * `resolveFieldForPath` is best-effort, and it creates nothing in the document.
+ */
+function isBlocksFieldAtPath(definition: CollectionDefinition, doc: any, path: PatchPath): boolean {
+  let fields: readonly Field[] | undefined = definition.fields
+  let field: Field | undefined
+  let data: any = doc
+
+  for (const segment of parsePatchPath(path)) {
+    if (segment.kind === 'field') {
+      // A field segment directly after a list would skip the item selector.
+      if (field && field.type !== 'group') return false
+      field = fields?.find((candidate) => candidate.name === segment.key)
+      if (!field) return false
+      data = data?.[segment.key]
+      if (field.type === 'group') fields = field.fields
+      continue
+    }
+    if (!field || !Array.isArray(data)) return false
+    const item =
+      segment.kind === 'index'
+        ? data[segment.index]
+        : data.find((candidate) => candidate && candidate._id === segment.id)
+    if (field.type === 'array') fields = field.fields
+    else if (field.type === 'blocks')
+      fields = field.blocks.find((block) => block.blockType === item?._type)?.fields
+    else return false
+    if (!fields) return false
+    field = undefined
+    data = item
+  }
+
+  return field?.type === 'blocks'
+}
+
 function applyBlockPatch(doc: any, patch: BlockPatch, definition: CollectionDefinition) {
+  if (patch.kind === 'block.setLabel') {
+    // The label is a property of a block. An array item may declare authored
+    // fields named `_label` or `_type`, so the item's shape cannot stand in
+    // for the schema: the path itself must be a declared blocks field.
+    if (!isBlocksFieldAtPath(definition, doc, patch.path)) {
+      throw new Error(`block.setLabel: path "${patch.path}" is not a blocks field`)
+    }
+    if (patch.label !== null && typeof patch.label !== 'string') {
+      throw new Error('block.setLabel: label must be text or null')
+    }
+  }
+
   // Blocks are just arrays of objects with stable ids under the hood.
   const array = resolveArrayAtPath(doc, patch.path)
 
@@ -364,6 +416,16 @@ function applyBlockPatch(doc: any, patch: BlockPatch, definition: CollectionDefi
       )
     }
     array[index] = updated
+  } else if (patch.kind === 'block.setLabel') {
+    const block = array.find((item) => item && item._id === patch.blockId)
+    if (!block) {
+      throw new Error(`block.setLabel: block with id=${patch.blockId} not found`)
+    }
+    // Trimmed here, but not cut to the limit: field validation reports an
+    // over-long label with its stable code.
+    const label = cleanBlockLabel(patch.label)
+    if (label === undefined) delete block._label
+    else block._label = label
   }
 }
 
@@ -406,7 +468,8 @@ export function applyPatches(
         patch.kind === 'block.add' ||
         patch.kind === 'block.move' ||
         patch.kind === 'block.remove' ||
-        patch.kind === 'block.updateField'
+        patch.kind === 'block.updateField' ||
+        patch.kind === 'block.setLabel'
       ) {
         applyBlockPatch(working, patch, definition)
       } else {

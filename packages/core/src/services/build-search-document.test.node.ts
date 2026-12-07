@@ -303,3 +303,56 @@ describe('buildSearchDocument — container (blocks) body', () => {
     expect(fieldByName(out.fields, 'content')).toBeUndefined()
   })
 })
+
+describe('buildSearchDocument — editorial block labels', () => {
+  const pages: CollectionDefinition = {
+    path: 'pages',
+    labels: { singular: 'Page', plural: 'Pages' },
+    useAsTitle: 'title',
+    fields: [
+      { name: 'title', label: 'Title', type: 'text', localized: true },
+      {
+        name: 'content',
+        label: 'Content',
+        type: 'blocks',
+        blocks: [
+          {
+            blockType: 'note',
+            fields: [{ name: 'body', label: 'Body', type: 'textArea', localized: true }],
+          },
+        ],
+      },
+    ],
+    search: { body: ['title', 'content'], zones: ['site'] },
+  }
+  const build = (label?: string) =>
+    buildSearchDocument(
+      {
+        documentId: 'page-1',
+        locale: 'en',
+        status: 'published',
+        path: 'about',
+        updatedAt: '2026-06-01T00:00:00.000Z',
+        fields: {
+          title: 'About',
+          content: [
+            {
+              _id: 'a',
+              _type: 'note',
+              ...(label === undefined ? {} : { _label: label }),
+              body: 'Indexed block text.',
+            },
+          ],
+        },
+      },
+      pages,
+      { richTextToText, resolveTargetDefinition }
+    )
+
+  it('produces the same search document with and without a block label', () => {
+    const labelled = build('Zzyzx-label-probe')
+    expect(labelled).toEqual(build())
+    expect(JSON.stringify(labelled)).toContain('Indexed block text.')
+    expect(JSON.stringify(labelled)).not.toContain('Zzyzx-label-probe')
+  })
+})

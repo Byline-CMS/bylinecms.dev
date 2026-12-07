@@ -407,3 +407,156 @@ describe('parsePatchPath — shared instance-path grammar', () => {
     expect((doc as { title?: string }).title).toBe('original')
   })
 })
+
+describe('block.setLabel', () => {
+  const doc = {
+    content: [
+      { _id: 'a', _type: 'richTextBlock' },
+      { _id: 'b', _type: 'richTextBlock', _label: 'Old' },
+    ],
+  }
+  const setLabel = (blockId: string, label: string | null): DocumentPatch => ({
+    kind: 'block.setLabel',
+    path: 'content',
+    blockId,
+    label,
+  })
+  const content = (result: { doc: unknown }) =>
+    (result.doc as { content: Record<string, unknown>[] }).content
+
+  it('sets and changes a label, trimming it', () => {
+    const result = applyPatches(DocsDefinition, doc, [
+      setLabel('a', '  Intro '),
+      setLabel('b', 'New'),
+    ])
+    expect(result.errors).toHaveLength(0)
+    expect(content(result).map((block) => block._label)).toEqual(['Intro', 'New'])
+  })
+
+  it.each([null, '   '])('clears the label for %j by removing the key', (label) => {
+    const result = applyPatches(DocsDefinition, doc, [setLabel('b', label)])
+    expect(result.errors).toHaveLength(0)
+    expect(Object.hasOwn(content(result)[1] ?? {}, '_label')).toBe(false)
+  })
+
+  it('reports a block id that is not in the list', () => {
+    const result = applyPatches(DocsDefinition, doc, [setLabel('missing', 'Intro')])
+    expect(result.errors.map((error) => error.message)).toEqual([
+      'block.setLabel: block with id=missing not found',
+    ])
+  })
+
+  it('labels a block inserted earlier in the same patch list', () => {
+    const result = applyPatches(DocsDefinition, doc, [
+      { kind: 'array.insert', path: 'content', item: { _id: 'c', _type: 'richTextBlock' } },
+      setLabel('c', 'Fresh'),
+    ])
+    expect(result.errors).toHaveLength(0)
+    expect(content(result)[2]).toEqual({ _id: 'c', _type: 'richTextBlock', _label: 'Fresh' })
+  })
+
+  it.each([7, true, {}, undefined])('rejects a label of %j without changing the block', (label) => {
+    const result = applyPatches(DocsDefinition, doc, [
+      { kind: 'block.setLabel', path: 'content', blockId: 'b', label } as unknown as DocumentPatch,
+    ])
+    expect(result.errors.map((error) => error.message)).toEqual([
+      'block.setLabel: label must be text or null',
+    ])
+    expect(content(result)[1]?._label).toBe('Old')
+  })
+
+  it('keeps an over-long label for field validation to report', () => {
+    const result = applyPatches(DocsDefinition, doc, [setLabel('a', 'x'.repeat(81))])
+    expect(result.errors).toHaveLength(0)
+    expect(content(result)[0]?._label).toBe('x'.repeat(81))
+  })
+
+  describe('target path', () => {
+    const note = {
+      blockType: 'note',
+      fields: [{ name: 'body', type: 'text' as const, optional: true }],
+    }
+    const Nested: CollectionDefinition = {
+      path: 'nested',
+      labels: { singular: 'Page', plural: 'Pages' },
+      fields: [
+        {
+          name: 'items',
+          type: 'array',
+          fields: [
+            { name: '_label', type: 'text', optional: true },
+            { name: '_type', type: 'text', optional: true },
+            { name: 'cells', type: 'blocks', blocks: [note] },
+          ],
+        },
+        {
+          name: 'layout',
+          type: 'group',
+          fields: [
+            {
+              name: 'sections',
+              type: 'blocks',
+              blocks: [
+                note,
+                {
+                  blockType: 'section',
+                  fields: [{ name: 'inner', type: 'blocks', blocks: [note] }],
+                },
+              ],
+            },
+          ],
+        },
+        { name: 'title', type: 'text', optional: true },
+      ],
+    }
+    const nested = {
+      title: 'Page',
+      items: [
+        { _id: 'i1', _label: 'Authored', _type: 'note', cells: [{ _id: 'c1', _type: 'note' }] },
+      ],
+      layout: {
+        sections: [{ _id: 's1', _type: 'section', inner: [{ _id: 'n1', _type: 'note' }] }],
+      },
+    }
+    const at = (path: string, blockId: string): DocumentPatch => ({
+      kind: 'block.setLabel',
+      path,
+      blockId,
+      label: 'Editorial',
+    })
+
+    it('refuses an ordinary array, leaving an authored _label field alone', () => {
+      const result = applyPatches(Nested, nested, [at('items', 'i1')])
+      expect(result.errors.map((error) => error.message)).toEqual([
+        'block.setLabel: path "items" is not a blocks field',
+      ])
+      expect((result.doc as typeof nested).items[0]?._label).toBe('Authored')
+    })
+
+    it.each(['title', 'layout', 'missing', 'layout.sections[id=s1].missing'])(
+      'refuses the path %j without creating anything there',
+      (path) => {
+        const result = applyPatches(Nested, nested, [at(path, 'x')])
+        expect(result.errors.map((error) => error.message)).toEqual([
+          `block.setLabel: path "${path}" is not a blocks field`,
+        ])
+        expect(result.doc).toEqual(nested)
+      }
+    )
+
+    it('labels blocks nested in a group, in another block and in an array item', () => {
+      const result = applyPatches(Nested, nested, [
+        at('layout.sections', 's1'),
+        at('layout.sections[id=s1].inner', 'n1'),
+        at('layout.sections[0].inner', 'n1'),
+        at('items[id=i1].cells', 'c1'),
+      ])
+      expect(result.errors).toHaveLength(0)
+      const out = result.doc as any
+      expect(out.layout.sections[0]._label).toBe('Editorial')
+      expect(out.layout.sections[0].inner[0]._label).toBe('Editorial')
+      expect(out.items[0].cells[0]._label).toBe('Editorial')
+      expect(out.items[0]._label).toBe('Authored')
+    })
+  })
+})

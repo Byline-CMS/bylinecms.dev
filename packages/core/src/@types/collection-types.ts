@@ -1713,6 +1713,8 @@ export type BlockData<B extends Block> = Prettify<
   {
     _id: string
     _type: B['blockType']
+    /** The editor's label for this block, when it has one. Not content. */
+    _label?: string | undefined
   } & BlockFieldData<B>
 >
 

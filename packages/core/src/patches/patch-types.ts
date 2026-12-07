@@ -81,7 +81,23 @@ export interface BlockUpdateFieldPatch extends BasePatch {
   value: unknown
 }
 
-export type BlockPatch = BlockAddPatch | BlockMovePatch | BlockRemovePatch | BlockUpdateFieldPatch
+/**
+ * Set or clear a block's editorial label. The label is trimmed; `null` or a
+ * blank string removes it.
+ */
+export interface BlockSetLabelPatch extends BasePatch {
+  kind: 'block.setLabel'
+  path: PatchPath
+  blockId: string
+  label: string | null
+}
+
+export type BlockPatch =
+  | BlockAddPatch
+  | BlockMovePatch
+  | BlockRemovePatch
+  | BlockUpdateFieldPatch
+  | BlockSetLabelPatch
 
 export type DocumentPatch = FieldPatch | ArrayPatch | BlockPatch
 

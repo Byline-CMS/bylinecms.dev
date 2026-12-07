@@ -11,6 +11,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { ERR_DATABASE } from '../lib/errors.js'
 import { getLogger } from '../lib/logger.js'
 import { isCanonicalNumericValue } from '../services/normalize-numeric-fields.js'
+import { cleanBlockLabel, encodeBlockMeta } from './block-label.js'
 import type {
   Field,
   FieldSet,
@@ -134,7 +135,10 @@ function* flattenFieldDataGen(
   // Blocks are similar to arrays, but with an additional type discriminator for
   // block variants.
   else if (field.type === 'blocks') {
-    const items = data as ({ _id?: string; _type: string } & Record<string, unknown>)[]
+    const items = data as ({ _id?: string; _type: string; _label?: unknown } & Record<
+      string,
+      unknown
+    >)[]
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
       if (item == null || typeof item !== 'object' || Array.isArray(item)) {
@@ -143,7 +147,9 @@ function* flattenFieldDataGen(
           details: { fieldPath: field_path, index: i },
         })
       }
-      const { _id, _type, ...item_data } = item
+      // `_label` is the editor's label for this block: identity metadata held
+      // in the meta row's payload, never flattened as field data.
+      const { _id, _type, _label, ...item_data } = item
       const item_path = [...field_path, `${i}`, _type]
 
       const block = field.blocks.find((f) => f.blockType === _type)
@@ -160,7 +166,7 @@ function* flattenFieldDataGen(
         field_type: 'meta',
         type: 'group',
         item_id: _id ?? uuidv7(),
-        meta: null,
+        meta: encodeBlockMeta(cleanBlockLabel(_label)),
       }
 
       yield* flattenFieldSetDataGen(block.fields, item_data, locale, item_path)
