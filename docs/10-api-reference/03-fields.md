@@ -189,7 +189,7 @@ interface BlocksField {
 type BlockDefaultItem = Block | ({ _type: string } & Record<string, unknown>)
 ```
 
-Each block value contains synthetic `_id` identity and a `_type` discriminator equal to the definition's `blockType`.
+Each block value contains synthetic `_id` identity and a `_type` discriminator equal to the definition's `blockType`. A block that an editor has labelled also contains `_label?: string`, a name of at most 80 characters that is not schema data. `_label` is a reserved name on a block: a block cannot declare a field called `_label` directly in its `fields`. [Editorial labels](../04-collections/02-blocks.md#editorial-labels) covers the rules.
 
 `defaultValue` lists the blocks a new document starts with. Each entry is a block definition from `blocks`, or an explicit `{ _type, ...fields }` item that also sets some of the block's fields. [Default blocks](../04-collections/02-blocks.md#default-blocks) describes how Byline's admin user interface seeds them and where the default does not apply.
 

@@ -104,7 +104,7 @@ A stable form write fails if its id no longer exists. That is deliberate: it sto
 
 `parsePatchPath` uses `parseInstancePath` but preserves the existing patch segment property `key` rather than `name`. A malformed path produces no segments, so its patch is rejected outright rather than applied against a partial path.
 
-That is syntax validation, not schema validation. Field resolution stays best-effort and searches block variants by child name rather than by the selected item's `_type`. Server-side `field.set` can create an `{ _id }` item when an id is absent, while admin form writes deliberately fail when an id target has disappeared.
+That is syntax validation, not schema validation. Field resolution stays best-effort and searches block variants by child name rather than by the selected item's `_type`. The `block.setLabel` patch is stricter: its `path` must resolve to a blocks field in the schema, following the `_type` of each item the path selects, or the patch is rejected. Server-side `field.set` can create an `{ _id }` item when an id is absent, while admin form writes deliberately fail when an id target has disappeared.
 
 A positional patch uses the array order at that point in the patch stream. The
 document-wide revision check rejects a stale editable observation rather than

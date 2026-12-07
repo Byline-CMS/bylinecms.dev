@@ -155,8 +155,9 @@ store_relation   target_document_id, target_collection_id,
 
 store_meta       type, path, item_id, meta jsonb
                  ── one row per block or array item: item_id holds its stable _id
-                    (UUIDv7); a block's _type is the last segment of path. It has
-                    no field_path or locale column.
+                    (UUIDv7); a block's _type is the last segment of path. meta
+                    holds { "label": "…" } for a block with an editorial label
+                    and is null otherwise. It has no field_path or locale column.
 
 current_documents             view ── ROW_NUMBER() OVER (PARTITION BY document_id) → rn = 1
 current_published_documents   view ── filtered to status='published' first, then ROW_NUMBER
@@ -187,7 +188,7 @@ Your document is a tree; the store is flat. The field path is the bridge: a dott
 Three rules govern it:
 
 - **Compound fields carry no leaf row.** `group`, `array`, and `blocks` contribute path segments but no value of their own.
-- **Identity lives in `store_meta`.** Blocks and array items get a stable `_id` (UUIDv7) there, never in the value tables, and a block's `_type` is the last segment of its meta row's path. Position is an accident of the current order; `_id` is not.
+- **Identity lives in `store_meta`.** Blocks and array items get a stable `_id` (UUIDv7) there, never in the value tables, and a block's `_type` is the last segment of its meta row's path. Position is an accident of the current order; `_id` is not. A block's [editorial label](../04-collections/02-blocks.md#editorial-labels) is stored on the same row, in the `meta` column, so it follows the block's identity and has no locale.
 - **`_id` is synthetic metadata.** It is never persisted through `flattenFieldSetData` and never treated as a data key by renderers. The flattener emits it; the reconstructor consumes it. `RESERVED_FIELD_NAMES` enforces this at config load.
 
 The full grammar (including the distinction between the instance paths stored here and the declaration paths used in configuration) is specified in [Path Grammar](./04-path-grammar.md).

@@ -284,6 +284,108 @@ returning `undefined` is an error.
 
 ---
 
+## Editorial labels
+
+An editorial label is a short name that an editor gives to one block in a
+document, such as "Intro" or "Lead photo". It helps editors find a block in a
+long list. Byline's admin user interface shows the label in the block's header,
+and the AI assistant shows it in its list of fields. The label is not content:
+you do not declare it in the schema, and your frontend has no reason to render
+it.
+
+**How an editor sets a label.** Each block's menu in the blocks field has a
+**Rename** action. It opens a text input in the block's header. Enter or
+leaving the input saves the label to the form, and Escape cancels. Saving an
+empty input removes the label. A labelled block shows the label followed by the
+block type in muted text, whether the block is expanded or collapsed. A block
+without a label shows the block type, as before. A read-only blocks field shows
+labels and has no **Rename** action.
+
+**Rules.**
+
+- A label is plain text of at most 80 characters, counted after leading and
+  trailing spaces are removed. Byline stores the trimmed text.
+- A block has one label, shared by every content locale. It is not translated.
+- The label is saved with the document version. An earlier version keeps the
+  label it had, and restoring that version restores it.
+- The label belongs to the block's `_id`. It stays with the block when the
+  block moves, including when an editor reorders blocks while working in a
+  second content locale.
+- Duplicating a document copies the labels. Copying content from one locale to
+  another leaves them unchanged.
+
+**The value shape.** A labelled block carries a `_label` property beside `_id`
+and `_type`. An unlabelled block has no `_label` property.
+
+```ts
+{
+  _id: '0198c0de-0000-7000-8000-000000000001',
+  _type: 'quoteBlock',
+  _label: 'Intro',
+  quote: 'Structured content, composed by editors.',
+}
+```
+
+The generated block types include `_label?: string`. `_label` is returned by
+every read, including public reads through `@byline/client`. Do not put
+anything in a label that must stay private. Byline keeps labels out of the
+search index, the Markdown export and the text sent to an AI model.
+
+**Writing labels from code.** These rules apply to writes through
+`@byline/client` and the document lifecycle services:
+
+- A full-document write that supplies a block with an existing `_id` and omits
+  `_label` saves a version in which that block has no label.
+- A read, change and write-back that keeps `_label` keeps the label.
+- A save from Byline's admin user interface that does not touch the label
+  keeps it.
+- A `_label` that is longer than 80 characters, or that is not a string, fails
+  the write with `ERR_VALIDATION`. The issue's `field` is the block's path,
+  such as `content[id=…]`, and its `message` is the code `blockLabel.tooLong`
+  or `blockLabel.invalid`. Byline's admin user interface translates these
+  codes.
+
+A patch-based write can set a label with the `block.setLabel` patch:
+
+```ts
+{ kind: 'block.setLabel', path: 'content', blockId: '0198c0de-…', label: 'Intro' }
+```
+
+`path` names the blocks field and `blockId` names the block by its `_id`. A
+`label` of `null`, or of blank text, removes the label. Byline rejects the patch
+when `path` is not a blocks field in the schema, or when `label` is neither text
+nor `null`. `block.setLabel` is the only `block.*` patch that Byline's admin
+user interface sends. It sends `array.*` and `field.set` patches for every other
+change to a blocks field.
+
+**Labels in default blocks.** An explicit item in a blocks field's
+[`defaultValue`](#default-blocks) may set `_label`, so a seeded block starts
+with a label:
+
+```ts
+defaultValue: [{ _type: 'recentNewsBlock', _label: 'Latest news' }]
+```
+
+:::warning[Upgrading a block that already has a `_label` field]
+`_label` is now a reserved name on blocks. If one of your blocks declares a
+field named `_label` directly in its `fields`, the server does not start and
+`validateCollections` names the block. Fields named `_label` inside a `group`
+or an `array` are not affected, including when that group or array is inside a
+block.
+
+Move the content before you upgrade, on the release you are running now:
+
+1. Add a field with a different name to the block.
+2. Copy each document's value from `_label` to the new field with a script that
+   reads and writes through `@byline/client`, and publish the documents that
+   need it.
+3. Remove the `_label` field from the block's schema.
+
+Then upgrade.
+:::
+
+---
+
 ## Blocks and type generation
 
 Blocks are fully covered by `emitCollectionTypes` (see the generate script in
@@ -349,6 +451,9 @@ media collection instead: the reference PhotoBlock relates to `media`.
 | `blockAdmin` registration slot | `packages/core/src/@types/site-config.ts` (`AdminConfig`) |
 | Boot validation + tests | `packages/core/src/config/validate-admin-configs{.ts,.test.node.ts}` |
 | BlocksField (picker, D&D, registry resolution) | `packages/admin/src/fields/blocks/blocks-field.tsx` |
+| Editorial label rules and `store_meta` payload | `packages/core/src/storage/block-label.ts` |
+| `block.setLabel` patch | `packages/core/src/patches/apply-patches.ts` |
+| Block header rename | `packages/admin/src/fields/sortable-item.tsx`, `packages/admin/src/fields/blocks/block-label.ts` |
 | GroupField `fieldAdmin` threading | `packages/admin/src/fields/group/group-field.tsx` |
 | Codegen (dedup, `_type` unions) | `packages/core/src/codegen/index.ts` |
 | Reference block schemas | `apps/webapp/byline/blocks/*.ts` |
