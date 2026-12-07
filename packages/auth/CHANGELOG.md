@@ -1,5 +1,11 @@
 # @byline/auth
 
+## 7.1.0
+
+### Minor Changes
+
+- added editorial block labels (**`block.setLabel`** patch, inline rename in the admin blocks field and AI assistant tree) and `defaultValue` for blocks fields
+
 ## 7.0.0
 
 ### Major Changes
