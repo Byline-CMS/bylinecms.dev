@@ -24,7 +24,7 @@ document resolved to, and which locales it is *available* and *advertised* in.
 Turning those facts into routes, `<link>` tags, a sitemap, or an "Also available
 in…" affordance is the host application's job. The same boundary already governs
 `path` (core stores the slug; the host composes the URL) and the admin interface
-i18n described later.
+i18n described in [Admin interface translations](./02-admin-translations.md).
 
 The host owns:
 
@@ -195,6 +195,12 @@ export const defaultContentLocale = 'en'
 export const adminLocales = [
   { code: 'en', nativeName: 'English' },
   { code: 'fr', nativeName: 'Français' },
+  { code: 'es', nativeName: 'Español' },
+  { code: 'de', nativeName: 'Deutsch' },
+  { code: 'it', nativeName: 'Italiano' },
+  { code: 'zh-CN', nativeName: '简体中文' },
+  { code: 'ko', nativeName: '한국어' },
+  { code: 'th', nativeName: 'ไทย' },
 ] as const satisfies readonly LocaleDefinition[]
 
 export const contentLocales = [
@@ -202,6 +208,8 @@ export const contentLocales = [
   { code: 'fr', nativeName: 'Français' },
   { code: 'es', nativeName: 'Español' },
   { code: 'de', nativeName: 'Deutsch' },
+  { code: 'zh-CN', nativeName: '中文' },
+  { code: 'th-TH', nativeName: 'ไทย' },
 ] as const satisfies readonly LocaleDefinition[]
 ```
 
@@ -228,8 +236,7 @@ A worked TanStack-Start host, all under `apps/webapp/`:
 | Client-safe route data used by public host code | `byline/routes.ts`, re-exported by `byline/public.ts` |
 | Isomorphic locale URL rewrite (clean default-locale URLs; configured route exclusions) | `src/i18n/locale-rewrite.ts` (wired in `src/router.tsx`) + `locale-rewrite.test.ts` + `locale-rewrite-custom-admin.test.ts` |
 | Server-entry negotiation + `/en/…` canonicalisation (non-sticky for content locales) | `src/i18n/server-locale-redirect.ts` (called from `src/server.ts`) |
-| Two-axis locale hooks (`useLocale` = content/path, `useInterfaceLocale` = deterministic chrome) | `src/i18n/hooks/use-locale-navigation.ts` |
-| Locale-aware navigation (cookie only on interface switch) | `src/i18n/hooks/use-locale-navigation.ts` |
+| Two-axis locale hooks (`useLocale` = content/path, `useInterfaceLocale` = deterministic chrome) and locale-aware navigation (`useLocaleNavigation`, cookie only on interface switch) | `src/i18n/hooks/use-locale-navigation.ts` |
 | Interface language switcher (strips routable prefixes) | `src/i18n/hooks/use-language-switcher.ts` |
 | Per-page "Also available in…" affordance | `src/i18n/components/available-languages.tsx` |
 | Advertised-set resolver (`advertisedLocalesFor`, `resolveAlternates`) | `src/lib/alternates.ts` |
@@ -242,7 +249,6 @@ intersection `availableLocales ∩ _availableVersionLocales` (see
 `resolveAlternates(...)` turns it into `{ canonical, alternates, xDefaultPath }`,
 the single resolver that `hreflang` meta (and a `sitemap.xml`) both derive
 from, so the two can never drift.
-
 
 ### Editorial canonical policy
 

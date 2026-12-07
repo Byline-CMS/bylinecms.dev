@@ -69,8 +69,8 @@ way that made extraction painful and lossy.
 
 We're not trying to be the next WordPress. We're not
 building a platform that does everything for everyone. And we're not pretending
-we have all the answers. Byline ships as a stable 4.x release, with meaningful
-work still ahead.
+we have all the answers. Byline ships stable releases, with meaningful work
+still ahead.
 
 ## Building in the open
 
@@ -89,8 +89,8 @@ top of other frameworks. Once our core model settled down, and following the
 adopted a 'guided' approach to using LLM-based generative AI to design and
 plan phases of work. It's been a remarkable journey. The marginal cost of
 developing Byline has dropped significantly as a result: enough that, with
-just a 2-person team, we've been able to ship through the 3.x line and into 4.x
-on our own.
+just a 2-person team, we've been able to ship every major release since the
+3.x line on our own.
 
 Our hunch is that even within the rapidly evolving world of LLM-based AI, a
 content management system like Byline will remain a useful tool for our work

@@ -1,21 +1,21 @@
 ---
-title: "MCP Server"
-path: "mcp"
+title: "MCP Server — original proposal"
+path: "mcp-original-proposal"
 summary: "Historical MCP transport proposal, superseded by the October 2026 specification for delegated authoring and publication."
 ---
 
-# MCP Server
+# MCP Server — original proposal
 
 Companions:
-- [Transports](./03-transports.md) — MCP is a **peer transport** in that family. It shares the operation layer with the HTTP bindings and differs only in how it surfaces operations (tools/resources/prompts vs HTTP routes). Read that first.
-- [Client SDK](./01-client-sdk.md) — every MCP tool delegates to `CollectionHandle` / `document-lifecycle`. The hard problems (populate, status-aware reads, validation) are solved below the transport line.
-- [Authentication & Authorization](../07-auth-and-security/01-authn-authz.md) — actors and service authorization underpin the revised delegated-user design.
-- [Relationships](../04-collections/03-relationships.md) — `populate` and `hasMany` now supply the relationship support this earlier proposal awaited.
-- [Markdown Export](./04-markdown-export.md) — the agent-readable representation **already shipped**: `documentToMarkdown`, `.md` routes, `llms.txt`. The MCP content tools should serve these same representations rather than invent a parallel shape.
-- [Content Management in the Time of AI](../02-why-byline/02-content-in-the-time-of-ai.md) — the "why": structured versioning, workflow, and provenance matter *more* when an LLM is the author. MCP is where that thesis meets a keyboard.
+- [Transports](../docs/05-reading-and-delivery/03-transports.md) — MCP is a **peer transport** in that family. It shares the operation layer with the HTTP bindings and differs only in how it surfaces operations (tools/resources/prompts vs HTTP routes). Read that first.
+- [Client SDK](../docs/05-reading-and-delivery/01-client-sdk.md) — every MCP tool delegates to `CollectionHandle` / `document-lifecycle`. The hard problems (populate, status-aware reads, validation) are solved below the transport line.
+- [Authentication & Authorization](../docs/07-auth-and-security/01-authn-authz.md) — actors and service authorization underpin the revised delegated-user design.
+- [Relationships](../docs/04-collections/03-relationships.md) — `populate` and `hasMany` now supply the relationship support this earlier proposal awaited.
+- [Markdown Export](../docs/05-reading-and-delivery/04-markdown-export.md) — the agent-readable representation **already shipped**: `documentToMarkdown`, `.md` routes, `llms.txt`. The MCP content tools should serve these same representations rather than invent a parallel shape.
+- [Content Management in the Time of AI](../docs/02-why-byline/02-content-in-the-time-of-ai.md) — the "why": structured versioning, workflow, and provenance matter *more* when an LLM is the author. MCP is where that thesis meets a keyboard.
 
 :::note[Superseded proposal]
-The [MCP server specification](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/specs/2026-10-10-mcp-server-spec.md)
+The [MCP server specification](https://github.com/Byline-CMS/bylinecms.dev/blob/main/specs/2026-10-10-mcp-server-spec.md)
 in `specs/2026-10-10-mcp-server-spec.md` supersedes this proposal as of
 2026-10-10. It specifies delegated OAuth access, stateless Streamable HTTP,
 top-level field-merge updates, create-only idempotency, and prompt-injection
@@ -24,8 +24,8 @@ The sections below preserve the earlier rationale; their service-account-first
 authentication and sequencing are historical, not current implementation guidance.
 Social-channel orchestration remains the client's responsibility. Neither this
 proposal nor the specification describes a shipped MCP server. The companion
-[implementation plan](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/specs/2026-10-10-mcp-server-plan.md)
-records the October implementation sequence. The [upcoming transport review](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/specs/2026-10-10-mcp-server-plan.md#strategy-review-before-benchmarking) will decide whether to move read and search ahead of authoring.
+[implementation plan](https://github.com/Byline-CMS/bylinecms.dev/blob/main/specs/2026-10-10-mcp-server-plan.md)
+records the October implementation sequence. The [upcoming transport review](https://github.com/Byline-CMS/bylinecms.dev/blob/main/specs/2026-10-10-mcp-server-plan.md#strategy-review-before-benchmarking) will decide whether to move read and search ahead of authoring.
 :::
 
 ## Overview
@@ -130,7 +130,7 @@ Two MCP affordances beyond tools are worth shipping:
                                    ──▶  serialize  ──▶  tool result
 ```
 
-The shared **operation layer** from [Transports](./03-transports.md) means
+The shared **operation layer** from [Transports](../docs/05-reading-and-delivery/03-transports.md) means
 `create_document` and the HTTP `POST /api/posts` route invoke the *same*
 `OperationDefinition`: MCP differs only in binding (tool envelope, JSON-RPC over
 stdio / Streamable HTTP) rather than re-deciding what "create a post" means. Get
@@ -154,7 +154,7 @@ machinery Byline already has:
    turning the schema into a guardrail rather than a wall.
 4. **Provenance.** Versions are immutable and attributable to the service-account
    actor, so "what did the AI write, and when" is answerable after the fact: the
-   [Content Management in the Time of AI](../02-why-byline/02-content-in-the-time-of-ai.md) thesis in action.
+   [Content Management in the Time of AI](../docs/02-why-byline/02-content-in-the-time-of-ai.md) thesis in action.
 
 ## Authentication
 
@@ -163,7 +163,7 @@ MCP is non-interactive: there is no cookie, no login screen. It needs a
 provisioned explicitly (e.g. `collections.posts.read`, `collections.posts.create`,
 but *not* `collections.posts.publish`). This is new auth work (today's auth is
 JWT-session, built for the admin UI) and it is shared with the HTTP API's
-bearer-token need (see [Transports](./03-transports.md) → the auth seam). The
+bearer-token need (see [Transports](../docs/05-reading-and-delivery/03-transports.md) → the auth seam). The
 `SessionProvider` interface in `@byline/auth` is the extension point.
 
 ## Transport and deployment

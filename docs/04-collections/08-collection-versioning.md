@@ -39,10 +39,16 @@ Both `current_documents` and `current_published_documents` views project `collec
 **Included (a change bumps the version):**
 
 - `path`
-- `useAsTitle`, `useAsPath`
-- `fields` (recursive). Per field: `name`, `type`, `optional`, `localized`. Compound types recurse into `fields` / `blocks`. Per type: `relation.targetCollection`, `relation.displayField`, `select.options.value`, `datetime.mode`, and `validation` for `text` / `textArea` / `richText` / `float` / `integer`.
+- `useAsTitle`, `useAsPath`, `advertiseLocales` — multi-document collections only. A singleton definition contributes a `kind: 'singleton'` marker instead, so a singleton and a collection with the same fields hash differently.
+- `fields` (recursive). Per field: `name`, `type`, `optional`, `localized`. Compound types recurse into `fields` / `blocks`; each block contributes its `blockType` and fields.
+- Per field type:
+  - `relation` — `targetCollection`, `displayField`, `hasMany`, `minItems`, `maxItems`.
+  - `select` — `options[].value`.
+  - `datetime` — `mode`.
+  - `counter` — `group`.
+  - `text` / `textArea` / `code` / `richText` / `float` / `integer` / `array` — `validation` (function values are skipped).
 - `workflow` — status `name`s and `defaultStatus`. Labels and verbs are stripped.
-- Per-field `upload` — `mimeTypes`, `maxFileSize`, and `sizes[].{name, width, height, fit, format, quality}`.
+- Per-field `upload` on `image` / `file` fields — `mimeTypes`, `maxFileSize`, `location`, and `sizes[].{name, width, height, fit, format, quality}`.
 
 **Excluded (changes do NOT bump):**
 
@@ -51,7 +57,8 @@ Both `current_documents` and `current_published_documents` views project `collec
 - `search`, `showStats` (admin UX)
 - Field-level `label`, `helpText`, `placeholder` (admin UX)
 - Workflow status `label`, `verb`
-- `upload.storage` (provider implementation, not data shape)
+- `upload.storage` (provider implementation, not data shape) and `upload.hooks`
+- `code` field `language` / `languageField` (editor presentation hints)
 - Select option `label`s
 
 The stripping rules are enforced by **whitelist**: known keys are copied; unknown keys are dropped. So adding a new presentational field to `CollectionDefinition` will not silently churn versions. Stability is covered by the contract tests in `collection-fingerprint.test.node.ts`: key-order invariance, function exclusion, every "does NOT bump" rule, and every "DOES bump" rule.
@@ -80,7 +87,7 @@ The hybrid (auto-bump as default, explicit pin as escape hatch) was chosen over 
 
 A future Phase-5 `strictCollectionVersions: true` flag could invert the default for CI, requiring explicit bumps when the hash changes. The plumbing is already in place: it's only a policy knob.
 
-### Boundary — what does NOT read by version yet
+### Boundary — what does not read by version yet
 
 Storage and the document lifecycle **write** `collection_version` but do not read by it. Every read still uses the current `CollectionDefinition` in memory.
 
@@ -143,7 +150,7 @@ A collection-version bump alone does not select a historical definition.
 2. Reading the stored row for each (one indexed `SELECT` on a ≤ 50-row table).
 3. Comparing hashes.
 4. Possibly an `UPDATE` (bump path) or `INSERT` (first boot).
-5. Possibly throwing (backwards-pin error) **before the process accepts traffic**.
+5. Possibly throwing **before the process accepts traffic**: a backwards `version` pin, or a registered path whose stored row is a singleton while the definition is a multi-document collection (or the reverse). A change of kind needs an explicit data migration, not a version bump.
 
 The loop is `Promise.all(...)` across all definitions, so wall-clock cost is one DB round-trip plus the fingerprint cost, not N round-trips. For a local Postgres that's ~5 ms total; for a managed DB across a VPC, ~10–50 ms. It's paid once per process.
 

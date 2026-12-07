@@ -5,6 +5,7 @@ summary: "How to define, register, edit, and read a named singleton document slo
 ---
 
 # Singletons
+
 Companions:
 - [Collections](./index.md) — the shared schema, field, workflow, and admin-presentation concepts used by both document-resource kinds.
 - [Client SDK](../05-reading-and-delivery/01-client-sdk.md) — request authority, read modes, populate controls, and generated client typing.
@@ -244,6 +245,7 @@ The handle exposes these operation groups:
 | Purpose | Methods | Unsaved-slot result |
 |---|---|---|
 | Current content | `get(options?)` | `null` |
+| Editable observation | `getForEdit(options?)` | `{ state: 'empty' }` |
 | Save | `update(data, options)` | Materialises the document |
 | Workflow | `changeStatus()`, `unpublish()` | `ERR_NOT_FOUND` |
 | Scheduling | `schedulePublish()`, `confirmScheduledPublish()`, `cancelScheduledPublish()` | `ERR_NOT_FOUND` |

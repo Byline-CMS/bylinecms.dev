@@ -75,6 +75,21 @@ rule:
   source-locale page. This is rule #1 (no mixed fields) falling out of the model
   rather than being special-cased.
 
+**Reordering array items and blocks does not change completeness; adding or
+removing them can.** Stored field paths inside an `array` or `blocks` field
+include the item's position. A single-locale save that adds, removes, replaces,
+or moves an item therefore rebuilds every locale's values by item identity
+(`_id`) and writes them as one all-locale version
+(`persistExistingDocumentVersion` in
+`packages/core/src/services/document-lifecycle/persistence.ts`). On a reorder,
+each translation moves with its item, so the ledger records the same complete
+locales. Removing an item deletes its paths in every locale. That can make a
+locale complete: if the removed item held the only source-locale values a
+translation lacked, the translation now covers every remaining source path.
+Adding an item works the other way: once the source locale has a value in a
+localized field of the new item, every other locale is incomplete until it has a
+value at that path too.
+
 Because availability is recorded status-blind and keyed by version, **status
 composes at read time for free**: a published read resolves the current
 *published* version and checks *its* frozen locale set, so a draft `de`
@@ -406,7 +421,9 @@ cannot drift.
 | Public/editorial read assertions (`assertLocaleVisibility`) | `packages/core/src/auth/assert-locale-visibility.ts` |
 | Locale chain builder, gate, and effective-locale SQL | `packages/db-postgres/src/modules/storage/storage-queries.ts`, `packages/db-mysql/src/modules/storage/storage-queries.ts` |
 | Shared adapter conformance | `packages/db-conformance/src/suites/locale-visibility.ts`, `locale-query-semantics.ts` |
-| Completeness ledger write + `availableLocales` write | `packages/db-postgres/src/modules/storage/storage-commands.ts` |
+| Completeness ledger write (`writeVersionLocaleLedger`) + `availableLocales` write | `packages/db-postgres/src/modules/storage/storage-commands.ts`, `packages/db-mysql/src/modules/storage/storage-commands.ts` |
+| Completeness rule for versions without ledger rows (`deriveVersionLocaleLedger`) | `packages/core/src/storage/locale-resolution.ts` |
+| Structural saves that rebuild all locales by item identity | `packages/core/src/services/document-lifecycle/persistence.ts` + `merge-write-locale.ts` |
 | Non-versioned system-field commands (`updateDocumentPath`, `setDocumentAvailableLocales`) | `packages/db-postgres/src/modules/storage/storage-commands.ts` |
 | `byline_document_version_locales` + `byline_document_available_locales` tables | `packages/db-postgres/src/database/schema/index.ts` |
 | `MissingLocalePolicy` (`onMissingLocale`) | `packages/core/src/@types/*` |
@@ -420,5 +437,3 @@ cannot drift.
 | Host advertised-set resolver + preview discovery suppression | `apps/webapp/src/lib/alternates.ts` |
 | Re-import that establishes the advertised set | `apps/webapp/byline/scripts/import-docs.ts` |
 | Ledger backfill for pre-existing versions | `apps/webapp/byline/scripts/backfill-version-locales.ts` |
-
----

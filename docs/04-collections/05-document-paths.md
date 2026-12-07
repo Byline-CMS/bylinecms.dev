@@ -288,23 +288,30 @@ scripts) and applies it as the implicit default for `locale` on every read metho
 
 ### Existing-installation migration
 
-Fresh installations receive the current schema from each adapter's squashed `0000` Drizzle
-baseline. That baseline is not an upgrade stream. Existing installations must apply the numbered,
-idempotent native script for their provider:
+Fresh installations receive the path-liveness columns and constraint from the adapter's core
+storage baseline (`packages/db-postgres/migrations/` or `packages/db-mysql/migrations/`), which the
+`byline` CLI applies and records in `byline_core_migrations`. That baseline is not an upgrade
+stream, and neither is the Drizzle development history under each adapter's
+`src/database/migrations/`.
 
-```sh
-# PostgreSQL
-psql "$DATABASE_URL" -f packages/db-postgres/sql/0006_soft_delete_path_liveness.sql
+An installation created before path liveness existed gained it from a numbered, idempotent,
+hand-applied native script:
 
-# MySQL
-mysql -u byline -p byline_dev < packages/db-mysql/sql/0001_soft_delete_path_liveness.sql
-```
+- PostgreSQL — `packages/db-postgres/sql/0006_soft_delete_path_liveness.sql`. The script runs the
+  backfill and constraint replacement transactionally.
+- MySQL — `packages/db-mysql/sql/0001_soft_delete_path_liveness.sql`. MySQL DDL auto-commits, so the
+  script guards each step, validates both directions of path/version liveness afterwards, and is
+  safe to rerun.
 
-Apply the scripts from the target release in filename order. The PostgreSQL script runs the
-backfill and constraint replacement transactionally. MySQL DDL auto-commits, so its script guards
-each step, validates both directions of path/version liveness afterwards, and is safe to rerun.
-Do not apply the feature's development Drizzle migration or a future fresh-install baseline to an
-existing database.
+Those hand-applied streams are closed: PostgreSQL ends at `0015` and MySQL at `0010`. To bring a
+legacy database forward, apply the scripts from your target release in filename order as the
+[PostgreSQL upgrade notes](https://github.com/Byline-CMS/bylinecms.dev/blob/main/packages/db-postgres/sql/README.md)
+and [MySQL upgrade notes](https://github.com/Byline-CMS/bylinecms.dev/blob/main/packages/db-mysql/sql/README.md)
+describe, with writers fenced and a tested restore point. Then inspect the database with
+`byline storage status`, record the checkpoint with `byline storage adopt`, and apply later steps
+with `byline storage migrate`. The [CLI guide](../01-getting-started/01-cli.md) covers those
+commands. Do not apply a fresh-install baseline or a Drizzle development migration to an existing
+database.
 
 ## Current limitations
 

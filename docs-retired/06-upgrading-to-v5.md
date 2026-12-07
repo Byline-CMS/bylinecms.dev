@@ -9,8 +9,8 @@ summary: "Upgrade an existing Byline installation to document-wide optimistic co
 Companions:
 - [PostgreSQL v5 cutover](./07-postgresql-v5-cutover.md) — the PostgreSQL operator procedure, including role fencing and session termination.
 - [MySQL v5 cutover](./08-mysql-v5-cutover.md) — the MySQL operator procedure, including account locking and resumable DDL.
-- [Client SDK API](../10-api-reference/04-client-sdk.md) — editable observations and the exact mutation signatures.
-- [Scheduled publication](../11-scheduling/02-scheduled-publication.md) — authorization revisions and reconfirmation after changes.
+- [Client SDK API](../docs/10-api-reference/04-client-sdk.md) — editable observations and the exact mutation signatures.
+- [Scheduled publication](../docs/11-scheduling/02-scheduled-publication.md) — authorization revisions and reconfirmation after changes.
 
 Byline 5 prevents an editor or SDK caller from overwriting document state it did
 not observe. Every supported mutation of an existing document now requires the

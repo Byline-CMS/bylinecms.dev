@@ -59,6 +59,7 @@ Add `search` to the collection schema. No field enters the provider projection u
 ```ts
 export const Docs = defineCollection({
   path: 'docs',
+  labels: { singular: 'Document', plural: 'Documents' },
   useAsTitle: 'title',
   search: {
     body: [{ field: 'title', boost: 2 }, 'summary', 'content'],

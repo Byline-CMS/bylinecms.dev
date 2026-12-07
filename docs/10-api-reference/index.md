@@ -19,7 +19,7 @@ This section is the lookup surface for Byline's application-facing APIs. Use it 
 - [Configuration API](./01-configuration.md) documents `BaseConfig`, `AdminConfig`, `ServerConfig`, `BylineCore`, configuration registration, and server client getters.
 - [Collections API](./02-collections.md) documents `CollectionDefinition`, `CollectionAdminConfig`, `BlockAdminConfig`, workflow configuration, and lifecycle hooks.
 - [Fields API](./03-fields.md) documents the common field contract, all 22 built-in field kinds, default values, validation, hooks, and admin field overrides.
-- [Client SDK API](./04-client-sdk.md) documents `BylineClientConfig`, `BylineClient`, every public `CollectionHandle` method, shared read and write options, and result envelopes.
+- [Client SDK API](./04-client-sdk.md) documents `BylineClientConfig`, `BylineClient`, every public `CollectionHandle` and `SingletonHandle` method, shared read and write options, and result envelopes.
 
 ## Subsystem references
 
@@ -39,6 +39,7 @@ These existing documents remain the canonical references for their narrower cont
 | `SearchProvider` implementation contract | [Search provider contract](../06-search/04-provider-contract.md) |
 | Admin and API route mounts | [Routing and API](../05-reading-and-delivery/02-routing-and-api.md) |
 | Interface and content locale configuration | [Internationalization](../08-internationalization/index.md) |
+| AI assistant registration, abilities, and models | [AI assistant](../09-admin-ui/06-ai-assistant.md) |
 | Database adapter contract and boot composition | [Core composition](../03-architecture/02-core-composition.md) |
 | Typed EAV storage and stored value shapes | [Document storage](../03-architecture/01-document-storage.md) |
 

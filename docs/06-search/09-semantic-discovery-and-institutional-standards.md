@@ -13,6 +13,12 @@ Companions:
 - [Portable multilingual search analysis](./05-portable-analysis.md) — the Unicode, locale, identifier, and query-planning foundation that both built-in SQL providers use.
 - [Attachment extraction for search](./07-attachment-extraction.md) — the derived-artifact boundary, with provisional contracts shipped, for PDF, office-document, OCR, and vision extraction.
 
+This page describes where Byline's search is heading for research, library, archive,
+biodiversity, and cultural-heritage collections, and which standards are likely to matter.
+Read it when you are evaluating Byline for an institutional collection. Only the capabilities
+listed under [What Byline provides today](#what-byline-provides-today) ship; everything else
+on this page is direction.
+
 Institutional discovery likely involves more than matching words in a web page. A
 researcher, for example, may know an alternate transliteration but not the catalogue's
 preferred name. An archivist may need to combine an agent, place, date range, and record
@@ -51,7 +57,7 @@ provider can add them without bypassing Byline's authorization and hydration bou
 
 Two of those capabilities are already under development beyond the built-in providers: a Solr
 provider with BM25 ranking and facet aggregation, and the attachment-extraction boundary. Both
-run against a production institutional deployment and are expected to meet the conformance bar
+run against a production deployment and are expected to meet the conformance bar
 described in [Native search engines and backend portability](./08-native-engine-providers.md).
 Semantic, vector, and cross-lingual retrieval are under active research and development. A
 capability described on this page is part of the public Byline packages only when the
@@ -171,7 +177,7 @@ the institutional record remains authoritative, reviewable, and portable.
 | Status | Direction | Evidence required before Byline claims it |
 | --- | --- | --- |
 | Implemented (core) | Multilingual lexical search through PostgreSQL and MySQL | Provider conformance, lifecycle tests, authorization tests, and documented language limits. |
-| Under development | A Solr provider (BM25 ranking, facet aggregation) and the attachment-extraction store and search join, proven against a production institutional deployment. The extraction provider contracts and source verification ship as provisional | Conformance and extraction lifecycle tests before the public packages claim them; structured `where` filtering remains open. |
+| Under development | A Solr provider (BM25 ranking, facet aggregation) and the attachment-extraction store and search join, proven against a production deployment. The extraction provider contracts and source verification ship as provisional | Conformance and extraction lifecycle tests before the public packages claim them; structured `where` filtering remains open. |
 | Next | Portable `where` filtering and facet aggregation in the provider contract; stable concept identifiers, aliases, and authority links | Consistent provider behaviour, non-leaking authorized counts, and real institutional query sets. |
 | Actively researched | Embedding artifacts, hybrid lexical/vector retrieval, cross-lingual evaluation, and selected standards profiles | Rebuild and deletion tests, model/version tracking, profile validation, and human relevance judgments for each claimed language and domain. |
 | Future, where justified | Relationship traversal, richer linked-data projections, cited natural-language answers, and MCP tools | A real partner use case, permission-safe retrieval, measurable improvement over simpler approaches, and an operational maintenance plan. |
@@ -196,9 +202,8 @@ partner:
 6. reuse the profile only after a second implementation shows which parts are genuinely
    portable.
 
-A production research-collection deployment is the active proving ground for multilingual
-lexical search, BM25 ranking, faceted discovery, and attachment extraction, and a natural
-environment for taxonomic reconciliation and biodiversity queries. One deployment cannot, by
+A production deployment is the active proving ground for multilingual lexical search, BM25
+ranking, faceted discovery, and attachment extraction. One deployment cannot, by
 itself, validate museum-event modelling, archival standards, or CIDOC-CRM claims. Those
 directions need partners from the relevant communities.
 

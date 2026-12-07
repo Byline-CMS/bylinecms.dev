@@ -16,23 +16,23 @@ A Byline application has several places where work can be skipped on a hot read 
 
 | Layer | Purpose | TTL | Invalidation |
 |---|---|---|---|
-| **L1: In-memory data cache (per origin instance)** | Shields Postgres from repeated reads of the same query (popular pages, list views) | 30–60s, with a `refreshThreshold` for in-memory SWR | By tag, via Byline collection hooks (synchronous, in-process) |
+| **L1: In-memory data cache (per origin instance)** | Shields the database from repeated reads of the same query (popular pages, list views) | 30–60s, with a `refreshThreshold` for in-memory SWR | By tag, via Byline collection hooks (synchronous, in-process) |
 | **L2: CDN edge (e.g. Cloudflare)** | Shields the origin entirely for anonymous traffic; absorbs traffic spikes | `s-maxage=60`, `stale-while-revalidate=86400` | Short TTL (passive) and/or active purge by URL/tag from collection hooks |
 | **L3: Browser** | Minor; mostly relevant for static assets, not HTML | `max-age=0` on HTML by default | n/a |
 | **L4: Client-side route loaders (TanStack Query / Router)** | Smooth client-side transitions, request de-duplication | Per-query staleness | Tag-based refetch on mutation |
 
-The `@byline/*` packages do not ship a caching layer of their own: caching policy is the application's concern. The demo `apps/webapp` in this repository contains worked examples of both: **L2** as copyable middleware (below), and **L1** as an opt-in tagged in-memory cache (`apps/webapp/src/lib/cache/`, off by default via `CACHING_DATA_REQUESTS`) whose consumers are the dynamic `sitemap.xml` route and the markdown export surface (the `.md` document representations and `llms.txt`; see [Markdown Export](./04-markdown-export.md) for that surface's tag and invalidation story). The full L1 design (stack choice, the tag-map fix, the per-document tag scheme, and the optional cluster fan-out) lives in [`apps/webapp/docs/DATA-CACHE-DESIGN.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/apps/webapp/docs/DATA-CACHE-DESIGN.md).
+The `@byline/*` packages do not ship a caching layer of their own: caching policy is the application's concern. The demo `apps/webapp` in this repository contains worked examples of both: **L2** as copyable middleware (below), and **L1** as an opt-in tagged in-memory cache (`apps/webapp/src/lib/cache/`, off by default via `CACHING_DATA_REQUESTS`) whose consumers are the dynamic `sitemap.xml` route and the markdown export surface (the `.md` document representations and `llms.txt`; see [Markdown Export](./04-markdown-export.md) for that surface's tag and invalidation story). The full L1 design (stack choice, the tag-map fix, the per-document tag scheme, and the optional cluster fan-out) lives in [`apps/webapp/docs/DATA-CACHE-DESIGN.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/apps/webapp/docs/DATA-CACHE-DESIGN.md).
 
 ## L2 — CDN edge
 
 The demo application carries a reference middleware that other TanStack Start hosts can copy verbatim or treat as a starting point:
 
-- [`apps/webapp/src/middleware/public-cache.ts`](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/apps/webapp/src/middleware/public-cache.ts) — `publicCacheMiddleware`.
+- [`apps/webapp/src/middleware/public-cache.ts`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/apps/webapp/src/middleware/public-cache.ts) — `publicCacheMiddleware`.
 
 In the demo it is applied to:
 
 - The public `_frontend` route layout (HTML page render path); see `apps/webapp/src/routes/$lng/_frontend/route.tsx`.
-- Public-read server functions under `apps/webapp/src/modules/**`: `getPageDetailFn`, `getNewsListFn`, `getNewsDetailFn`, etc. This means client-side route transitions that re-fetch their loader data also flow through the CDN, not just full-page navigations.
+- Public-read server functions under `apps/webapp/src/modules/**`: `getPageDetailsFn`, `getNewsListFn`, `getNewsDetailsFn`, etc. This means client-side route transitions that re-fetch their loader data also flow through the CDN, not just full-page navigations.
 
 The rest of this section describes the strategy the reference middleware implements. None of this is enforced by `@byline/*`; an adopter is free to swap TTLs, add cookies to the bypass list, or replace the middleware entirely.
 
@@ -48,15 +48,16 @@ If **either** session cookie is present on the request, the response carries:
 Cache-Control: private, no-store
 ```
 
-The CDN will neither store the response nor serve any previously-cached entry for that request. Signed-in editors therefore always reach the origin and see live content, including drafts when `byline_preview` is also set and a valid admin session resolves.
+The CDN will not store that response. The header alone does not stop the edge from answering an editor's request out of an entry cached earlier for an anonymous visitor, because the edge looks up its cache before the origin runs. Pair it with the [CDN-side Cache Rule](#required-a-cdn-side-cache-rule) below. With both in place, signed-in editors always reach the origin and see live content, including drafts when `byline_preview` is also set and a valid admin session resolves.
 
 If neither session cookie is present, the response carries:
 
 ```
-Cache-Control: public, s-maxage=60, stale-while-revalidate=86400
+Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=86400
 ```
 
 - `public` — shared caches may store the response.
+- `max-age=0` — the browser does not reuse its own copy without revalidating; only the shared CDN cache holds the response.
 - `s-maxage=60` — the CDN treats the response as fresh for 60 seconds.
 - `stale-while-revalidate=86400` — for the next 24 hours after expiry the CDN may serve the stale copy while it refreshes in the background.
 
@@ -78,15 +79,15 @@ It is tempting to emit a single public cache header and rely on the CDN to bypas
 - A forgotten or mis-scoped Cache Rule, or a zone migration, would silently leak anonymous HTML to authenticated editors.
 - Different CDNs (or different plans on the same CDN) have different defaults around cookie bypass.
 
-Branching at the origin is the authoritative fix. A matching CDN-side Cache Rule is **defence in depth**, not the primary mechanism.
+Branching at the origin decides what a shared cache may store: a response built for a signed-in editor is marked `private, no-store` and never enters the cache. It cannot decide what the edge serves. A CDN looks up its cache before it contacts the origin, and a cache key normally ignores cookies, so an editor's request can be answered from an entry that an anonymous visitor filled earlier, and the origin middleware never runs for it. You need both steps: the edge must skip the cache lookup when a session cookie is present, and the origin must mark the resulting response `private, no-store`.
 
-### Belt-and-braces: a CDN-side Cache Rule
+### Required: a CDN-side Cache Rule
 
-Independently of the origin middleware, configure your proxy to bypass cache when an admin session cookie is present. On Cloudflare this is a Cache Rule of the form:
+Configure your proxy to bypass cache when an admin session cookie is present. On Cloudflare this is a Cache Rule of the form:
 
 > If `http.cookie contains "byline_access_token"` or `http.cookie contains "byline_refresh_token"` → **Bypass cache**.
 
-This means that if the origin middleware ever fails to apply to a route (a new server function added without `publicCacheMiddleware`, for example), authenticated editors are still protected from stale anonymous HTML at the edge.
+Without this rule, a signed-in editor can be served the cached anonymous response, and in preview sees published content where the draft was expected. The rule also covers a route where the origin middleware was not applied (a new server function added without `publicCacheMiddleware`, for example).
 
 Note: do not include `byline_preview` in this rule. The preview cookie is not a meaningful bypass signal on its own (see [Why `byline_preview` is not a bypass signal](#why-byline-preview-is-not-a-bypass-signal) above). Adding it would penalise users who once signed in with a stale `no-store` response for up to a day after sign-out.
 
@@ -98,7 +99,7 @@ Do not apply `publicCacheMiddleware` to any server function whose result depends
 
 On a deployed environment, the `cf-cache-status` response header is the source of truth:
 
-- Anonymous request to a public page → `HIT` (after the first request) with `Cache-Control: public, s-maxage=60, ...`.
+- Anonymous request to a public page → `HIT` (after the first request) with `Cache-Control: public, max-age=0, s-maxage=60, ...`.
 - Signed-in admin request to the same URL → `BYPASS` or `DYNAMIC` with `Cache-Control: private, no-store`.
 - An edit by an admin → reload as admin shows the change immediately; reload anonymously shows the change within the `s-maxage` window (60s by default), or instantly if active purge is wired in (below).
 
@@ -128,15 +129,15 @@ End-to-end, what happens when an admin enables preview and reloads a page:
 
 1. Admin clicks "preview" in the admin shell → a server function sets the `byline_preview` cookie (`httpOnly`, 1-day max-age).
 2. Browser issues subsequent GETs with `Cookie: byline_access_token=…; byline_refresh_token=…; byline_preview=1`.
-3. `publicCacheMiddleware` at the origin sees the **session cookies** → emits `Cache-Control: private, no-store`. The CDN does not serve a cached anonymous version and does not store the editor's draft view.
+3. The CDN's Cache Rule sees the **session cookies** and skips its cache lookup, so the request reaches the origin and is not answered from an anonymous visitor's cached copy. `publicCacheMiddleware` at the origin sees the same cookies and emits `Cache-Control: private, no-store`, so the CDN does not store the editor's draft view.
 4. `isPreviewActive()` returns `true` at origin (both the preview cookie and a valid admin session resolve), so the public server function passes `status: 'any'` and `localeVisibility: 'editorial'` to the viewer client and (if L1 is wired) bypasses the in-memory cache.
 5. Editor sees their saved draft, including translations that public reads withhold because they are unchecked. A preview read never fills the L1 entry public readers use, so turning preview off or signing out cannot serve an editorial object from the cache.
 
 After sign-out the session cookies are cleared and `publicCacheMiddleware` returns to emitting the public cache header, even if `byline_preview` is still present in the browser. The preview cookie has no effect without a session: `isPreviewActive()` returns `false`, the server returns published content, and that content is correctly cacheable for that (now-anonymous) browser.
 
-## L1 — In-memory data cache (optional)
+## L1 — in-memory data cache (optional)
 
-For high-traffic deployments, an in-memory cache between the server function and the storage layer takes pressure off Postgres for popular pages and list views. The typical shape:
+For high-traffic deployments, an in-memory cache between the server function and the storage layer takes pressure off the database for popular pages and list views. The typical shape:
 
 - A bounded LRU (e.g. 5000 entries) with a short per-entry TTL (30–60s).
 - Optional `refreshThreshold` so that a cache entry past its threshold but within its TTL refreshes in the background while still serving the cached value: in-memory SWR, analogous to what the CDN does at L2.
@@ -200,18 +201,25 @@ Using it from a public read, with the editor bypass:
 
 ```ts
 // modules/news/details.ts — a cached published detail read
-import { getPublicBylineClient } from '@/lib/byline-client'
-import { isPreviewActive } from '@/lib/preview'
+import { getViewerBylineClient, isPreviewActive } from '@byline/client/server'
+
 import { cachedRead } from '@/cache/l1'
 
 export async function getNewsArticle(path: string, locale: string) {
+  // `isPreviewActive()` is async: it checks the preview cookie and the admin session.
+  const preview = await isPreviewActive()
   const read = () =>
-    getPublicBylineClient()
+    getViewerBylineClient()
       .collection('news')
-      .findByPath(path, { status: 'published', locale, populate: true })
+      .findByPath(path, {
+        status: preview ? 'any' : 'published',
+        localeVisibility: preview ? 'editorial' : 'public',
+        locale,
+        populate: true,
+      })
 
   // Editors previewing drafts must never read or populate the public cache.
-  if (isPreviewActive()) return read()
+  if (preview) return read()
 
   // Tags pair with the hooks below: a collection-wide tag plus a per-URL tag.
   return cachedRead(
@@ -317,7 +325,7 @@ The right answer depends on the deployment topology (Fly.io regions, Kubernetes 
 
 ## Recommended order of adoption
 
-1. **Start with the L2 reference strategy.** Copy `publicCacheMiddleware` (or write your own version of the same pattern) and apply it to every public read. Cookie-aware branching handles editor traffic. Add a matching CDN Cache Rule as defence in depth.
+1. **Start with the L2 reference strategy.** Copy `publicCacheMiddleware` (or write your own version of the same pattern) and apply it to every public read. Cookie-aware branching keeps editor responses out of the shared cache, and the matching CDN Cache Rule, which is required, keeps cached anonymous responses away from editors.
 2. **Measure.** Look at origin CPU, p95 DB query time on the hot read paths, and CDN hit rate before adding any in-memory layer.
 3. **Add L1 only where origin load justifies it.** Start with the two or three hottest server functions (typically a homepage list view and a few popular detail pages). Wire the concrete lifecycle hooks for those collections.
 4. **Add active CDN purge only where 60-second propagation is too slow.** Keep the URL list short and tied to specific collections, not a generic "purge everything that might be affected" routine.

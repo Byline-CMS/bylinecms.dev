@@ -11,8 +11,8 @@ Companions:
 - [Relationships](../04-collections/03-relationships.md) — the first read consumer that spans collections.
 - [Document Paths](../04-collections/05-document-paths.md) — `path` was the first system attribute promoted out of the storage layer; it now lives in a dedicated `byline_document_paths` table keyed by `(document_id, locale)`.
 - [Collection Versioning](../04-collections/08-collection-versioning.md) — schema versioning sits beside, but is independent of, document versioning.
-- [Storage benchmark sweep — 2026-07-21](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/benchmarks/storage/results/2026-07-21-storage-cold-summary.md) — the cold-path latency evidence cited below; it carries the 2026-04-18 baseline it is compared against.
-- [`@byline/db-mysql` README](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/packages/db-mysql/README.md) — the second adapter's install steps, engine floor, and its documented differences from the Postgres adapter described here.
+- [Storage benchmark sweep — December 2026](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-12-07-storage-sweep-summary.md) — the PostgreSQL and MySQL read-latency evidence cited below, with its environment, method, and stated limits.
+- [`@byline/db-mysql` README](https://github.com/Byline-CMS/bylinecms.dev/blob/main/packages/db-mysql/README.md) — the second adapter's install steps, engine floor, and its documented differences from the Postgres adapter described here.
 
 ## Overview
 
@@ -43,34 +43,40 @@ The architecture exists to deliver three properties at once:
 
 These compose only because the storage layer treats every field value as a row keyed by version, locale, and field path. Fold them into a per-collection table model and at least one of the three has to give.
 
-The cost of EAV is read-time reconstruction across several tables. That is the model's central risk, it is measured rather than asserted, and the [benchmarks](#indicative-benchmarks) below show where it stays flat and where it does not.
+The cost of EAV is read-time reconstruction across several tables. That is the model's central risk, and the [indicative benchmarks](#indicative-benchmarks) below show, for both adapters, which reads stay flat as a collection grows and which do not.
 
 ### Adapters
 
 Everything above is a description of the model, not of one database. Byline ships two
 adapters that implement it: `@byline/db-postgres`, the original adapter, and
-`@byline/db-mysql`, added in v4.8.0 for MySQL 8.0.14 and later. Both implement the same
+`@byline/db-mysql`, added in v4.8.0, which requires MySQL 8.0.16 or later. Both implement the same
 `IDbAdapter` contract, and the dialect-independent parts of the model described in this
 document (flatten, reconstruct, the store manifest, field-path resolution, selective
 field loading) live once in `@byline/core` rather than in either adapter, so an
 improvement to the model benefits both databases at once. Each adapter still owns its
 own schema, SQL, and driver-specific row normalisation; where the two databases genuinely
 differ, they are free to differ, and each adapter documents its own divergences (the
-[`@byline/db-mysql` README](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/packages/db-mysql/README.md)
+[`@byline/db-mysql` README](https://github.com/Byline-CMS/bylinecms.dev/blob/main/packages/db-mysql/README.md)
 covers that adapter's).
 
 The contract instrument that keeps the two in sync is `packages/db-conformance`: a
 private, unpublished workspace package holding one behavioural test suite, parameterised
-over an `IDbAdapter` factory. Both adapters run the same 14 suites against their own test
+over an `IDbAdapter` factory. Both adapters run the same suites against their own test
 database; a change to the shared model that breaks either adapter's behaviour fails a
 conformance suite before it fails anything a consumer would notice.
 
-PostgreSQL is the CLI's default database choice. a supported MySQL release is also
+PostgreSQL is the CLI's default database choice. MySQL support is also
 generally available: its storage layer passes the full conformance suite,
 `@byline/search-mysql` passes the shared search-provider conformance suite, and
 `byline init --database mysql` provisions and scaffolds the matching adapter,
 environment variable, admin store, and optional search provider. MariaDB is not
 supported.
+
+The two adapters have been measured side by side on one developer machine. In the
+December 2026 sweep on v7.0.0, single-document reads, batch reads, and populate cost
+about the same on both engines. List reads on MySQL took roughly 2.7 to 4 times as long
+as on PostgreSQL at 10,000 and 20,000 documents. The
+[indicative benchmarks](#indicative-benchmarks) section gives the figures and their limits.
 
 ## What happens when you save a document
 
@@ -79,7 +85,7 @@ Before the reference sections, here is one document making the full round trip. 
 1. **You call the write path.** The admin interface sends accumulated patches; `@byline/client` sends a whole document. Both land in `document-lifecycle`, which resolves the collection and opens a transaction.
 2. **Byline mints a version id.** A new UUIDv7 `document_version_id` is generated. It is time-ordered, so ordering by id orders by creation. The previous version's rows are not touched at any point in what follows.
 3. **The document tree is flattened.** `flattenFieldSetData(fields, data, locale)` walks your `CollectionDefinition` alongside the submitted data and emits one `FlattenedFieldValue` per leaf. Compound fields (`group`, `array`, `blocks`) produce no row of their own; only their descendants do.
-4. **Each value is routed to its store.** The field's declared type selects the table: `title` to the text store, a `number` to the numeric store, `richText` to the JSON store, the `category` to the relation store. Blocks and array items also emit `store_meta` rows carrying their stable `_id` and `_type`.
+4. **Each value is routed to its store.** The field's declared type selects the table: `title` to the text store, a `number` to the numeric store, `richText` to the JSON store, the `category` to the relation store. Each block and array item also emits one `store_meta` row carrying its stable `_id`; a block's `_type` is recorded as the last segment of that row's path (`content.0.photoBlock`).
 5. **Locale is stamped per row.** A localized field writes its locale code (`en`). A non-localized field writes the literal `'all'` (relations included, since relations are never localized). On a single-locale save, Byline checks the previous version for rows that disagree with the current localization flags. It also compares the submitted array and block structure with the editable read, including nested containers. If localization or structure requires rebuilding, it reads the full locale map, merges the submitted document by item identity, and writes all locales together. That save skips copy-forward, so removed items cannot reappear and translations follow surviving items rather than their former positions.
 6. **Rows are inserted, one round trip per store.** Values are bucketed by store table and inserted in bulk. Locale copy-forward (carrying the untouched `fr` and `de` rows onto the new version) runs as a single batched transaction step, not one per store.
 7. **Reading it back reverses the process.** A read selects that version's rows from every store in one `UNION ALL`, and `restoreFieldSetData` walks the schema again to rebuild the tree: picking the correct value column per store, resolving locale, and folding `_id` and `_type` back onto their blocks inline.
@@ -93,14 +99,14 @@ title                                 text       en       "Hello, world"
 title                                 text       fr       "Bonjour, monde"
 category                              relation   all      → target_document_id
 content                               —          —        (no row — structure)
-content.0._id                         meta       all      "0193…"  (UUIDv7)
-content.0._type                       meta       all      "photoBlock"
+content.0.photoBlock                  meta       —        item_id "0193…"  (the block's _id, UUIDv7)
 content.0.photoBlock.caption          text       en       "Sunrise"
+content.0.photoBlock.images.0         meta       —        item_id "0193…"  (the array item's _id)
 content.0.photoBlock.images.0.image   file       all      → file_id, storage_path
 content.0.photoBlock.images.0.display boolean    all      true
 ```
 
-Two things to notice. The `content` blocks field has no row of its own: walking your schema is what tells the reconstructor that `content.0` is a block rather than a value. And identity for that block lives in `store_meta`, never in the value tables, which is what lets patches such as `array.move` and `block.replace` address an item without depending on its position.
+Two things to notice. The `content` blocks field has no row of its own: walking your schema is what tells the reconstructor that `content.0` is a block rather than a value. And identity for that block lives in `store_meta`, never in the value tables, which is what lets patches such as `array.move` and `block.move` address an item without depending on its position.
 
 ## Where the data lives
 
@@ -147,8 +153,10 @@ store_file       file_id, filename, mime_type, file_size, storage_provider,
 store_relation   target_document_id, target_collection_id,
                  relationship_type, cascade_delete
 
-store_meta       key text, value text
-                 ── stable _id (UUIDv7) and _type for blocks and array items
+store_meta       type, path, item_id, meta jsonb
+                 ── one row per block or array item: item_id holds its stable _id
+                    (UUIDv7); a block's _type is the last segment of path. It has
+                    no field_path or locale column.
 
 current_documents             view ── ROW_NUMBER() OVER (PARTITION BY document_id) → rn = 1
 current_published_documents   view ── filtered to status='published' first, then ROW_NUMBER
@@ -162,8 +170,8 @@ The single source of truth for field type to store table lives at `packages/core
 
 | Field type                          | Store table       |
 |-------------------------------------|-------------------|
-| `text`, `textArea`, `select`        | `store_text`      |
-| `integer`, `float`, `decimal`       | `store_numeric`   |
+| `text`, `textArea`, `code`, `select` | `store_text`     |
+| `integer`, `float`, `decimal`, `counter` | `store_numeric` |
 | `boolean`, `checkbox`               | `store_boolean`   |
 | `date`, `time`, `datetime`          | `store_datetime`  |
 | `richText`, `json`, `object`        | `store_json`      |
@@ -179,7 +187,7 @@ Your document is a tree; the store is flat. The field path is the bridge: a dott
 Three rules govern it:
 
 - **Compound fields carry no leaf row.** `group`, `array`, and `blocks` contribute path segments but no value of their own.
-- **Identity lives in `store_meta`.** Blocks and array items get a stable `_id` (UUIDv7) and `_type` there, never in the value tables. Position is an accident of the current order; `_id` is not.
+- **Identity lives in `store_meta`.** Blocks and array items get a stable `_id` (UUIDv7) there, never in the value tables, and a block's `_type` is the last segment of its meta row's path. Position is an accident of the current order; `_id` is not.
 - **`_id` is synthetic metadata.** It is never persisted through `flattenFieldSetData` and never treated as a data key by renderers. The flattener emits it; the reconstructor consumes it. `RESERVED_FIELD_NAMES` enforces this at config load.
 
 The full grammar (including the distinction between the instance paths stored here and the declaration paths used in configuration) is specified in [Path Grammar](./04-path-grammar.md).
@@ -232,9 +240,9 @@ Byline's model: one row per field value, in the table matching that value's prim
 
 **Advantages.** Schema changes need no migration; localization is a column, not a shape; versioning is an insert. Values stay typed at rest, so filters and sorts run against real Postgres types with real indexes: numeric ranges on numeric columns, full-text on text columns. Reads can be pruned to the stores and fields a request actually needs.
 
-**Disadvantages.** Reading a document means reconstructing it across up to seven tables, and reconstruction is schema-aware work rather than a keyed lookup. A write amplifies into one row per leaf field per locale. List views pay for a window function over every version in the collection. These costs are real; the rest of this document measures them.
+**Disadvantages.** Reading a document means reconstructing it across up to seven tables, and reconstruction is schema-aware work rather than a keyed lookup. A write amplifies into one row per leaf field per locale. List views pay for a window function over every version in the collection. These costs are real, and the [indicative benchmarks](#indicative-benchmarks) below report measurements of the read costs.
 
-The honest summary: Byline trades a well-understood read cost for the removal of migrations from the day-to-day loop. That trade is only defensible if the read cost stays bounded, which is what the benchmarks below exist to check.
+The honest summary: Byline trades a well-understood read cost for the removal of migrations from the day-to-day loop. That trade is only defensible if the read cost stays bounded, which is what the benchmarks below give an indication of.
 
 ## Selective field loading
 
@@ -285,7 +293,7 @@ discovering that historical media has disappeared.
 
 Byline currently has no supported purge or reference-safe storage reclamation operation. Code must
 not infer exclusive object ownership from one document or version. The full upload-side contract
-is documented in [File / Media Uploads](../04-collections/06-file-media-uploads.md#immutable-media-retention);
+is documented in [Immutable media retention](../04-collections/11-immutable-media-retention.md);
 [issue #72](https://github.com/Byline-CMS/bylinecms.dev/issues/72) owns the design for persisted
 generation recipes, provider-neutral source reads, shared-reference analysis, regeneration, and
 eventual cleanup.
@@ -360,62 +368,183 @@ fetched token to work prepared from older state.
 
 ## Indicative benchmarks
 
-These numbers are **development-machine, cold-path, indicative**. They are not a production performance gate. The figures below are from the 2026-07-21 sweep, run against an Apple M1 Pro MacBook Pro with local Dockerised Postgres 17, default config, no tuning; an earlier 2026-04-18 baseline on the same machine is carried alongside in the [sweep summary](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/benchmarks/storage/results/2026-07-21-storage-cold-summary.md) so you can see what moved between them. Reproduction commands and per-scale `EXPLAIN ANALYZE` plans live in [`benchmarks/storage/results/`](https://github.com/Byline-CMS/bylinecms.dev/tree/develop/benchmarks/storage/results).
+This section reports what Byline's storage calls cost as a collection grows, on both adapters. The primary evidence is a sweep run on 7 December 2026 against Byline v7.0.0, summarised in [`2026-12-07-storage-sweep-summary.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-12-07-storage-sweep-summary.md). Read the figures as indicative, with these limits in mind:
 
-The fixture is a `bench-articles` collection with 9 fields spanning 5 store tables (text, json, numeric, datetime, boolean) plus a relation to `bench-media`. Every third article carries a hero relation. Each measurement is the median of 50 iterations after 10 warmup iterations.
+- **They come from one developer machine in ordinary use.** Both databases ran locally in Docker while other applications were running. PostgreSQL's settings were read on the day and are the image defaults. MySQL's were image defaults when checked on 5 December and were not re-read. This is not a tuned production database host, and the figures are not a production performance gate.
+- **They time storage calls, not requests.** The harness calls the adapter's `getDocumentById`, `findDocuments`, and `getDocumentsByDocumentIds` and core's `populateDocuments` directly. The figures are not end-to-end `@byline/client` or HTTP latency, and they include no caching. A host can cache rendered pages or resolved documents above this layer; the [caching guide](../05-reading-and-delivery/06-caching.md) describes the reference application's opt-in data cache and CDN middleware.
+- **The scales follow realistic installations.** Few installations hold more than a few thousand publications, and 10,000 to 20,000 is the realistic ceiling. The sweep measured 1k, 5k, 10k, and 20k articles as the realistic range, and 100k as a theoretical stress point. Read the realistic range first.
+- **Figures vary between sessions.** An earlier sweep on 5 December measured batch and populate reads lower than this one did, and the cause is unknown. [Comparison with the 5 December sweep](#comparison-with-the-5-december-sweep) reports what a same-day comparison of the two revisions did and did not show.
 
-### Median query latency (ms)
+If you are sizing a production deployment, rerun the harness on your own infrastructure. The [benchmark README](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/README.md) has the commands.
 
-| Query | 1k | 10k | 50k | 100k |
-|---|---:|---:|---:|---:|
-| `getDocumentById` (full reconstruct) | 3.28 | 3.57 | 3.71 | 3.46 |
-| `getDocumentById` (select=`['title']`) | 1.57 | 1.71 | 1.62 | 1.60 |
-| `findDocuments` (page 1, size 20) | 8.59 | 32.18 | 134.91 | 275.62 |
-| `findDocuments` (`$contains` title + sort by views) | 24.75 | 162.99 | 455.08 | 530.34 |
-| `getDocumentsByDocumentIds` (batch of 50) | 7.44 | 7.07 | 7.10 | 6.99 |
-| `populateDocuments` (depth 2, 20 src × 1 rel) | 2.77 | 3.17 | 2.91 | 3.24 |
+### Environment and method
+
+The sweep summary records the following environment and method.
+
+| | |
+|---|---|
+| Date | 7 December 2026 |
+| Byline revision | `da198d35` (v7.0.0), with no uncommitted changes under `packages/` |
+| Host | Apple M5 Max, 128 GB, macOS (darwin arm64); Docker VM with 16 GB. Other applications were running, with a load average between 3 and 7 |
+| Node | v26.13.0 |
+| PostgreSQL | 18.4 (`postgres:latest` image), image-default settings: `shared_buffers` 160 MB, `work_mem` 4 MB, `max_parallel_workers_per_gather` 2, `jit` on |
+| MySQL | 9.7.1 (`mysql:9.7.1` image), the container used on 5 December, when its image-default settings were recorded: `innodb_buffer_pool_size` 128 MB, `sort_buffer_size` and `join_buffer_size` 256 KB. They were not re-read for this run |
+| Connections | Local loopback, both engines without TLS |
+| Protocol | Each scale is seeded, brought to steady state, then measured with 10 warmups and 50 timed samples per query shape. Steady state means `VACUUM ANALYZE` on PostgreSQL and `ANALYZE TABLE` on every `byline_*` table on MySQL. The engines ran one after the other, never concurrently |
+| Fixture | `bench-articles` (9 fields across 5 store tables) plus `bench-media` (one per 50 articles, minimum 20). One version per document, `en` only, and no localized fields. Documents are seeded as drafts and read in the current-version mode. The two bench collections are the only collections in each benchmark database |
+
+Before the timed samples, every run passed the harness's untimed sanity checks on both engines at every scale. The checks cover the filter-match count, sort order, page order, the batch size of 50, and that populated relations resolve.
+
+The steady-state step affects the PostgreSQL figures. The 5 December summary records that a sweep measured straight after seeding gave 94 ms for PostgreSQL filter plus sort at 10k, against 49–50 ms on the same data in steady state. The seed script has ended with the steady-state step since then.
+
+### Realistic range: 1k to 20k articles
+
+Each cell is the median of 50 timed samples in milliseconds, with the 95th percentile in parentheses. The unedited harness reports are [`2026-12-07-postgres-realistic.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-12-07-postgres-realistic.md) and [`2026-12-07-mysql-realistic.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-12-07-mysql-realistic.md).
+
+| Operation | Engine | 1k | 5k | 10k | 20k |
+|---|---|---:|---:|---:|---:|
+| `getDocumentById`, full reconstruction | PostgreSQL | 2.18 (2.62) | 1.85 (1.99) | 1.70 (1.85) | 1.71 (2.23) |
+| | MySQL | 1.53 (1.64) | 1.54 (1.67) | 2.18 (2.44) | 2.41 (2.80) |
+| `getDocumentById`, `select: ['title']` | PostgreSQL | 1.15 (1.27) | 1.00 (1.06) | 1.05 (1.11) | 1.32 (1.50) |
+| | MySQL | 1.02 (1.10) | 1.00 (1.20) | 1.09 (1.36) | 1.61 (1.74) |
+| `findDocuments`, page 1 of 20 | PostgreSQL | 4.71 (5.45) | 6.75 (8.07) | 11.26 (11.86) | 17.89 (18.46) |
+| | MySQL | 5.46 (6.87) | 17.48 (19.23) | 30.71 (32.10) | 58.96 (60.53) |
+| `findDocuments`, `$contains` on title + sort by views | PostgreSQL | 7.52 (8.60) | 15.20 (15.70) | 25.91 (26.74) | 46.94 (47.95) |
+| | MySQL | 12.62 (13.58) | 46.32 (48.75) | 93.58 (94.54) | 186.66 (187.68) |
+| `getDocumentsByDocumentIds`, batch of 50 | PostgreSQL | 10.12 (12.81) | 11.74 (13.38) | 7.40 (11.39) | 7.31 (10.71) |
+| | MySQL | 9.30 (11.58) | 8.57 (10.79) | 8.37 (11.74) | 10.70 (13.20) |
+| `populateDocuments`, depth 2, 20 sources × 1 relation | PostgreSQL | 3.51 (4.03) | 2.87 (3.71) | 3.87 (4.61) | 2.50 (3.11) |
+| | MySQL | 4.38 (4.79) | 3.84 (4.25) | 3.64 (4.36) | 3.78 (4.68) |
+
+### Theoretical stress point: 100k articles
+
+Few installations approach this scale. The cells use the same format; the unedited harness reports are [`2026-12-07-postgres-100k.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-12-07-postgres-100k.md) and [`2026-12-07-mysql-100k.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-12-07-mysql-100k.md).
+
+| Operation | PostgreSQL | MySQL |
+|---|---:|---:|
+| `getDocumentById`, full reconstruction | 2.34 (2.65) | 2.37 (3.02) |
+| `getDocumentById`, `select: ['title']` | 1.80 (2.10) | 1.48 (1.75) |
+| `findDocuments`, page 1 of 20 | 172.73 (176.95) | 334.43 (337.35) |
+| `findDocuments`, `$contains` on title + sort by views | 119.29 (131.80) | 1141.39 (1156.28) |
+| `getDocumentsByDocumentIds`, batch of 50 | 8.10 (11.49) | 11.97 (14.05) |
+| `populateDocuments`, depth 2, 20 sources × 1 relation | 3.25 (3.75) | 3.39 (3.99) |
+
+The same MySQL container had a 128 MB InnoDB buffer pool when checked on 5 December. Its settings were not re-read on 7 December. Whether the 100k data set exceeded the pool, and whether that affected these figures, is unverified. The specification for the benchmark refresh also states that a cost seen only at 100k does not on its own justify a code change.
 
 ### What the data says
 
-**Single-document reads scale flat.** `getDocumentById` holds at ~3 ms full-reconstruct across a 100× increase in document count. The 7-way UNION ALL cost is a function of *fields per document*, not *documents in the collection*, exactly what the data model promises. Selective field loading cuts that to ~1.6 ms by eliminating six store scans.
+**Single-document reads stay flat on both engines.** A full reconstruction takes about 1.5–2.4 ms and a title-only read about 1.0–1.6 ms, whether the collection holds 1k or 20k articles, and at 100k they measure 2.3–2.4 ms and 1.5–1.8 ms. The cost of the `UNION ALL` across the store tables depends on the fields in one document, not on the number of documents in the collection. Selective field loading removes the store tables the request does not need, which accounts for the difference between the two rows.
 
-This is the main objection to EAV, and the data falsifies it here. At 100k documents, a cold full reconstruct costs about what a single keyed lookup against a JSON column would. The conclusion is that a **read-cache JSONB column on `document_versions` is not justified work**: the upper bound on any optimisation against a 3 ms baseline is replacing 3 ms with less, which does not pay for the maintenance complexity of a denormalised cache. If a deployment produces evidence to the contrary, the benchmark harness makes reopening the question trivial.
+Reconstruction cost is the main objection to EAV, and at these scales it measured about 2 ms. Byline therefore does not keep a read-cache JSON column on `document_versions`: a cache could save very little on this path, and it would add a denormalised copy of every version to keep in step. You can rerun the harness if your deployment gives you a reason to revisit that decision.
 
-**Batch fetches and populate scale flat.** `getDocumentsByDocumentIds` at batch-50 stays at ~7 ms across all scales; `populateDocuments` depth-2 stays at ~3 ms. Populate's batch-per-depth-per-target-collection strategy works as designed: a deeper graph adds one round trip per level, not an N×M fan-out. Cross-collection consumers inherit this property, including `hasMany` populate and the still-future richtext document-link hydration.
+**Batch reads and populate do not grow with collection size.** A batch of 50 takes 7–12 ms and a depth-two populate of 20 sources 2.5–4.4 ms on both engines, with no trend from 1k to 100k. These are the paths a public cache miss mostly takes. Populate issues one batched read per depth level and target collection, so a deeper graph adds round trips per level, not per document. `hasMany` populate and rich-text relation population fetch their targets through the same batched `getDocumentsByDocumentIds` read.
 
-**List views are the one query type that scales with N.** `findDocuments` (page, size 20) grows from 9 → 32 → 135 → 276 ms. Two costs stack here, both paid across every current version before the `ORDER BY … LIMIT 20` prunes the result to a page. First, the `current_documents` view materialises a `ROW_NUMBER() OVER (PARTITION BY document_id)` window over every non-deleted version and filters to `rn = 1`, evaluated in full on every query with no caching. Second, since `order_key` and `source_locale` moved out of the version stream onto the document-grain `documents` table, the view now joins `documents` back to each current version to reunite the two grains; at 100k that join is a nested loop of 100,000 index lookups (around 80% of the query's shared-buffer traffic) and is what roughly doubled this path over the 2026-04-18 baseline.
+**The page of 20 grows with collection size on both engines.** PostgreSQL measures 6.8, 11.3, and 17.9 ms at 5k, 10k, and 20k, about 0.7 ms per 1,000 articles. MySQL measures 17.5, 30.7, and 59.0 ms, about 2.8 ms per 1,000, which is 2.7× PostgreSQL's time at 10k and 3.3× at 20k. At 100k the PostgreSQL page measures 172.7 ms, well above its realistic-range trend, and the sweep does not explain why.
 
-This is the real inflection point, and it still lands above the scale most Byline deployments reach: 32 ms at 10k, 135 ms at 50k, 276 ms at 100k. For public consumers it is largely moot, because public list views key on filter, sort, and page combinations that cache well at the reverse-proxy tier; it bites on admin list pagination over large collections, where 276 ms at 100k is past instant. The cheap first move is to defer the `documents` join until after the `LIMIT`, joining only the ≤ 20 rows that survive pagination (tracked in [issue #40](https://github.com/Byline-CMS/bylinecms.dev/issues/40)). If a collection climbs far enough that the `ROW_NUMBER()` window itself dominates, the endgame is **materialising `current_documents` as a table** (trigger-maintained or periodically refreshed), which folds the join into the stored row and erases the window recompute together, not a per-row JSONB cache.
+**Filter plus sort is the costliest read at realistic scale, and the two engines now differ most here.** PostgreSQL measures 15.2, 25.9, and 46.9 ms at 5k, 10k, and 20k, about 2.1 ms per 1,000 articles. MySQL measures 46.3, 93.6, and 186.7 ms, about 9.4 ms per 1,000, which is 3.6× PostgreSQL's time at 10k and 4.0× at 20k. PostgreSQL reads the page and its total in one statement; MySQL still runs a separate count. The filter is a leading-wildcard substring match (`'%storage%'`) that an ordinary index cannot serve, and it matches 1 article in 15. For public-facing search, use the full-text `SearchProvider` and not `$contains`.
 
-**Field filter plus sort is the most expensive cold path.** `findDocuments` with `$contains` and a field sort rises 25 → 163 → 455 → 530 ms; growth flattens sharply at the top (17% from 50k to 100k), because the top-N `LIMIT 20` heapsort and the LATERAL sort join are both bounded by the filter's result size rather than total document count. The absolute cost is dominated by the filter itself: `$contains` compiles to a leading-wildcard `ILIKE '%…%'`, and neither index on the column (the btree `idx_text_value` nor the full-text GIN over `to_tsvector('english', value)`) can serve a leading wildcard, so the plan runs a parallel sequential scan over `store_text`. The `documents` join described above sits on this path too. 530 ms at 100k is tolerable for an admin search box; the substring probe is what a `pg_trgm` GIN index on `store_text.value` would accelerate (a sub-item of [issue #40](https://github.com/Byline-CMS/bylinecms.dev/issues/40)), while public-facing search should go through the full-text `SearchProvider` rather than `$contains`.
+### Comparison with the 5 December sweep
 
-### Why development-machine numbers still tell you something
+A sweep on 5 December 2026 measured revision `e9ae6fc0`, before four changes to `findDocuments` shipped in v6.16.0. Its [summary](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-12-05-storage-sweep-summary.md) used the same machine, engines, fixture, and protocol. The two sweeps ran in different sessions, and the 7 December session measured batch and populate reads higher: a batch of 50 took 4–6 ms on 5 December and 7–12 ms on 7 December, and populate about 2 ms against 2.5–4.4 ms.
 
-A host can cache rendered pages or resolved documents. The [caching guide](../05-reading-and-delivery/06-caching.md) describes the reference application’s opt-in data cache and CDN middleware. Cache hit rates and concurrent request capacity depend on the deployment. The July sweep measured individual storage calls.
+To separate code from session, each engine was seeded once at 10,000 articles on 7 December and measured alternately with the adapters built at `e9ae6fc0` and at `da198d35`, two runs each. The cells are medians in milliseconds, from [`2026-12-07-revision-comparison-10k.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-12-07-revision-comparison-10k.md).
 
-Point reads and batch fetches stayed roughly flat as the fixture grew. List pagination and filtering with sort became more expensive. The [benchmark plan](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/benchmarks/storage/README.md#next-benchmark-and-read-path-review) sets out the comparison across adapters and the read-path code review that will use those measurements.
+| Operation | Engine | `e9ae6fc0`, run 1 | `e9ae6fc0`, run 2 | `da198d35`, run 1 | `da198d35`, run 2 |
+|---|---|---:|---:|---:|---:|
+| `getDocumentById`, full reconstruction | PostgreSQL | 2.13 | 2.12 | 1.69 | 1.68 |
+| | MySQL | 2.26 | 2.17 | 2.39 | 2.43 |
+| `getDocumentById`, `select: ['title']` | PostgreSQL | 1.00 | 1.29 | 1.02 | 1.01 |
+| | MySQL | 1.57 | 1.42 | 1.41 | 1.62 |
+| `findDocuments`, page 1 of 20 | PostgreSQL | 17.15 | 17.35 | 13.34 | 13.53 |
+| | MySQL | 32.83 | 24.33 | 31.45 | 31.16 |
+| `findDocuments`, `$contains` on title + sort by views | PostgreSQL | 54.02 | 54.12 | 26.62 | 26.96 |
+| | MySQL | 172.38 | 83.15 | 88.63 | 87.73 |
+| `getDocumentsByDocumentIds`, batch of 50 | PostgreSQL | 8.42 | 7.24 | 8.27 | 7.63 |
+| | MySQL | 9.07 | 8.95 | 9.92 | 8.51 |
+| `populateDocuments`, depth 2, 20 sources × 1 relation | PostgreSQL | 2.98 | 2.61 | 3.50 | 3.09 |
+| | MySQL | 2.86 | 3.48 | 2.46 | 4.02 |
+
+The comparison supports three statements, each limited to 10k and to two runs per revision.
+
+- **The comparison did not reproduce a twofold regression in batch or populate reads.** At 10k, the old revision also measured higher than it had on 5 December. The alternating runs do not establish identical performance: PostgreSQL populate measured 2.98 and 2.61 ms on the old revision against 3.50 and 3.09 ms on v7.0.0, and PostgreSQL full single-document reads moved the other way, from 2.13 and 2.12 ms to 1.69 and 1.68 ms. The cause of the cross-date difference remains unknown.
+- **PostgreSQL list reads are faster on v7.0.0.** The page of 20 went from about 17.3 to 13.4 ms, and filter plus sort from about 54.1 to 26.8 ms.
+- **MySQL list reads took longer on v7.0.0 for a collection that holds nearly all versions.** The page of 20 went from 24.33 to 31.31 ms, about 29% longer, and filter plus sort from 83.15 to 88.18 ms, about 6% longer. Each comparison uses the one retained old-revision run and the mean of two v7.0.0 runs. The first MySQL run at `e9ae6fc0` had a filter-plus-sort median of 172.38 ms and a p95 of 249.33 ms, and is excluded as a high-variance run. The direction is consistent with the earlier collection-scoping measurements described in [List-read changes in v6.16.0](#list-read-changes-in-v6-16-0). This comparison is between whole revisions, so it cannot isolate the contribution of that one change.
+
+### Where list time goes
+
+The [read-path trace](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-12-05-read-path-trace.md) recorded every statement in one list call per shape at 10k, and captured query plans. It ran at `e9ae6fc0`, so it describes the read path before v6.16.0, and the next section says which of its findings that release addressed. Each traced call is a single sample, so read it for proportions and not for timings. It found the following.
+
+- **The count and page statements dominate.** `findDocuments` ran six sequential statements: a count, the page, two locale lookups, the store-table union, and the meta rows. The count and the page took 83–92% of the wall time of the article lists on both engines. The locale lookups, field values, meta rows, and in-process reconstruction added 2.5–7.6 ms together. Reconstruction is not where list time goes.
+- **The count repeated the page's work.** For filter plus sort, the count took 22 of 51 ms on PostgreSQL and 42 of 94 ms on MySQL.
+- **The current-version window covered every version in the installation.** Both current-version views partition by `document_id` alone, so neither engine could apply the collection filter before the `ROW_NUMBER()` window. Historical versions are not marked deleted, so the window's input grows with saves as well as with documents. Listing a 200-document collection cost about half as much as listing the 10,000-document collection on PostgreSQL, and about 80% as much on MySQL.
+- **PostgreSQL joined `byline_documents` before `LIMIT`.** The page plan looked up `byline_documents` 10,000 times before its top-N sort, about 4 ms of a 9.4 ms page statement. MySQL sorted first and looked up only the 20 surviving rows.
+- **The substring filter dominated filter plus sort, and each engine paid for it differently.** PostgreSQL sequentially scanned every `byline_store_text` row in the database, about 15 ms of a 26 ms statement. MySQL probed `byline_store_text` once per windowed document, about 32 ms of a 51 ms statement. A PostgreSQL trigram index (`pg_trgm`) could serve the pattern, but the run did not test one and found no realistic-scale reason to add one.
+
+### List-read changes in v6.16.0
+
+Byline v6.16.0 changed `findDocuments` in response to the trace. The [read-path code review](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-12-read-path-review.md) records a before-and-after measurement for each change in its "Outcome" section, on the same machine and engines with 10,000 articles and 200 media. All figures in this table come from that file.
+
+| Change | What was measured at 10k | PostgreSQL | MySQL |
+|---|---|---:|---:|
+| The count no longer evaluates the field-sort join | Count statement of a sort-only list | 13.2 → 5.6 ms | 28.5 → 12.0 ms |
+| `findOne` skips the count (`skipTotal` hint) | Median of the adapter call for an exact-match lookup | 15.3 → 9.5 ms | 21.9 → 11.7 ms |
+| `findDocuments` and `getDocumentCountsByStatus` number only the listed collection's versions | One traced list of the 200-document collection | 8.0 → 3.0 ms | 20.8 → 3.1 ms |
+| The page and its total come from one statement (PostgreSQL only) | Median, page of 20 | 17.23 → 13.89 ms | Not adopted |
+| | Median, filter + sort | 45.96 → 26.95 ms | Not adopted |
+| | Median, sort only | 25.27 → 21.85 ms | Not adopted |
+
+Three qualifications apply to this table.
+
+- **Each row is a separate comparison made for one change.** The rows mix medians, single traced calls, and single statements, so do not subtract them from the sweep tables. The 7 December sweep measures all four changes together.
+- **MySQL keeps its separate count.** On MySQL the single-statement form improved filter plus sort (96.61 → 55.06 ms) but slowed the plain page of 20 (31.91 → 39.99 ms), so it was reverted there. A restructured MySQL page query is deferred in [issue #115](https://github.com/Byline-CMS/bylinecms.dev/issues/115).
+- **Collection scoping has a cost on MySQL.** For a collection holding about 98% of all versions, the MySQL page went from 25.1 to 31.5 ms and filter plus sort from 90.3 to 97.9 ms. That trade-off was accepted. On PostgreSQL the dominant collection was unchanged or faster.
+
+### Comparison with the July 2026 sweep
+
+An earlier sweep on 2026-07-21 measured PostgreSQL only: PostgreSQL 17 on an Apple M1 Pro, at 1k, 10k, 50k, and 100k, with the same fixture and query shapes. Its [summary](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-07-21-storage-cold-summary.md) carries the figures and an April baseline.
+
+Every PostgreSQL shape measured lower in December than in July at 10k and at 100k. The sweeps are not directly comparable. They ran on different hardware and PostgreSQL versions, and the July harness measured straight after seeding, a condition that inflates PostgreSQL list figures. The 5 December summary states that these measurements cannot separate hardware, engine, method, and code effects, and it attributes no direction to the difference.
+
+The July sweep is the only one that measured 50k. It recorded medians of 134.91 ms for the page of 20 and 455.08 ms for filter plus sort at that scale, under the July conditions described above. Treat those two figures as historical.
 
 ### What the sweep did not measure
 
-- **Write throughput.** Seed rate appears in the per-scale files for reference (~1,500 docs/sec at 100k) but is not the point of the sweep: Byline writes are editor-driven, not bulk.
-- **Warm-cache behaviour.** Caching sits above storage; the sweep exists to characterise the cold path.
-- **Concurrent clients.** The root-level `benchmarks/*.txt` files cover HTTP-tier concurrency with autocannon.
-- **Plan stability at scale.** Limited to single-iteration `EXPLAIN ANALYZE` captures. A plan-regression test would rerun the same explain periodically and diff it. Future work.
-- **Multi-collection graphs.** Populate was exercised with one relation per source. Wider graphs (5–10 relations per source) may scale differently. Worth a separate sweep when `hasMany` lands.
+- **Version history and other collections.** Every fixture document has one version, and the bench collections are alone in their database. The trace established that list cost follows the number of versions, not only the number of documents. Since v6.16.0 that means the versions in the listed collection.
+- **Localized fields.** The fixture has none. A filter or sort on a localized field uses a per-row locale-eligibility expression that the fixture never exercises.
+- **Published-mode reads and multiple locales.** The fixture is read in the current-version mode, in `en` only.
+- **Writes.** The sweep measured reads only. A separate measurement on 9 November 2026, PostgreSQL only at 10,000 documents, timed one single-locale save at a median of 9.93 ms ([`2026-11-09-storage-save-single-locale.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/benchmarks/storage/results/2026-11-09-storage-save-single-locale.md)). Bulk write throughput has not been measured.
+- **Concurrent clients and cached delivery.** Each sample is one call on an otherwise idle database. The root-level `benchmarks/*.txt` files record separate HTTP-tier runs with autocannon.
+- **Hosted databases.** Both engines ran on local loopback. The review estimates that sequential round trips would add several milliseconds per read on a hosted database, but no remote database was measured.
+- **Wider relation graphs.** Populate ran with one relation per source document. A graph with more relations per source, or with `hasMany` relations, has not been measured.
+- **Plan stability.** The trace captured plans once, at 10k. Nothing reruns those plans to detect a change.
 
 ## Architectural risks and mitigations
 
-### `current_documents` is the one place that scales with collection size
+### List reads are the one path that grows with collection size
 
-This is the strategic risk worth tracking. Two costs grow with the collection on every list-view query: the `ROW_NUMBER()` window evaluates every non-deleted version, and, since `order_key` and `source_locale` moved onto the document-grain `documents` table, the view's join back to `documents` runs one index lookup per current version. Both are roughly linear in non-deleted versions per collection. At the scales tested they stay within acceptable (276 ms page-list at 100k), but the growth is real; the join is the larger share today and roughly doubled the list path between the 2026-04-18 and 2026-07-21 sweeps.
+This is the risk to track. Single-document reads, batch reads, and populate did not grow with the collection in the [December 2026 sweep](#indicative-benchmarks). The two list shapes did, on both engines. At 20,000 articles the page of 20 measured 17.89 ms on PostgreSQL and 58.96 ms on MySQL, and filter plus sort measured 46.94 ms and 186.66 ms. At the theoretical 100,000-article point the page measured 172.73 ms and 334.43 ms, and filter plus sort 119.29 ms and 1,141.39 ms. Those figures are from v7.0.0 and include the v6.16.0 list-read changes.
 
-**The cheap mitigation** is to defer the `documents` join until after the page's `ORDER BY … LIMIT`, so it runs against the ≤ 20 surviving rows rather than the whole collection (tracked in [issue #40](https://github.com/Byline-CMS/bylinecms.dev/issues/40)). **The endgame**, if the window itself dominates, is to materialise `current_documents` as a table (trigger-maintained on every version insert and update, or refreshed on a cadence the workload tolerates), which folds the join into the stored row as well. The view definition and its consumers do not change; the view is replaced by a table of the same shape, so the change stays contained until a workload demands it.
+Three costs grow with the collection on a list read:
+
+- **The current-version window.** Since v6.16.0, `findDocuments` and `getDocumentCountsByStatus` read a collection-scoped derived table, so the `ROW_NUMBER()` window numbers the non-deleted versions of the listed collection. Historical versions are not marked deleted, so this input grows with every save as well as with every document. The two current-version views are unchanged and still number every version in the installation before a collection filter applies.
+- **The total.** The MySQL adapter runs a separate count statement that repeats the page statement's filtering. The PostgreSQL adapter reads the total from the page statement and counts separately only for an empty page beyond page 1.
+- **The `byline_documents` join on PostgreSQL.** `order_key` and `source_locale` live on the document-grain `documents` table, and the PostgreSQL plan joins that table to every current version before `ORDER BY … LIMIT`. In one plan at 10,000 articles this accounted for about 4.3 ms of a 9.6 ms page statement. MySQL's plan already performs the join after `LIMIT`.
+
+**Deferred mitigations.** Each of these is tracked in an open issue and has not been implemented:
+
+- Deferring the PostgreSQL `byline_documents` join until after `LIMIT` is tracked in [issue #40](https://github.com/Byline-CMS/bylinecms.dev/issues/40). The wall-time saving is unmeasured. A `pg_trgm` index for leading-wildcard filters remains an option in the same issue; the December run did not test one and found no realistic-scale reason to add it.
+- Partitioning both current-version views by `(collection_id, document_id)` is tracked in [issue #114](https://github.com/Byline-CMS/bylinecms.dev/issues/114). It requires a numbered core storage migration step in each adapter, and it would replace the collection-scoped derived table.
+- Returning the page and its total from one statement on MySQL, running independent reads concurrently, and sharing query-building SQL between the two adapters are tracked in [issue #115](https://github.com/Byline-CMS/bylinecms.dev/issues/115).
+
+The trigger recorded in issue #40 for taking up the performance items is a real large-collection deployment reporting slow admin list pagination.
+
+**Materialising `current_documents` as a table** (trigger-maintained or periodically refreshed) would remove the window recompute and fold the join into the stored row. The December read-path review does not recommend it on the current evidence, because the single-statement total and collection scoping address the measured costs without adding a write path. It stays available if a workload demands it: the view would be replaced by a table of the same shape.
 
 ### EAV write amplification at large fan-out
 
 A single update writes one row per leaf field per locale. A document with 50 leaves across 3 locales generates 150 store-row inserts, most of them unchanged carry-forwards from the previous version. Locale copy-forward already collapses the seven per-store `INSERT ... SELECT` statements into one transaction batch, so the dominant cost is rows per document rather than round trips.
 
-**No mitigation planned.** Byline writes are editor-driven and bounded by document size; the worst case is one editor saving one document. If a bulk-import path emerges, the right primitive is a streaming bulk-insert helper beneath `document-lifecycle`, not a change to the model.
+**No mitigation planned.** Byline writes are editor-driven and bounded by document size; the worst case is one editor saving one document. Write cost is mostly unmeasured: the only figure is the single-locale save timing listed under [what the sweep did not measure](#what-the-sweep-did-not-measure). If a bulk-import path emerges, the right primitive is a streaming bulk-insert helper beneath `document-lifecycle`, not a change to the model.
 
 ### `_id` discipline
 
@@ -436,10 +565,11 @@ The `_id` UUIDv7 on blocks and array items is **synthetic metadata**, not a data
 | Populate orchestration                   | `packages/core/src/services/populate.ts`                                                |
 | `IDocumentQueries` interface             | `packages/core/src/@types/db-types.ts`                                                  |
 | Database schemas                         | `packages/db-postgres/src/database/schema/index.ts`; `packages/db-mysql/src/database/schema/index.ts` |
-| Fresh baseline sources                   | `packages/db-postgres/src/database/migrations/`; `packages/db-mysql/src/database/migrations/` |
+| Fresh-install baselines (frozen SQL)     | `packages/db-postgres/migrations/`; `packages/db-mysql/migrations/`                     |
+| Drizzle development migrations           | `packages/db-postgres/src/database/migrations/`; `packages/db-mysql/src/database/migrations/` |
 | Existing-installation upgrades           | `packages/db-postgres/sql/`; `packages/db-mysql/sql/`                                   |
 | Path-liveness upgrade scripts            | `packages/db-postgres/sql/0006_soft_delete_path_liveness.sql`; `packages/db-mysql/sql/0001_soft_delete_path_liveness.sql` |
 | Current-version views                    | `byline_current_documents` and `byline_current_published_documents` in each adapter's schema and squashed baseline |
 | Reserved field names                     | `RESERVED_FIELD_NAMES` exported from `@byline/core`                                     |
 | Benchmark harness                        | `benchmarks/storage/harness/`                                                           |
-| Benchmark sweep results                  | `benchmarks/storage/results/2026-07-21-storage-cold-summary.md` (PostgreSQL characterization; links the 2026-04-18 baseline) |
+| Benchmark sweep results                  | `benchmarks/storage/results/2026-12-07-storage-sweep-summary.md` (PostgreSQL and MySQL, v7.0.0); `2026-12-05-storage-sweep-summary.md`, `2026-12-05-read-path-trace.md` and `2026-12-read-path-review.md` for the sweep, trace and review made before v6.16.0; `2026-07-21-storage-cold-summary.md` for the earlier PostgreSQL-only sweep |

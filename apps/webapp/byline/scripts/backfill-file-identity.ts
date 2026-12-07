@@ -26,7 +26,7 @@
  *
  * Options: --verify, --collection <path>, --dry-run, --limit <n>,
  * --batch-size <n>. Only rows written by the configured storage provider are
- * selected. See docs/04-collections/06-file-media-uploads.md.
+ * selected. See docs/04-collections/10-stored-file-content-identity.md.
  */
 
 import '../load-env.js'

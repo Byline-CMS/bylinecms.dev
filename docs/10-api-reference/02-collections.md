@@ -471,7 +471,7 @@ interface SingletonHooks {
 }
 ```
 
-Each slot accepts one function or an ordered array. `beforeSave` runs inside the locked write transaction and may mutate `data`; `afterSave` runs after commit and cannot roll back a persisted version or initial mapping.
+Each slot accepts one function or an ordered array. `beforeSave` runs after the lifecycle has checked the caller's revision and before the write transaction opens, and may mutate `data`. The transaction then rechecks the revision under lock; a stale save is rejected without running the hooks again. `afterSave` runs after commit and cannot roll back a persisted version or initial mapping.
 
 ### Save contexts
 

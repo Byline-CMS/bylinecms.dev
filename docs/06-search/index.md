@@ -100,7 +100,7 @@ Both built-in providers support:
 The current built-in SQL providers do not implement typo tolerance, spelling suggestions, semantic or vector retrieval, BM25 as a portable guarantee, facet aggregation, or structured `where` filtering. Facet and filter values are already present in the projection, but the query implementations do not use them yet. Check `provider.capabilities` before exposing an optional feature.
 
 Beyond that floor, two capabilities are under development. A Solr provider (BM25 ranking and
-facet aggregation) is running against a production institutional deployment and is expected
+facet aggregation) is running against a production deployment and is expected
 to upstream once it meets the conformance bar described in
 [Native search engines and backend portability](./08-native-engine-providers.md). Attachment
 extraction is on the same path: the deployment already extracts attachment text, persists the
@@ -121,6 +121,6 @@ capabilities.
 - [Portable multilingual analysis](./05-portable-analysis.md) explains logical terms, locale resolution, identifiers, expansion plug-ins, phrase plans, highlighting, and fingerprints.
 - [PostgreSQL and MySQL providers](./06-postgres-and-mysql.md) compares the two physical implementations and their operational behavior.
 - [Attachment extraction](./07-attachment-extraction.md) explains the concepts and lifecycle of extracting text from stored files, including what Byline provides today and what your application implements.
+- [Extraction provider contract](./10-extraction-provider-contract.md) is the reference for the provisional extraction types and helpers, the verified source read, and the provider conformance kit.
 - [Native search engines and backend portability](./08-native-engine-providers.md) explains how portable and native analysis divide responsibility, which behavior is guaranteed across providers, and what a provider change does and does not do.
 - [Semantic discovery and institutional standards](./09-semantic-discovery-and-institutional-standards.md) describes how Byline can support institutional repositories and collections through explicit capability layers and domain-appropriate standards profiles.
-- [Extraction provider contract](./10-extraction-provider-contract.md) is the reference for the provisional extraction types and helpers, the verified source read, and the provider conformance kit.

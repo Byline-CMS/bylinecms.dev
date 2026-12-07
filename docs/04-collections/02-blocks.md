@@ -65,7 +65,7 @@ field-level hooks and validation, localization per child field, relations
 | Storage | flat EAV rows; item identity (`_id`, `_type`) in `store_meta` (UUIDv7) |
 | Type generation | `packages/core/src/codegen/index.ts`: structural dedup of block contracts across collections; emits `<X>BlockData` (+ `AllLocales`) discriminated on `_type`, inside `declare module '@byline/generated-types'` |
 | Frontend registry | `apps/webapp/src/ui/byline/render-blocks.tsx`: exhaustive `switch (block._type)` with a `never` guard |
-| Reference blocks | `apps/webapp/byline/blocks/{richtext,photo,code,quote,faq}-block.ts` (+ `.admin.ts` where tailored; `faq-block.admin.ts` is the dotted schema-path reference) |
+| Reference blocks | `apps/webapp/byline/blocks/{richtext,photo,code,quote,faq,video,video-embed}-block.ts` (+ `.admin.ts` where tailored; `faq-block.admin.ts` is the dotted schema-path reference) |
 
 ---
 
@@ -263,7 +263,7 @@ export const attachmentsBlock = (opts: { location: string }) =>
 ```
 
 `upload.location` is boot-validated plain data; see
-[File / Media Uploads → Scope a field's storage location](./06-file-media-uploads.md).
+[File / Media Uploads → Scope a field's storage location](./06-file-media-uploads.md#5-scope-a-field-s-storage-location-upload-location).
 Factory instances dedupe to one generated block type (upload config is not
 part of the codegen contract). Keep the field *structure* identical across
 instances: structural drift forks the contract.

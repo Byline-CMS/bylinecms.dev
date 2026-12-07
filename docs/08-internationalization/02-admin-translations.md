@@ -11,19 +11,27 @@ Companions:
 - [The host i18n system](./01-host-i18n.md) — the public-site translation system this is deliberately kept separate from.
 - [Content locales](./03-content-locales.md) — the independent axis: what language a document publishes in, distinct from what language the admin renders in.
 
-The Byline admin shell renders end-to-end in English and French today, with
-hooks for plugins, custom fields, and extensions to register their own
-translations. This is the `@byline/i18n` package.
+This document covers the `@byline/i18n` package, which translates Byline's
+admin interface. Read it when you enable an admin language, translate strings in
+your own admin components, or ship translations from a plugin or custom field.
+The package bundles eight locales (`en`, `fr`, `es`, `de`, `it`, `zh-CN`, `ko`,
+and `th`), and plugins, custom fields, and extensions register their own
+translations alongside them.
 
 ## Package layout
 
 - **`@byline/i18n`** (root) — React-free: the `TranslationBundle` types,
   `mergeTranslations`, the ICU formatter, and locale resolution. Safe in server
-  contexts. Depends on `@byline/core` only, a leaf package.
+  contexts. It does not depend on `@byline/core`.
 - **`@byline/i18n/react`** — the single React barrel: `I18nProvider`,
   `useTranslation`, `LanguageMenu`.
-- **`@byline/i18n/admin`** — the built-in `byline-admin` namespace bundle (EN/FR)
-  plus the `adminTranslations({ locales })` factory.
+- **`@byline/i18n/admin`** — the built-in `byline-admin` namespace bundle for
+  the eight bundled locales, plus the `adminTranslations({ locales })` factory
+  and the `bundledLocales` list.
+- **`@byline/ai/i18n`** — a second bundled namespace, `byline-ai`, which holds
+  the [AI assistant](../09-admin-ui/06-ai-assistant.md)'s strings in the same
+  eight locales. Its `aiTranslations({ locales })` factory has the same shape as
+  `adminTranslations`, and you merge the two with `mergeTranslations`.
 
 The host integration lives in `@byline/host-tanstack-start`: per-request locale
 resolution (`src/i18n/resolve-locale.ts`), cookie helpers
@@ -36,7 +44,7 @@ resolution (`src/i18n/resolve-locale.ts`), cookie helpers
 Each entry is the minimal shape for one task. The **Edit** line tells you which
 file you actually change.
 
-## 1. Enable the bundled English admin
+### 1. Enable the bundled English admin
 
 Default registration. Every admin shell string ships in English; no per-locale
 work needed yet.
@@ -61,13 +69,14 @@ defineAdminConfig({
 requested code. Skipping it is a hard error at startup: the validator refuses to
 mount the admin without at least one registered locale.
 
-## 2. Add a second locale
+### 2. Add a second locale
 
 Every bundled translation lives in-package at
 `packages/i18n/src/admin/<code>.json`. To enable a locale, list its code in
 `i18n.admin.locales` and pass the same codes to
-`adminTranslations({ locales })`. Today's bundle ships `en` and `fr`; adding more
-is a one-file PR (drop a new JSON, add it to the bundle map).
+`adminTranslations({ locales })`. The bundle ships `en`, `fr`, `es`, `de`, `it`,
+`zh-CN`, `ko`, and `th`; the exported `bundledLocales` array lists them. To add
+another, add a JSON file and its entry in the bundle map.
 
 ```ts
 defineAdminConfig({
@@ -78,7 +87,7 @@ defineAdminConfig({
 })
 ```
 
-The `interface` block stays separate from the content-locale list: admin UI in
+The `admin` block stays separate from the content-locale list: admin UI in
 French does not force document content into French.
 `adminTranslations({ locales: ['xx'] })` throws at config time when the requested
 code is not bundled.
@@ -123,7 +132,7 @@ register or grammar a non-native author can't reliably self-check (CJK in
 particular). The mechanical scaffolding (parity test, boot validator) catches
 structural gaps; the native review catches register and naturalness.
 
-## 3. Translate a string in your own admin code
+### 3. Translate a string in your own admin code
 
 Inside any admin shell component or admin server fn output. Same hook everywhere.
 
@@ -132,11 +141,11 @@ import { useTranslation } from '@byline/i18n/react'
 
 export function PublishButton() {
   const { t } = useTranslation('byline-admin')
-  return <button>{t('actions.publish')}</button>
+  return <button>{t('common.actions.publish')}</button>
 }
 ```
 
-## 4. Contribute translations from your own code
+### 4. Contribute translations from your own code
 
 A custom component, a custom field, a plugin, a richtext extension — anything
 outside `@byline/admin` follows the same shape: per-locale JSON files inside your
@@ -145,7 +154,31 @@ own package (or host), plus a factory matching `adminTranslations`'s
 `mergeTranslations(...)`. See the
 [worked example](#worked-example-the-custom-media-list-view) below.
 
-## 5. ICU formatting (plurals, dates, numbers)
+Byline's own `@byline/ai` package uses this path. If your admin configuration
+registers the AI assistant, merge its `byline-ai` namespace for the same locales:
+
+```ts
+import { aiTranslations } from '@byline/ai/i18n'
+import { mergeTranslations } from '@byline/i18n'
+import { adminTranslations } from '@byline/i18n/admin'
+
+const locales = ['en', 'fr']
+
+defineAdminConfig({
+  i18n: {
+    admin: { defaultLocale: 'en', locales },
+    translations: mergeTranslations(
+      adminTranslations({ locales }),
+      aiTranslations({ locales }),
+    ),
+  },
+})
+```
+
+`aiTranslations` throws for a locale it does not bundle; `aiBundledLocales`
+lists the codes it ships.
+
+### 5. ICU formatting (plurals, dates, numbers)
 
 ICU MessageFormat works inline: the same syntax the host i18n already uses.
 
@@ -161,7 +194,7 @@ t('inbox.unread', { count: 3 })             // "3 unread messages"
 t('doc.publishedOn', { date: new Date() })  // "Published on May 28, 2026"
 ```
 
-## 6. Server-side translation (loaders, server fns)
+### 6. Server-side translation (loaders, server fns)
 
 Same translation surface from a server context. Returns a pre-bound
 `t(key, values)` for the request's resolved locale.
@@ -180,7 +213,7 @@ export const sendInvite = createServerFn({ method: 'POST' })
 The translator resolves the locale once per request from the same cascade the
 client uses (preferred_locale → cookie → `Accept-Language` → default).
 
-## 7. The language-switcher menu
+### 7. The language-switcher menu
 
 The built-in `<LanguageMenu>` mounts in the admin chrome. It reads the registered
 `i18n.admin.locales`, the current request locale, and calls the server fn
@@ -192,14 +225,14 @@ import { LanguageMenu } from '@byline/i18n/react'
 <LanguageMenu className="my-2" />   // to render it somewhere else, e.g. an Account card
 ```
 
-## 8. Set the locale on an admin user account
+### 8. Set the locale on an admin user account
 
-The Account page exposes a "Default language" field backed by
-`byline_admin_users.preferred_locale`. Toggling it updates the user record
+The Account page exposes an "Interface language" field backed by
+`byline_admin_users.preferred_locale`. Changing it updates the user record
 (cross-device) *and* writes the cookie (immediate). When `preferred_locale` is
-`null`, detection falls through to cookie / `Accept-Language` / default. The same
-field is surfaced on the admin-users list so a super-admin can pre-set a
-colleague's locale.
+`null`, detection falls through to cookie / `Accept-Language` / default. The
+admin-users create and update commands also accept `preferred_locale`, but the
+Users screens do not render a control for it.
 
 ## The contract surface
 
@@ -218,7 +251,8 @@ Six things compose the present surface:
 5. **The locale resolver** — `resolveAdminLocale({ preferred, cookie,
    acceptLanguage })`. A pure function the host calls once per request and threads
    into the provider.
-6. **The locale-persistence server fn** — `setAdminLocaleFn({ lng })`.
+6. **The locale-persistence server fn** — `setAdminLocaleFn({ data: { locale } })`,
+   where `locale` is a registered code or `null` to clear the preference.
    Updates the admin user record (if authenticated) AND the `byline_admin_lng`
    cookie. Cookie-only when no actor is present (e.g. the login page).
 
@@ -238,17 +272,17 @@ export type TranslationBundle = {
 ## The translation hook
 
 ```ts
-function useTranslation<NS extends Namespace>(namespace: NS): {
-  t: (key: string, values?: Record<string, unknown>) => string
-  locale: string
+function useTranslation(namespace: Namespace): {
+  t: (key: MessageKey, values?: TranslationValues) => string
+  locale: LocaleCode
 }
 ```
 
 The hook reads the registry off context, looks up `namespace`, and returns a `t`
 bound to it. The returned `t` always returns a `string`: never `undefined`,
-never a React element. Components that need rich-text interpolation (e.g. an `<a>`
-inside a translated paragraph) use a separate `<Trans>` component wrapping the
-same formatter. The hook throws if mounted outside `<I18nProvider>`; the provider
+never a React element. `@byline/i18n` does not ship a component for rich-text
+interpolation (for example an `<a>` inside a translated paragraph); split such a
+sentence into separately translated strings. The hook throws if mounted outside `<I18nProvider>`; the provider
 is mounted automatically by the host adapter's admin shell root.
 
 ## Server-side translation
@@ -368,10 +402,9 @@ flicker):
 ## Per-user locale preference
 
 `byline_admin_users.preferred_locale` (varchar 16, nullable; `null` = "use
-detection cascade") is surfaced in two places: the **Account preferences** page
-(a `Select` of admin locales plus a "Use browser default" option that sets
-the column back to `null`), and the **admin users list** (so a super-admin can
-set a colleague's default before they first log in). The server fn that updates
+detection cascade") is surfaced on the **Account preferences** page: a `Select`
+of admin locales plus a "Use browser default" option that sets the column back
+to `null`. The server fn that updates
 the column also writes the cookie, so the change is visible without a sign-out /
 sign-in cycle.
 
@@ -384,8 +417,8 @@ or data migration.
 A namespace is a flat string:
 
 - `byline-admin` — the built-in admin shell.
-- `byline-<package>` — every other Byline-shipped package
-  (`byline-richtext-lexical`, `byline-ai`, …).
+- `byline-<package>` — every other Byline-shipped package. `byline-ai`, from
+  `@byline/ai/i18n`, is the one that ships today.
 - `<your-org>-<plugin>` — third-party plugins (package name with `@`/`/`
   flattened).
 
@@ -414,13 +447,13 @@ i18n-agnostic: codes from core, mapping in admin. Form-level Zod defaults
 
 ## Bundling and code-splitting
 
-Every locale's bundle is part of the initial admin JS payload (~5 kB
-gzipped per locale of flat key→string JSON). Because the bundle map uses static
+Every bundled locale is part of the initial admin JS payload (roughly 13–15 kB
+gzipped per locale of flat key→string JSON for the `byline-admin` namespace). Because the bundle map uses static
 `import enJson from './en.json'` statements, the bundler sees a fixed-size set at
 build time. This payload is admin-only: it never reaches the public bundle,
-because the admin graph is code-split out via the `_byline` lazy route. Past
-roughly five locales, lazy locale loading (async loaders in place of the eager
-static-import map) becomes worth the added complexity.
+because the admin graph is code-split out via the `_byline` lazy route. Lazy
+locale loading (async loaders in place of the eager static-import map) is not
+implemented.
 
 ## Worked example: the custom media list view
 
@@ -433,12 +466,13 @@ setting that does not touch `@byline/admin`'s internals.
 apps/webapp/byline/collections/media/i18n/
 ├─ en.json
 ├─ fr.json
+├─ …          ← one file per admin locale (`es`, `de`, `it`, `ko`, `th`, `zh-CN`)
 └─ index.ts   ← exports `mediaAdminTranslations({ locales })` factory
               ← also exports MEDIA_ADMIN_NAMESPACE ('webapp-media-admin')
 ```
 
 The factory mirrors `adminTranslations()` (same shape, same validation, same
-`TranslationBundle` output):
+`TranslationBundle` output). The excerpt below shows two of the eight locales:
 
 ```ts
 // apps/webapp/byline/collections/media/i18n/index.ts
@@ -472,7 +506,9 @@ export function mediaAdminTranslations(
 }
 ```
 
-The host wires it once, in `apps/webapp/byline/i18n.ts`:
+The host wires it once, in `apps/webapp/byline/i18n.ts`. The reference file
+derives its locale codes from `byline/locales.ts` and also merges
+`aiTranslations`; this excerpt is reduced to two locales and the media bundle:
 
 ```ts
 import { mergeTranslations } from '@byline/i18n'
@@ -509,7 +545,9 @@ export function MediaListView({ data }: ListViewComponentProps) {
 ```
 
 `mergeTranslations` is associative and last-writer-wins at the
-`(locale, namespace, key)` granularity, with a dev-mode collision warning. Using
+`(locale, namespace, key)` granularity. It reports each replaced key to an
+optional `onCollision` callback, which you pass in an options object as the
+first argument. Using
 a distinct namespace (the recommended pattern) avoids collisions entirely. A
 third-party plugin in a separate package follows the exact same shape, exporting
 its own `{ locales }` factory the host imports and merges in `byline/i18n.ts`.

@@ -9,7 +9,7 @@ summary: "The load-bearing design decisions behind Byline: universal EAV storage
 Companions:
 - [Configuration](../01-getting-started/03-configuration.md) — where these architectural boundaries appear in an application's files and imports.
 - [Document Storage](./01-document-storage.md) — the complete typed EAV and immutable-versioning model.
-- [Content history and document controls](./05-content-history-and-document-controls.md) explains the rationale, historical guarantees, source-locale boundary, and future design questions.
+- [Content history and document controls](./05-content-history-and-document-controls.md) — the rationale, historical guarantees, source-locale boundary, and future design questions behind decision 3.
 - [API Reference](../10-api-reference/index.md) — exact configuration, collection, field, and Client SDK contracts built on these decisions.
 
 These are the load-bearing decisions behind Byline. Each is described in depth in
@@ -20,8 +20,9 @@ its own reference document; this page is the map.
 Byline stores every document in a general-purpose model that needs no
 per-collection tables and no migrations when a collection's shape changes. It
 resembles an entity-attribute-value store, partitioned by primitive type: typed
-`store_*` tables give proper column types, indexability, and full-text / GIN
-indexing, a meaningful advantage over a single JSONB-per-document blob. A custom
+`store_*` tables give proper column types and indexability (including, on
+PostgreSQL, full-text GIN indexing), a meaningful advantage over a single
+JSON-per-document blob. A custom
 path notation (`content.1.photoBlock.position`) addresses each value, and the
 storage layer flattens documents into rows on write and reconstructs them on
 read.
@@ -84,7 +85,7 @@ it is not supplied by the current version model.
 |---|---|---|---|---|
 | Field content | version | `store_*` | `createDocumentVersion` | ✅ each edit is a version |
 | Completeness ledger | version | `byline_document_version_locales` | computed during version persistence | preserved with the version |
-| Workflow status | version (in place) | `documentVersions.status` | `changeDocumentStatus` | partial (current value only) |
+| Workflow status | version (in place) | `byline_document_versions.status` | `changeDocumentStatus` | partial (current value only) |
 | `sourceLocale` | document | `byline_documents.source_locale` | creation; exceptional re-anchor operation | no per-version source snapshot |
 | `path` | document | `byline_document_paths` | `updateDocumentPath` | ❌ non-versioned |
 | `availableLocales` | document | `byline_document_available_locales` | `setDocumentAvailableLocales` | ❌ non-versioned |
@@ -127,10 +128,9 @@ config** (how it *renders*), with the admin config referencing the schema:
 
 ```ts
 // collections/pages/schema.ts  (server-safe, no UI concerns)
-import type { CollectionDefinition } from '@byline/core'
-import { defineWorkflow } from '@byline/core'
+import { defineCollection, defineWorkflow } from '@byline/core'
 
-export const Pages: CollectionDefinition = {
+export const Pages = defineCollection({
   path: 'pages',
   labels: { singular: 'Page', plural: 'Pages' },
   workflow: defineWorkflow({
@@ -152,7 +152,7 @@ export const Pages: CollectionDefinition = {
     { name: 'publishedOn', label: 'Published On', type: 'datetime', mode: 'datetime' },
     { name: 'featured', label: 'Featured', type: 'checkbox', optional: true },
   ],
-}
+})
 ```
 
 ```tsx

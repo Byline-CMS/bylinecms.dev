@@ -153,6 +153,7 @@ Both use a per-client cache. Lifecycle writes use the version to stamp `collecti
 | Method | Returns | Before first save |
 |---|---|---|
 | `get(options?)` | `Promise<SingletonDocument<TFields> \| null>` | `null` |
+| `getForEdit(options?)` | `Promise<EditableSingleton<TFields> \| null>` | `{ state: 'empty' }` |
 | `update(data, options)` | `Promise<UpdateSingletonResult>` | Creates the backing document, first version, and slot mapping |
 | `changeStatus(nextStatus, options)` | `Promise<ChangeStatusResult>` | `ERR_NOT_FOUND` |
 | `unpublish(options)` | `Promise<UnpublishResult>` | `ERR_NOT_FOUND` |
@@ -311,6 +312,8 @@ await settings.copyToLocale({
 | `findOne(options?)` | `Promise<ClientDocument<F> \| null>` | First matching current document. |
 | `findById(id, options?)` | `Promise<ClientDocument<F> \| null>` | Current document by logical ID. |
 | `findByPath(path, options?)` | `Promise<ClientDocument<F> \| null>` | Current document by locale-resolved path. |
+| `findByIdForEdit(id, options?)` | `Promise<EditableDocument<F> \| null>` | Current document with its observed `revision`, for a following write. |
+| `findForEdit(options?)` | `Promise<EditableFindResult<F>>` | Paginated current documents, each with its observed `revision`. |
 | `search(options)` | `Promise<ClientSearchResults>` | Ranked search scoped to this collection. |
 | `create(data, options?)` | `Promise<CreateDocumentResult>` | Creates a logical document and first immutable version. |
 | `update(id, data, options)` | `Promise<UpdateDocumentResult>` | Full-document replacement that creates a new immutable version. |
@@ -333,15 +336,19 @@ await settings.copyToLocale({
 | `placeTreeNode(id, options)` | `Promise<{ orderKey: string } & StructuralMutationReceipt>` | Places, reorders, or reparents one node in a tree collection. |
 | `removeFromTree(id, options)` | `Promise<StructuralMutationReceipt>` | Makes a tree document unplaced without deleting it. |
 | `getSubtree(options?)` | `Promise<TreeNode<F>[]>` | Reads a nested tree or subtree. |
+| `getSubtreeForEdit(options?)` | `Promise<EditableTreeNode<F>[]>` | Reads a nested tree or subtree of editable documents. |
+| `getTreeForEdit(options?)` | `Promise<{ forest: EditableTreeNode<F>[]; unplaced: EditableDocument<F>[] }>` | Reads the whole tree and the unplaced documents from one snapshot. |
 | `getAncestors(id, options?)` | `Promise<ClientDocument<F>[]>` | Reads root-first breadcrumbs excluding the queried node. |
 | `getTreeParent(id, options?)` | `Promise<TreeParentResult>` | Reads placed/root/child state with hidden-parent redaction. |
+
+The `…ForEdit` methods are described together under [Editable observations](#editable-observations).
 
 ## Current-document reads
 
 ### `find(options?)`
 
 ```ts
-handle.find<F = RegisteredFields>(options?: FindOptions<F>): Promise<FindResult<F>>
+handle.find<F = TFields>(options?: FindOptions<F>): Promise<FindResult<F>>
 ```
 
 ```ts
@@ -470,12 +477,14 @@ interface ClientDocument<F> {
   path: string
   status: string
   sourceLocale?: string
+  resolvedLocale?: string | null
   createdAt: Date
   updatedAt: Date
   createdBy?: string
   eventType?: string
   fields: F
   _restoreWarnings?: string[]
+  _unavailableBlocks?: UnavailableBlock[]
   availableLocales?: string[]
   _availableVersionLocales?: string[]
   _localeAgnostic?: boolean
@@ -489,11 +498,13 @@ interface ClientDocument<F> {
 | `path` | Locale-resolved document path. |
 | `status` | Workflow status of the returned version. |
 | `sourceLocale` | Stable content locale assigned when the document was created. |
+| `resolvedLocale` | Locale the fields were selected in. `null` marks a withheld public exact read, a `locale: 'all'` read, or a locale-agnostic version. |
 | `createdAt`, `updatedAt` | Version timestamps. |
 | `createdBy` | Actor ID that created this immutable version, when recorded. |
 | `eventType` | Lifecycle action that produced the version. |
 | `fields` | Collection field data. |
 | `_restoreWarnings` | Lenient reconstruction warnings. |
+| `_unavailableBlocks` | Stored blocks whose block type the current schema no longer declares, reported as typed entries instead of failing the read. See [Collection versioning](../04-collections/08-collection-versioning.md). |
 | `availableLocales` | Editor-advertised locale set stored at document grain. |
 | `_availableVersionLocales` | Derived locales structurally available on this returned version. |
 | `_localeAgnostic` | Indicates that the document has no localized content. |
@@ -693,18 +704,20 @@ Returns newest-first non-versioned system-field, status, tree, and deletion even
 ```ts
 handle.search(options: {
   query: string
+  fieldScope?: string[]
   matching?: SearchMatching
   locale?: string
   status?: 'published' | 'any'
   where?: QueryPredicate
   facets?: string[]
+  rangeFacets?: SearchRangeFacetRequest[]
   limit?: number
   offset?: number
   hydrate?: boolean
 }): Promise<ClientSearchResults>
 ```
 
-The collection path is implied by the handle. `hydrate: true` attaches a shaped `ClientDocument` to each authorized hit, read in the hit's own locale. Locale visibility follows `status`: a `published` search re-checks each hit's locale against the advertised-locale policy, and its `total` is the number of surviving hits on the returned page, with provider facets omitted.
+The collection path is implied by the handle. `hydrate: true` attaches a shaped `ClientDocument` to each authorized hit, read in the hit's own locale. Locale visibility follows `status`: a `published` search re-checks each hit's locale against the advertised-locale policy. `ClientSearchResults` is `{ hits, total, facets?, rangeFacets? }`. The provider's `total` and facets pass through unchanged, including for an ordinary public search, unless a restriction depends on the reader: a `beforeRead` predicate, or, in a zone search, member collections the actor cannot read. In that case `total` is the number of surviving hits on the returned page and both facet maps are omitted. `fieldScope` and `rangeFacets` are optional provider capabilities; a provider that does not support them rejects the call with `ERR_VALIDATION`.
 
 ### Zone search
 
@@ -712,11 +725,13 @@ The collection path is implied by the handle. `hydrate: true` attaches a shaped 
 client.search(options: {
   query: string
   zone: string
+  fieldScope?: string[]
   matching?: SearchMatching
   locale?: string
   status?: 'published' | 'any'
   where?: QueryPredicate
   facets?: string[]
+  rangeFacets?: SearchRangeFacetRequest[]
   limit?: number
   offset?: number
   hydrate?: boolean
@@ -779,6 +794,7 @@ handle.getSubtree<F>(options?: {
   locale?: string
   select?: string[]
   status?: 'published' | 'any'
+  localeVisibility?: 'public' | 'editorial'
 }): Promise<Array<{
   document: ClientDocument<F>
   depth: number
@@ -795,6 +811,7 @@ handle.getAncestors<F>(documentId: string, options?: {
   locale?: string
   select?: string[]
   status?: 'published' | 'any'
+  localeVisibility?: 'public' | 'editorial'
 }): Promise<ClientDocument<F>[]>
 ```
 
@@ -806,6 +823,7 @@ Returns ancestors root-first and excludes the queried document. Visibility break
 handle.getTreeParent(documentId: string, options?: {
   locale?: string
   status?: 'published' | 'any'
+  localeVisibility?: 'public' | 'editorial'
 }): Promise<{
   placed: boolean
   parentDocumentId: string | null

@@ -9,7 +9,7 @@ summary: "How a Lexical field decides which structures it accepts, how that diff
 Companions:
 - [Fields](../04-collections/01-fields.md) — how a `richText` field is declared on the schema side and configured on the admin side.
 - [Admin-config registration](./02-admin-config-registration.md) — how the admin and editor configuration reaches the browser, and why it is code-split away from public routes.
-- [Admin interface i18n](../08-internationalization/index.md) — the translation system the editor's notices use.
+- [Admin interface translations](../08-internationalization/02-admin-translations.md) — the translation system the editor's notices use.
 
 A richtext field in Byline is a Lexical editor configured by a list of extensions. Read this document when you are narrowing a field — a title that should hold no headings, a caption that should hold no tables — or when you need to know what will happen to documents already written under a wider configuration.
 
@@ -162,7 +162,7 @@ cd apps/webapp && pnpm tsx byline/scripts/richtext-scan.ts
 :::warning[The scan reads content but is not free of side effects]
 The script imports `byline/server.config.ts` to resolve the collection registry and a database connection, and that module applies pending search and analytics migrations as a deliberate startup step. The scan reads every stored value and writes none, but running it applies any migration the configured providers have outstanding.
 
-This matters on a 6.0 upgrade in particular: `@byline/search-postgres` ships a repair migration that empties the search index on an affected installation, which then needs a rebuild before search returns results. Run the scan against a staging copy, or check first with the pre-flight query in [Upgrading from 5.2 to 6.x](../01-getting-started/09-upgrading-to-v6.md#check-before-you-upgrade).
+This matters on a 6.0 upgrade in particular: `@byline/search-postgres` ships a repair migration that empties the search index on an affected installation, which then needs a rebuild before search returns results. Run the scan against a staging copy, or check first with the pre-flight query in the retired guide [Upgrading from 5.2 to 6.x](https://github.com/Byline-CMS/bylinecms.dev/blob/main/docs-retired/09-upgrading-to-v6.md#check-before-you-upgrade).
 :::
 
 The script reads every value in `byline_store_json` — every document, every version including archived ones, every locale — matches each against the manifest, and reports per collection:
@@ -209,7 +209,7 @@ Capabilities are measured by building the editor rather than by inspecting the c
 
 ## Upgrading from 5.x
 
-The 6.0 release replaced `EditorSettings.options` with no alias and made extension removal decide what a field accepts. [Upgrading from 5.2 to 6.x](../01-getting-started/09-upgrading-to-v6.md) carries the registration mapping table, the before-and-after preset, and the order to run the pre-flight scan in.
+The capability model on this page dates from the 6.0 release, which replaced `EditorSettings.options` with no alias and made extension removal decide what a field accepts. Nothing changed in this area in 7.0. If you are bringing an installation forward from 5.x, the retired guide [Upgrading from 5.2 to 6.x](https://github.com/Byline-CMS/bylinecms.dev/blob/main/docs-retired/09-upgrading-to-v6.md) carries the registration mapping table, the before-and-after preset, and the order to run the pre-flight scan in.
 
 ## Not yet shipped
 

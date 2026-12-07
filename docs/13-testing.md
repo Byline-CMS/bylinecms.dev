@@ -13,6 +13,9 @@ Companions:
 Two test suites, two commands:
 
 - **`pnpm test`** — unit tests across every package. Pure CPU, no database needed.
+  The `@byline/storage-s3` suite additionally runs live conformance against an
+  S3-compatible server when `BYLINE_S3_TEST_ENDPOINT` is set, as it is in CI,
+  and skips that part locally.
 - **`pnpm test:integration`** — database-backed storage, client, search, analytics,
   and CLI provisioning tests. Adapter and client suites use dedicated
   `byline_test` PostgreSQL and MySQL databases; CLI tests create their own
@@ -37,9 +40,8 @@ cp packages/analytics-mysql/.env.test.example packages/analytics-mysql/.env.test
 cd postgres && ./postgres.sh up -d  # start the container
 cd ../mysql && ./mysql.sh up -d      # start MySQL
 cd ..
-pnpm db:init       # create byline_dev (one-time)
-pnpm db:init:test  # create byline_test (one-time)
-pnpm db:init:test:mysql
+pnpm db:init:test        # drop and recreate the PostgreSQL byline_test database (one-time)
+pnpm db:init:test:mysql  # drop and recreate the MySQL test database (one-time)
 
 # Every test run
 pnpm test              # unit suites — no DB
@@ -58,27 +60,36 @@ temporary `byline_cli_*_test` databases and roles on the local database servers.
 |---|---|---|
 | `@byline/core` | ✅ vitest `--mode=node` | — |
 | `@byline/auth` | ✅ vitest `--mode=node` | — |
-| `@byline/admin` | ✅ vitest `--mode=node` | — |
+| `@byline/admin` | ✅ vitest `--mode=jsdom`, then `--mode=node` | — |
 | `@byline/ai` | ✅ vitest `--mode=node` | — |
 | `@byline/cli` | ✅ vitest `--passWithNoTests` | ✅ PostgreSQL and MySQL provisioning |
-| `@byline/host-tanstack-start` | ✅ vitest `--mode=node` | — |
+| `@byline/host-tanstack-start` | ✅ vitest `--mode=jsdom`, then `--mode=node` | — |
+| `@byline/richtext-lexical` | ✅ vitest `--mode=jsdom`, then `--mode=node` | — |
+| `@byline/i18n` | ✅ vitest `--mode=node` | — |
+| `@byline/ui` | ✅ `node --test` source and CSS guards | — |
 | `@byline/client` | ✅ vitest `--mode=node` (`*.test.node.ts`) | ✅ vitest `--mode=integration` (`*.integration.test.ts`) |
 | `@byline/db-postgres` | ✅ vitest `--mode=node` | ✅ adapter tests and shared storage conformance |
-| `@byline/db-mysql` | ✅ vitest `--mode=node` | ✅ shared storage conformance against MySQL |
+| `@byline/db-mysql` | ✅ vitest `--mode=node` | ✅ adapter tests and shared storage conformance against MySQL |
+| `@byline/storage-local` | ✅ vitest `--mode=node` | — |
+| `@byline/storage-s3` | ✅ vitest `--mode=node`; live S3 conformance when `BYLINE_S3_TEST_ENDPOINT` is set | — |
+| `@byline/extraction-conformance` | ✅ vitest `--mode=node` | — |
+| `@byline/search-analysis` | ✅ vitest `--mode=node` | — |
 | `@byline/search-postgres` | ✅ vitest `--mode=node` | ✅ shared search conformance against PostgreSQL |
 | `@byline/search-mysql` | ✅ vitest `--mode=node` | ✅ shared search conformance against MySQL |
 | `@byline/analytics` | ✅ vitest `--mode=node` | — |
 | `@byline/analytics-agent` | ✅ size and privacy contract tests | — |
 | `@byline/analytics-postgres` | ✅ bundled migration drift tests | ✅ shared analytics conformance against PostgreSQL |
 | `@byline/analytics-mysql` | ✅ bundled migration drift tests | ✅ shared analytics conformance against MySQL |
+| `@byline/webapp` | ✅ vitest `--mode=jsdom`, then `--mode=node` | — |
 
 Only integration-mode suites write to the test databases. Unit suites do not
 require a database server.
 
-`pnpm test` (root) runs `turbo run test`. `pnpm test:integration` (root) runs
-`turbo run test:integration --concurrency=1`. The concurrency flag serialises
-suites that share a database so their cleanup cannot erase another suite's
-fixtures mid-run.
+`pnpm test` (root) runs `turbo run test`. `pnpm test:integration` (root) first
+runs `turbo run test:prepare --filter=@byline/db-mysql`, which installs core on
+the MySQL test database, and then `turbo run test:integration --concurrency=1`.
+The concurrency flag serialises suites that share a database so their cleanup
+cannot erase another suite's fixtures mid-run.
 
 ## Development and test databases
 
@@ -110,23 +121,32 @@ The PostgreSQL storage and client suites share this isolation strategy:
 
 MySQL global setup calls its adapter installer on a designated `_test` database. To rebuild an old disposable test database explicitly, run `pnpm db:init:test:mysql`. Per-file cleanup truncates the baseline's core tables on one connection. The core journal and unrelated tables survive.
 
-Both `@byline/client` and `@byline/db-postgres` use the same vitest config shape (`globalSetup`, `setupFiles`, `fileParallelism: false`, `maxWorkers: 1`, and `isolate: false`), so the isolation story is identical across packages.
+`@byline/client`, `@byline/db-postgres`, and `@byline/db-mysql` use the same vitest config shape in integration mode (`globalSetup`, `setupFiles`, `fileParallelism: false`, `maxWorkers: 1`, and `isolate: false`), so files run serially in one worker in each of those packages.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every pull request and on direct pushes to `develop` / `main`. Two jobs:
+`.github/workflows/ci.yml` runs on every pull request, on direct pushes to `develop`, and on manual dispatch (`gh workflow run ci.yml --ref <branch-or-tag>`). Pushes to `main` do not trigger it, because `main` only receives fast-forwards of commits that already ran on `develop`. Four jobs:
 
 - **lint-and-typecheck** — `pnpm install --frozen-lockfile` → `pnpm byline:generate:check` → `pnpm docs:check` → `pnpm lint` → `pnpm typecheck` → `pnpm knip` → `pnpm knip:exports` → `pnpm test:scripts`.
-- **test-suite** — boots PostgreSQL and MySQL service containers with
-  `byline_test` pre-created, writes `.env.test` files from the job-level env
-  block, and builds the workspace packages. It checks the CLI templates and
-  package artifact, runs `pnpm test`, the sign-in transport check, and
-  `pnpm test:integration`, then repeats storage and analytics conformance with
-  `TZ=Asia/Kathmandu` to verify timezone-independent behavior.
+- **test-suite** — boots PostgreSQL 18 and MySQL 8.0 service containers with
+  `byline_test` pre-created, plus an S3-compatible object store, and builds the
+  workspace packages with `pnpm build:packages`. It runs the `@byline/ui` CSS
+  build check, checks the CLI templates and package artifact, and writes
+  `.env.test` files from the job-level env block. It then runs `pnpm test`, the
+  webapp's sign-in transport and built-server status checks,
+  `pnpm test:integration`, and the CLI's `check:storage-release`, and finally
+  repeats storage and analytics conformance with `TZ=Asia/Kathmandu` to verify
+  timezone-independent behavior.
+- **postgres-cutover-floor** — runs the CLI's PostgreSQL coexistence,
+  inspection, operations, online-migration, and startup integration tests
+  against PostgreSQL 15, the oldest server major the storage commands support.
+- **mysql-core-storage** — runs the CLI's MySQL format, install, adoption, and
+  upgrade integration tests against a matrix of MySQL 8.0.16, 8.0.46, 8.4.13,
+  and 9.7.1.
 
-Both jobs skip when the head commit starts with `chore(release):` so version-bump pushes from `pnpm version-packages` don't trigger redundant runs. Tag pushes (`git push --tags`) and `gh release create` aren't listened to at all, so the local-only release flow stays silent.
+A pushed release commit (`chore(release): X.Y.Z`) runs the full workflow like any other `develop` push. Tag pushes (`git push --tags`) and `gh release create` do not trigger runs.
 
-`concurrency: cancel-in-progress` cancels superseded runs on the same branch: quick fix-up pushes don't queue behind older builds.
+The workflow's `concurrency` group cancels superseded runs on the same ref, so quick fix-up pushes don't queue behind older builds. A pushed release commit is the exception: it gets its own group keyed by commit SHA and is never cancelled, because the release process gates npm publication on that exact run.
 
 When branch protection is enabled in repo settings, CI becomes a hard gate with no workflow change required.
 

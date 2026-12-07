@@ -14,7 +14,7 @@ Companions:
 
 Passkeys let existing Byline administrators sign in using a device credential manager or a compatible security key. Use this guide to enable them on your installation, manage your own credentials, or help another administrator recover access.
 
-A passkey is a WebAuthn credential: Byline stores its public key, while the authenticator keeps the private key. Passkeys are optional in Byline 6.8.0. Every account retains password sign-in, including super-admins; this feature does not create passwordless accounts or require a second factor after a password.
+A passkey is a WebAuthn credential: Byline stores its public key, while the authenticator keeps the private key. Passkeys are optional. Every account retains password sign-in, including super-admins; this feature does not create passwordless accounts or require a second factor after a password.
 
 ## Requirements
 

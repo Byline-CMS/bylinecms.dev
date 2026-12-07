@@ -9,8 +9,6 @@ summary: "Add Byline to an existing TanStack Start application with 'byline init
 Companions:
 - [Getting started](./index.md) — the two routes into a running Byline instance, and where to go next.
 - [Development environment and example application](./02-development-environment.md) — clone this repo and run `apps/webapp`, the reference application the installer's scaffold mirrors.
-- [Upgrading from 3.21 to 4.x](./04-upgrading-to-v4.md) — the application-side migration guide when you move an existing installation to 4.x.
-- [Upgrading from 4.19 to 5.x](./06-upgrading-to-v5.md) — the fenced application and database cutover for existing installations; the CLI baseline is only for fresh databases.
 
 The Byline CLI (`@byline/cli`) installs Byline into an existing TanStack Start
 application. It prompts for installation and configuration options (where to
@@ -31,9 +29,9 @@ configured example application without touching your own code.
 |---|---|
 | `byline init` | The full installer. Detects what is already in place, then runs the remaining phases. |
 | `byline setup` | Database provisioning and seeding only, for an application you wired by hand. Touches no project files. |
-| `byline storage status` | Inspects the PostgreSQL journal or scans an unjournaled installation for adoption evidence. |
-| `byline storage adopt` | Records a verified PostgreSQL checkpoint after you fence writers. |
-| `byline storage migrate` | Applies pending PostgreSQL migrations to a journaled database. |
+| `byline storage status` | Inspects the core migration journal of a PostgreSQL or MySQL database, or scans an unjournaled installation for adoption evidence. |
+| `byline storage adopt` | Records a verified core checkpoint after you fence writers. |
+| `byline storage migrate` | Applies pending core migrations to a journaled database. |
 | `byline doctor` | Read-only. Reports which installation phases are complete. |
 
 These commands run through your package runner without a global install: for
@@ -242,6 +240,8 @@ package and connection variable are not added.
 
 Dedicated setup inspects the target before provisioning. A missing or empty target can receive the fresh baseline. Setup refuses an occupied target even with `--force`.
 
+For an intentional rebuild, use `byline setup --force --reset --i-mean-it`. This path skips that inspection, drops the database, reapplies the fresh baseline, and loses all existing content.
+
 PostgreSQL fresh installs use the exact matching `@byline/db-postgres/migrations` runner and the adapter's frozen SQL baseline. In a transaction the runner creates the core objects and records native checkpoint 0015 in `public.byline_core_migrations`. Before provisioning, the MySQL installer checks MySQL 8.0.16 or later with a connection-local temporary table. It compares the catalog format and verifies that the server rejects a row that violates a CHECK constraint. The migration identity needs CREATE TEMPORARY TABLES. Select a database with the utf8mb4_0900_ai_ci collation. MySQL dedicated setup uses the matching adapter's frozen 0010 baseline and records each DDL stage in its core journal. If setup loses its connection, repeat it with the existing login. The adapter checks the committed schema before resuming. An unexpected definition requires a scoped repair or a fenced restore. Search and analytics have their own migration histories.
 
 If your PostgreSQL host already manages other tables, you can install core into its existing `public` schema:
@@ -272,7 +272,7 @@ Supervised adoption and migration display the target and ask you to confirm that
 | 4 | Empty or unrelated database, available for installation after setup preflight |
 | 1 | Inspection failure or operator intervention required |
 
-Exit code 1 covers several states: `partial` (catalog or content discrepancies), `inaccessible` (connection, session or privilege failure), `interrupted`, `newer`, `corrupt` and `unsupported-engine`. The first line of output names the state, for example `postgres app.public: partial (catalog); observed unknown, target 15`. Read that state when a script needs to tell a database that needs reconciling from one it could not reach.
+Exit code 1 covers several states: `partial` (catalog or content discrepancies), `inaccessible` (connection, session or privilege failure), `interrupted`, `newer`, `corrupt` and `unsupported-engine`. The first line of output names the state, for example `postgres app.public: partial (catalog); observed unknown, target 15, pending none.` Read that state when a script needs to tell a database that needs reconciling from one it could not reach.
 
 The storage commands connect with the `pg` driver. When your connection URL uses `sslmode=require`, which is the default for some hosted providers such as Neon, `pg` prints a deprecation warning. The current driver treats `require` as `verify-full`, and its next major version will adopt the weaker libpq meaning. Use `sslmode=verify-full` to keep the current certificate verification and remove the warning. Use `uselibpqcompat=true&sslmode=require` only if you want libpq's behaviour now.
 
@@ -298,12 +298,6 @@ byline storage migrate --database postgres --online-only \
 
 Promote only on exit zero. With no pending work the command needs no fleet declaration. Otherwise the job checks every pending step against every declared writer and worker release under the core lock. A fenced step or untested release stops the entire set before any DDL. If an eligible step fails during execution, keep promotion stopped and run status. Earlier steps may already be committed. Give the application its ordinary runtime credentials when it starts. A host without a release phase can run the same command in a one-shot init job. The initial cutover ships only the fenced 0015 baseline.
 
-
-
-For an intentional rebuild, use
-`byline setup --force --reset --i-mean-it`. This path skips the inspection
-above, drops the database, reapplies the fresh baseline, and loses all existing
-content.
 
 ## Technical notes
 
@@ -378,6 +372,8 @@ declarations are planned at `^x.y.z`. Unbounded ranges and tags such as
 links are never replaced: the linked workspace package must resolve locally
 and satisfy the same range, otherwise the dependency phase blocks for manual
 repair.
+
+### MySQL online migrations and unattended setup
 
 A managed MySQL patch update can pass the installation format check immediately. An online migration still requires release-workload evidence for that exact server patch and every deployed writer release. If that evidence is missing, the deployment job stops before applying the pending set. Use the supervised procedure with writers fenced or deploy a release carrying the new evidence.
 

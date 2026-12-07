@@ -7,10 +7,10 @@ summary: "Why Byline separates immutable content from current document controls,
 # Content history and document controls
 
 Companions:
-- [Document Storage](./01-document-storage.md) describes version storage and reconstruction.
-- [Auditability](../07-auth-and-security/02-auditability.md) describes the records for content authorship and mutable operations.
-- [Administering content locales](../08-internationalization/04-administering-locales.md) explains default-locale changes and explicit re-anchoring.
-- [Content locales](../08-internationalization/03-content-locales.md) defines completeness, fallback, and advertised languages.
+- [Document Storage](./01-document-storage.md) — version storage and reconstruction.
+- [Auditability](../07-auth-and-security/02-auditability.md) — the records for content authorship and mutable operations.
+- [Administering content locales](../08-internationalization/04-administering-locales.md) — default-locale changes and explicit re-anchoring.
+- [Content locales](../08-internationalization/03-content-locales.md) — completeness, fallback, and advertised languages.
 
 Byline keeps immutable content history alongside audited mutable workflow and document controls. Read this when you are evaluating that boundary, deciding where a new attribute belongs, or determining what a historical version can reproduce.
 

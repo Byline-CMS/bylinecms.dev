@@ -154,7 +154,7 @@ export const NewsAdmin = defineAdmin(News, {
 ```tsx
 import type { FieldAdornmentSlotProps } from '@byline/core'
 
-function Hint({ name }: FieldAdornmentSlotProps) {
+function Hint(_props: FieldAdornmentSlotProps) {
   return <p className="text-xs text-gray-500">Editable in any locale; defaults from primary locale.</p>
 }
 
@@ -283,11 +283,18 @@ Schema-side. Field hooks receive `ctx.setFieldValue(path, value)` for cross-fiel
   hooks: {
     beforeChange: ({ value, path, data, setFieldValue }) => {
       if (value !== true) return
-      // Checking this item unchecks every other item's `featured`.
-      const ownIndex = path.match(/^items\[(\d+)\]/)?.[1]
+      // Checking this item unchecks every other item's `featured`. `path`
+      // selects this item by stable id (`items[id=…]`), or by position
+      // (`items[2]`) when the item carries no `_id`.
+      const ownItem = path.slice(0, path.indexOf(']') + 1)
       ;(data.items ?? []).forEach((item: any, index: number) => {
-        if (String(index) !== ownIndex && item?.featured === true) {
-          setFieldValue(`items[${index}].featured`, false)
+        // Same rule as the form: an id selector needs a nonempty string id
+        // with no '.', '[' or ']'; anything else is addressed by position.
+        const id = item?._id
+        const usableId = typeof id === 'string' && id !== '' && !/[.[\]]/.test(id)
+        const itemPath = usableId ? `items[id=${id}]` : `items[${index}]`
+        if (itemPath !== ownItem && item?.featured === true) {
+          setFieldValue(`${itemPath}.featured`, false)
         }
       })
     },
@@ -401,7 +408,7 @@ A helper that returns slot components has the same shape. The webapp's `SummaryL
 | `beforeField` | Adornment between label and input. | `FieldAdornmentSlotProps` |
 | `afterField` | Adornment between input and help text. | `FieldAdornmentSlotProps` |
 
-**Slot prop shapes.** Every slot prop interface extends `FieldSlotBaseProps`, which carries the field's `name`, `path`, `value`, `id` (HTML), and the underlying field definition. The two replacement slots add specifics:
+**Slot prop shapes.** Every slot prop interface extends `FieldSlotBaseProps`, which carries the underlying `field` definition, the field's `path`, its current `value`, its current `error` message when there is one, and the HTML `id` of the field element. The two replacement slots add specifics:
 
 ```ts
 // FieldInputSlotProps (Field replacement)
@@ -409,7 +416,7 @@ A helper that returns slot components has the same shape. The webapp's `SummaryL
   onChange: (value: any) => void   // call this to write a new value
   defaultValue?: any
   placeholder?: string
-  // …plus the base props (name, path, value, id, field, etc.)
+  // …plus the base props (field, path, value, error, id)
 }
 
 // FieldLabelSlotProps
@@ -505,7 +512,7 @@ fields: {
 }
 ```
 
-At render time the field-renderer resolves the editor component admin-side first (the compact editor wins over the global registration), and that component reads `field.editorConfig` from the schema (the compact preset). The result is an editor that offers the compact toolbar and accepts only the compact set of structures, with no special wiring required. The same applies across helper kinds: a schema-side `publishedOnField()` and a future `publishedOnAdmin()` would coexist the same way.
+At render time the field-renderer resolves the editor component admin-side first (the compact editor wins over the global registration), and that component reads `field.editorConfig` from the schema (the compact preset). The result is an editor that offers the compact toolbar and accepts only the compact set of structures, with no special wiring required. The same applies across helper kinds: a schema-side `publishedOnField` and a future `publishedOnAdmin()` would coexist the same way.
 
 ### Conditional visibility (`condition`)
 
@@ -559,7 +566,7 @@ Both receive a `FieldHookContext`:
 
 **`setFieldValue` semantics.** It writes *another* field's value in the form store. It is a **raw** write (the target field's own hooks do not run, which forecloses hook recursion), but it is otherwise a normal form edit: it emits a `field.set` patch (so the write persists on save), marks the form dirty, and store-subscribed widgets re-render immediately. Paths use the same dot + bracket notation as `ctx.path`.
 
-**Worked example: mutual exclusivity across array items.** A collection carries a `files` array where each item can request a generated thumbnail, but only *one* file may be the thumbnail source. Checking one item's box must uncheck the others. `ctx.path` carries the item's index, so the hook knows which item it is:
+**Worked example: mutual exclusivity across array items.** A collection carries a `files` array where each item can request a generated thumbnail, but only *one* file may be the thumbnail source. Checking one item's box must uncheck the others. `ctx.path` begins with the selector of the item being edited — `files[id=…]` for an item with a stable `_id`, `files[2]` for one without — so the hook knows which item it is:
 
 ```ts
 // schema.ts — inside the files array's item group
@@ -573,11 +580,16 @@ Both receive a `FieldHookContext`:
     // field.set patches, so they persist on save.
     beforeChange: ({ value, path, data, setFieldValue }) => {
       if (value !== true) return
-      const ownIndex = path.match(/^files\[(\d+)\]/)?.[1]
+      const ownItem = path.slice(0, path.indexOf(']') + 1)
       const items: any[] = Array.isArray(data.files) ? data.files : []
       items.forEach((item, index) => {
-        if (String(index) !== ownIndex && item?.filesGroup?.generateThumbnail === true) {
-          setFieldValue(`files[${index}].filesGroup.generateThumbnail`, false)
+        // Same rule as the form: an id selector needs a nonempty string id
+        // with no '.', '[' or ']'; anything else is addressed by position.
+        const id = item?._id
+        const usableId = typeof id === 'string' && id !== '' && !/[.[\]]/.test(id)
+        const itemPath = usableId ? `files[id=${id}]` : `files[${index}]`
+        if (itemPath !== ownItem && item?.filesGroup?.generateThumbnail === true) {
+          setFieldValue(`${itemPath}.filesGroup.generateThumbnail`, false)
         }
       })
     },

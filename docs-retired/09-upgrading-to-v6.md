@@ -7,10 +7,10 @@ summary: "Upgrade an existing Byline installation to 6.x: repair an incomplete P
 # Upgrading from 5.2 to 6.x
 
 Companions:
-- [Richtext field capabilities](../09-admin-ui/04-richtext-capabilities.md) — the full model behind the richtext change, including the manifest and scan APIs this guide invokes.
-- [Indexing and reindexing](../06-search/02-indexing-and-reindexing.md) — how `reindex()` rebuilds a collection, and where provider migrations are applied.
+- [Richtext field capabilities](../docs/09-admin-ui/04-richtext-capabilities.md) — the full model behind the richtext change, including the manifest and scan APIs this guide invokes.
+- [Indexing and reindexing](../docs/06-search/02-indexing-and-reindexing.md) — how `reindex()` rebuilds a collection, and where provider migrations are applied.
 - [Upgrading from 4.19 to 5.x](./06-upgrading-to-v5.md) — the previous step in the upgrade chain, which a 4.x installation must complete first.
-- [PostgreSQL and MySQL search providers](../06-search/06-postgres-and-mysql.md) — the driver-owned schema and analyzer metadata this upgrade repairs.
+- [PostgreSQL and MySQL search providers](../docs/06-search/06-postgres-and-mysql.md) — the driver-owned schema and analyzer metadata this upgrade repairs.
 
 Byline 6 changes two things that need a deliberate response, and they are unrelated to each other. A richtext field's resolved editor now decides which structures the field accepts, not merely which controls it offers. Separately, `@byline/search-postgres` ships a migration that repairs installations whose search schema was left incomplete by an earlier release.
 
@@ -65,7 +65,7 @@ const { applied } = await migrate(db.pool, { log: (m) => logger.info(m) })
 // applied: [2]  (empty when already up to date)
 ```
 
-**Edit:** `apps/webapp/byline/server.config.ts`, which already calls `migrate()` on the adapter's existing pool. The three supported ways to apply the stream — by hand for managed PostgreSQL, a deliberate `migrate()` call, or `autoMigrate` in development — are described in [Provider migrations](../06-search/02-indexing-and-reindexing.md#provider-migrations).
+**Edit:** `apps/webapp/byline/server.config.ts`, which already calls `migrate()` on the adapter's existing pool. The three supported ways to apply the stream — by hand for managed PostgreSQL, a deliberate `migrate()` call, or `autoMigrate` in development — are described in [Provider migrations](../docs/06-search/02-indexing-and-reindexing.md#provider-migrations).
 
 The migration is independent of provider selection. A host that calls `migrate()` from `@byline/search-postgres` applies `0002` whichever provider is registered on `ServerConfig.search`, but only the PostgreSQL index is touched — an installation that has since moved to a different provider needs no rebuild.
 
@@ -82,7 +82,7 @@ console.log(report)
 // { collectionPath: 'docs', documents: 240, indexed: 240 }
 ```
 
-An operator with the `collections.<path>.reindex` ability can do the same from the collection's list view where the admin config registers `ReindexButton`. Reindexing is synchronous and pages through 100 published documents at a time, which suits small and medium collections; see [Rebuild a collection](../06-search/02-indexing-and-reindexing.md#rebuild-a-collection) for the full contract.
+An operator with the `collections.<path>.reindex` ability can do the same from the collection's list view where the admin config registers `ReindexButton`. Reindexing is synchronous and pages through 100 published documents at a time, which suits small and medium collections; see [Rebuild a collection](../docs/06-search/02-indexing-and-reindexing.md#rebuild-a-collection) for the full contract.
 
 ---
 
@@ -160,7 +160,7 @@ export function configureMinimalEditor<T extends { extensions?: any }>(c: T): T 
 export const LexicalRichTextMinimal = lexicalEditor(configureMinimalEditor)
 ```
 
-Extension references are not JSON-safe and would break tsx-loaded seeds, so removal lives on the admin side and reaches a single field through `FieldAdminConfig.editor`. Settings stay on the schema side. [Richtext field capabilities](../09-admin-ui/04-richtext-capabilities.md) covers the two-sided model and which extension owns which node.
+Extension references are not JSON-safe and would break tsx-loaded seeds, so removal lives on the admin side and reaches a single field through `FieldAdminConfig.editor`. Settings stay on the schema side. [Richtext field capabilities](../docs/09-admin-ui/04-richtext-capabilities.md) covers the two-sided model and which extension owns which node.
 
 Bold, italic and inline code are the exception: they are `TextNode` formats rather than node types, so they have no node to unregister and cannot be constrained by either half.
 
@@ -200,7 +200,7 @@ src/lib/richtext-capability-targets.ts
 
 The page is served only in development, so it needs a running application and a browser session.
 
-For the scan, drive the published APIs directly — they are shipped exports and carry none of this problem: `buildManifest` and `capabilitiesFor` from `@byline/richtext-lexical`, and `scanDocument` and `summarise` from the runtime-free `@byline/richtext-lexical/scan` subpath. [Using the APIs directly](../09-admin-ui/04-richtext-capabilities.md#using-the-apis-directly) shows both halves.
+For the scan, drive the published APIs directly — they are shipped exports and carry none of this problem: `buildManifest` and `capabilitiesFor` from `@byline/richtext-lexical`, and `scanDocument` and `summarise` from the runtime-free `@byline/richtext-lexical/scan` subpath. [Using the APIs directly](../docs/09-admin-ui/04-richtext-capabilities.md#using-the-apis-directly) shows both halves.
 :::
 
 The first command mounts every richtext field's editor in jsdom, records the node types each registered, and writes `byline/generated/richtext-capabilities.json`. It reaches only the admin configuration graph — no database, no server configuration — so it is genuinely read-only and needs no browser and no running application. Run it with the v6 packages installed: it measures what the resolved editor accepts, and a 5.x editor registers a different set of nodes.
@@ -221,7 +221,7 @@ Run the scan against a staging copy, or run the pre-flight query first and treat
 
 The scan exits non-zero if any value would open read-only, **or** if any field's capabilities could not be measured, so it can gate a deployment. Exit zero is not the same as no findings: content that will be *adapted* is reported and does not fail the run, because adaptation preserves the text and needs no intervention. Read the adaptation count rather than only the exit status — it tells you how much content editors will see change under them, which may still be worth announcing.
 
-If the scan reports content that will open read-only, restore the extension that owns it for that field, or migrate the content, before deploying. [Checking existing content](../09-admin-ui/04-richtext-capabilities.md#checking-existing-content) documents the report format, the interactive equivalent at `/admin/richtext-capabilities`, and the `@byline/richtext-lexical/scan` API for hosts that need their own workflow.
+If the scan reports content that will open read-only, restore the extension that owns it for that field, or migrate the content, before deploying. [Checking existing content](../docs/09-admin-ui/04-richtext-capabilities.md#checking-existing-content) documents the report format, the interactive equivalent at `/admin/richtext-capabilities`, and the `@byline/richtext-lexical/scan` API for hosts that need their own workflow.
 
 ---
 

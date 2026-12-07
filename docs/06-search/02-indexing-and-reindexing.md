@@ -56,7 +56,7 @@ export default defineHooks({
   afterStatusChange: ({ documentId }) => search().indexDocument(documentId),
   afterUnpublish: ({ documentId }) => search().indexDocument(documentId),
   afterSystemFieldsChange: ({ documentId, requested }) =>
-    requested.path ? search().indexDocument(documentId) : undefined,
+    requested.path || requested.availableLocales ? search().indexDocument(documentId) : undefined,
   afterDelete: ({ documentId }) => search().removeFromIndex(documentId),
 })
 ```

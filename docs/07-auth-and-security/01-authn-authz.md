@@ -162,7 +162,7 @@ Anonymous readers see nothing, because no tenant matches `'__none__'`. If a tena
 
 Editors can keep a version in draft until it is ready, then publish it directly or [schedule publication](../11-scheduling/02-scheduled-publication.md) for a future time.
 
-Scheduled publication requires both `collections.<path>.changeStatus` and `collections.<path>.publish` when an editor schedules, reschedules, or re-confirms a document. Byline records that authorization in `last_authorized_by` and does not re-check the editor's current abilities when the recurring task fires. This retained-authorization policy means that disabling or deleting an admin account does not revoke schedules that the account already authorized. Account offboarding must therefore include reviewing the Scheduled Publications admin listing, filtering by that account ID, and cancelling any pending schedules that should no longer run. The publication itself still uses the normal status lifecycle, including workflow validation, hooks, automatic archival, and audit.
+Scheduled publication requires both `collections.<path>.changeStatus` and `collections.<path>.publish` when an editor schedules, reschedules, or re-confirms a document. Byline records that authorization in `last_authorized_by` and does not re-check the editor's current abilities when the recurring task fires. This retained-authorization policy means that disabling or deleting an admin account does not revoke schedules that the account already authorized. Account offboarding must therefore include reviewing the Scheduled Publications admin listing for schedules whose Authorizer column names that account, and cancelling any pending schedules that should no longer run. The listing has no authorizer filter control; adding the `lastAuthorizedBy=<account id>` search parameter to its URL narrows it to one account. The publication itself still uses the normal status lifecycle, including workflow validation, hooks, automatic archival, and audit.
 
 ### 7. Recipe — soft-delete hide
 
@@ -320,10 +320,11 @@ class AdminAuth {
   readonly isSuperAdmin: boolean
   hasAbility(ability: string): boolean
   assertAbility(ability: string): void          // throws AuthError if missing
-  assertAbilities(...abilities: string[]): void
+  assertAbilities(abilities: readonly string[]): void
 }
 
 interface RequestContext {
+  sessionId?: string   // verified login identity; absent in script and seed contexts
   actor: Actor
   requestId: string
   locale?: string
@@ -367,13 +368,15 @@ admin.users.create
 admin.roles.update
 admin.permissions.read
 admin.activity.read
+analytics.read
+ai.use
 ```
 
 The flat-string choice is deliberate: it is what the role editor renders as a checkbox tree, what `assertAbility` checks, and what `admin_permissions` stores as one row per (role, ability) grant. CASL-style structured `{ subject, action }` pairs were considered and rejected: they complicate the role editor without payoff at this scope.
 
 **The `AbilityRegistry`.** `AbilityRegistry` (`packages/auth/src/abilities.ts`) is the single load-bearing abstraction. Every subsystem that wants to gate behaviour behind a permission registers its abilities at `initBylineCore()` time. Two consumers feed off it:
 
-- **Runtime** — `assertAbility('collections.pages.publish')` is a flat set-membership check on `actor.abilities`. The registry validates keys in dev mode (warns on unregistered keys); the check itself does not consult it.
+- **Runtime** — `assertAbility('collections.pages.publish')` is a flat set-membership check on `actor.abilities`. The check does not consult the registry. The registry is consulted when a role's grants are saved: `admin-permissions.setRoleAbilities` rejects any key that is not registered.
 - **Admin UI** — the role-ability editor enumerates registered abilities, grouped by `group`, as a checkbox tree. No hand-wiring per plugin.
 
 Collections auto-contribute their abilities at registration time:
@@ -390,7 +393,11 @@ singletons.<path>.{ read, update, publish, changeStatus }
 
 There is no singleton `create` ability because `update()` materialises an empty slot under the same update permission used by later saves. There is no public delete operation, and no `reindex` ability because singleton search indexing is not shipped. The kind-aware namespace means that a stale or mistyped grant such as `collections.site-settings.update` cannot authorize the `site-settings` singleton.
 
-`@byline/admin` registers its own abilities (`admin.users.*`, `admin.roles.*`, `admin.permissions.*`, and the read-only `admin.activity.read` that gates the [system activity area](./02-auditability.md#the-system-activity-area)) the same way, via `register*Abilities()` exports. Future plugins follow the same pattern: register at init time, assert at call sites. The core knows nothing plugin-specific while still rendering a complete admin UI.
+`@byline/admin` registers its own abilities (`admin.users.*`, `admin.roles.*`, `admin.permissions.*`, the read-only `admin.activity.read` that gates the [system activity area](./02-auditability.md#the-system-activity-area), and `analytics.read` / `analytics.maintain` for the [analytics](../12-analytics/index.md) views and maintenance) the same way. Each module exports a `register*Abilities()` function, and `registerAdminAbilities(core.abilities)` calls all of them from your server configuration after `initBylineCore()` returns.
+
+`@byline/ai` contributes one ability, `ai.use`, which gates the [AI assistant](../09-admin-ui/06-ai-assistant.md). You register it with `registerAiAbilities(core.abilities)` from `@byline/ai`. No role holds `ai.use` by default, so grant it to each role that should see the assistant.
+
+Future plugins follow the same pattern: register at init time, assert at call sites. The core knows nothing plugin-specific while still rendering a complete admin UI.
 
 ### Two-layer access control
 
@@ -405,7 +412,7 @@ There is no singleton `create` ability because `update()` materialises an empty 
 
 CASL's *ideas* (subject + action + conditions) are useful here; CASL itself is not adopted. CASL rules are code; flat abilities are data. Storing compiled CASL rules in a database and editing them from a UI was rejected as awkward at best.
 
-The six Quick Reference recipes above cover the common Layer-2 patterns end-to-end. The deeper mechanics of the hook itself are documented in [Read-side scoping](#read-side-scoping-the-beforeread-hook).
+The six Quick reference recipes above cover the common Layer-2 patterns end-to-end. The deeper mechanics of the hook itself are documented in [Read-side scoping](#read-side-scoping-the-beforeread-hook).
 
 ### The enforcement boundary
 
@@ -435,9 +442,9 @@ Call sites:
 **`assertAdminActor` (admin management).** Policy:
 
 - Always requires a present `AdminAuth` actor, no anonymous path.
-- Asserts the specific module ability: `admin.users.*`, `admin.roles.*`, `admin.permissions.*`, `admin.activity.read`.
+- Asserts the specific module ability: `admin.users.*`, `admin.roles.*`, `admin.permissions.*`, `admin.activity.read`, `analytics.read`, `analytics.maintain`.
 
-Called inside every `*Command` in `@byline/admin/admin-{users,roles,permissions,account}`. The transport wrappers (the matching server fns under `packages/host-tanstack-start/src/server-fns/admin-{users,roles,permissions,account}/`) carry no policy: they resolve `RequestContext` and delegate. The exception is `admin.activity.read`: the activity area owns no AdminStore command (it reads the document db adapter's `findAuditLog` directly), so its `assertAdminActor` call lives in the host server fn `getSystemActivityLog` rather than in an `@byline/admin` command.
+Called inside every `*Command` in `@byline/admin/admin-{users,roles,permissions,account}`. The transport wrappers (the matching server fns under `packages/host-tanstack-start/src/server-fns/admin-{users,roles,permissions,account}/`) carry no policy: they resolve `RequestContext` and delegate. The exception is `admin.activity.read`: the activity area owns no AdminStore command (it reads the document db adapter's `findAuditLog` directly), so its `assertAdminActor` call lives in the host server fn `getSystemActivityLog` rather than in an `@byline/admin` command. The analytics server fns under `packages/host-tanstack-start/src/server-fns/analytics/` assert `analytics.read` and `analytics.maintain` the same way.
 
 ### The documented escape hatches
 
@@ -559,7 +566,7 @@ export function passwordSignInProtection(store: AdminStore, signingSecret: strin
 }
 ```
 
-Assign the helper's result to `passwordSignIn` alongside `sessionProvider` when calling `initBylineCore()`, and include `protection.limiter.cleanupTask` in `recurringTasks`. For example, first create `const protection = passwordSignInProtection(adminStore, signingSecret)`, then configure `passwordSignIn: protection` and `recurringTasks: [protection.limiter.cleanupTask]`, preserving other registered tasks. Start `startBylineScheduler(core)` in the host server entry, or arrange external `runDueTasks(core)` invocations for hosts that suspend or scale to zero. Configuration imports never start timers or database cleanup. Core boot rejects missing registration of the built-in limiter's required cleanup task and adapters without scheduler support. Registration alone does not prove that a runner has started; check the scheduler's task health after deployment. Custom limiters with native TTL expiry may omit `requiredCleanupTask`. Apply the new Drizzle migration in development, or `packages/db-postgres/sql/0011_add-sign-in-rate-limits.sql` / `packages/db-mysql/sql/0006_add-sign-in-rate-limits.sql` for an existing production installation, before enabling this configuration. Both adapters add `byline_admin_sign_in_rate_limits` and expose `adminStore.signInRateLimits`.
+Assign the helper's result to `passwordSignIn` alongside `sessionProvider` when calling `initBylineCore()`, and include `protection.limiter.cleanupTask` in `recurringTasks`. For example, first create `const protection = passwordSignInProtection(adminStore, signingSecret)`, then configure `passwordSignIn: protection` and `recurringTasks: [protection.limiter.cleanupTask]`, preserving other registered tasks. Start `startBylineScheduler(core)` in the host server entry, or arrange external `runDueTasks(core)` invocations for hosts that suspend or scale to zero. Configuration imports never start timers or database cleanup. Core boot rejects missing registration of the built-in limiter's required cleanup task and adapters without scheduler support. Registration alone does not prove that a runner has started; check the scheduler's task health after deployment. Custom limiters with native TTL expiry may omit `requiredCleanupTask`. The limiter stores its counters in `byline_admin_sign_in_rate_limits`, which both adapters expose as `adminStore.signInRateLimits`. Both fresh-install baselines create that table (`packages/db-postgres/migrations/0015_baseline.sql` and `packages/db-mysql/migrations/0010_baseline.sql`). For an existing installation, run `byline storage status` before enabling this configuration and follow [Fresh baselines, rebuilds, and upgrades](../01-getting-started/01-cli.md#fresh-baselines-rebuilds-and-upgrades). The historical scripts `packages/db-postgres/sql/0011_add-sign-in-rate-limits.sql` and `packages/db-mysql/sql/0006_add-sign-in-rate-limits.sql` apply only to a legacy installation that the inspection reports as not yet at the adoption checkpoint.
 
 The default limiter uses two shared, fixed-window budgets:
 
@@ -619,7 +626,7 @@ Wired into:
 
 **Composition rules:**
 
-- **Hook predicate AND user `where`.** The adapter applies the separately compiled filter lists with implicit AND. A user passing `where: { status: 'draft' }` against Recipe 1 (owner-only drafts) sees only their own drafts: both clauses apply.
+- **Hook predicate AND user `where`.** The adapter applies the separately compiled filter lists with implicit AND. A user passing `where: { status: 'draft' }` against Quick reference entry 4 (owner-only drafts) sees only their own drafts: both clauses apply.
 - **Compilation stays separate.** Permissive caller parsing cannot weaken, drop, or pre-seed strict hook filters; only the final adapter filter lists are combined.
 - **`void` means "no scoping".** Use it for the superuser / unconditional-read branch. Do not return an empty object `{}`; strict security-predicate parsing rejects it.
 - **Return `false` to deny every row.** Byline normalises `false` to `{ id: { $in: [] } }`, which remains a valid explicit form. The predicate compiles to an always-false condition without asking the database to cast a sentinel string to UUID; throwing would collapse the endpoint instead of producing the natural empty result. Multiple hook results combine with logical AND, so a later hook cannot weaken a denial.
@@ -656,7 +663,7 @@ Typical patterns:
 
 `afterRead` runs after populate on the source document, so hooks observe the fully populated tree. Hooks that perform their own reads must thread `readContext` back through (`client.collection(…).find({ _readContext: readContext })`) so recursion limits and the authenticated operation stay coherent.
 
-See [Collections — Lifecycle hooks](../04-collections/index.md#lifecycle-hooks) for the broader hook surface (create / update / delete / status-change / unpublish), and Quick Reference recipe 10 for a worked masking example.
+See [Collections — Lifecycle hooks](../04-collections/index.md#lifecycle-hooks) for the broader hook surface (create / update / delete / status-change / unpublish), and Quick reference entry 11 for a worked masking example.
 
 ### Admin UI surface
 
@@ -693,29 +700,31 @@ the Postgres adapter's namespacing convention. See
 ```
 admin_users
   id                       uuid     pk
-  vid                      uuid              -- version id
-  given_name               text
-  family_name              text
-  username                 text     unique
-  email                    text     unique
-  password                 text              -- argon2id PHC string
+  webauthn_user_handle     varchar(43) unique -- nullable; set at first passkey enrollment
+  session_version          int               -- authentication generation (`sv`)
+  vid                      int               -- edit revision
+  given_name               varchar(100)
+  family_name              varchar(100)
+  username                 varchar(64)  unique
+  email                    varchar(254) unique
+  password                 varchar(255)      -- argon2id PHC string
   remember_me              boolean
   last_login               timestamptz
-  last_login_ip            inet
+  last_login_ip            varchar(45)
   failed_login_attempts    int
   is_super_admin           boolean
   is_enabled               boolean
   is_email_verified        boolean
   preferred_locale         varchar(16)       -- nullable; admin interface
                                              -- language for this editor.
-                                             -- See docs/Internationalization
+                                             -- See the Internationalization section
   created_at, updated_at   timestamptz
 
 admin_roles
   id                       uuid     pk
-  vid                      uuid
-  name                     text
-  machine_name             text     unique
+  vid                      int
+  name                     varchar(128)
+  machine_name             varchar(128) unique
   description              text
   order                    int
   created_at, updated_at   timestamptz
@@ -733,7 +742,7 @@ admin_permissions
   unique (admin_role_id, ability)
 
 admin_refresh_tokens                       -- JwtSessionProvider only
-  id, admin_user_id, sid, token_hash, issued_at, expires_at, revoked_at, rotated_to_id, ...
+  id, admin_user_id, sid, token_hash, session_version, issued_at, expires_at, revoked_at, rotated_to_id, ...
 ```
 
 Native authentication also uses `admin_login_sessions` for stable login identity and revocation, `admin_passkey_credentials` for public keys and credential metadata, and `admin_passkey_attempts` for single-use verification and management authorization. All live table names carry the `byline_` prefix. Each account has one nullable `webauthn_user_handle`, allocated at first enrollment and shared by all its credentials. It is an opaque random identifier, not an email address, and survives removal and re-enrollment. Deleting an account leaves its credential records ownerless and unusable, retaining their reserved credential identities. See [Passkeys](./03-passkeys.md) for upgrade scripts and cleanup behavior.

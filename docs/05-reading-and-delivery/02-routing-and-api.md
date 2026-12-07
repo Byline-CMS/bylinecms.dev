@@ -144,9 +144,9 @@ The architecture is four layers, top to bottom:
                               ▼
 ┌──────────────────────────────────────────────────────────────────┐
 │ Infrastructure adapters                                          │
-│   packages/db-postgres        IDbAdapter                         │
+│   packages/db-postgres/-mysql IDbAdapter                         │
 │   packages/storage-local/-s3  IStorageProvider                   │
-│   packages/admin/-jwt-session JwtSessionProvider                 │
+│   packages/admin              JwtSessionProvider                 │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -164,7 +164,7 @@ Per-collection document operations against the universal storage layer. All of t
 |---------------|--------|--------------------------------------------------------------------------------------------------|
 | `list.ts`     | `GET`  | Paginated, sortable, filterable list view; respects `CollectionAdminConfig.columns`.             |
 | `get.ts`     | `GET`  | Single document by id, with optional `populate` / `depth` / `locale`.                            |
-| `create.ts`   | `POST` | Create document version from `{ data, patches }`.                                                |
+| `create.ts`   | `POST` | Create a document and its first version from whole-document `data`.                              |
 | `update.ts`   | `POST` | Apply `DocumentPatch[]` to the current version, write a new version.                             |
 | `delete.ts`   | `POST` | Soft-delete (lifecycle delete via the storage adapter).                                          |
 | `status.ts`   | `POST` | Workflow transition (`PATCH-shape`); validates against `defineWorkflow` config.                  |
@@ -173,7 +173,7 @@ Per-collection document operations against the universal storage layer. All of t
 | `upload.ts`   | `POST` | Field-level file upload; full pipeline documented in [File / Media Uploads](../04-collections/06-file-media-uploads.md). |
 | `utils.ts`    | —      | `serialise()` helpers shared across the above.                                                   |
 
-The table above is the core document surface. Feature-specific operations ship alongside it as further files in the same directory, each following the same thin-wrapper pattern: `duplicate.ts` and `restore-version.ts`; `reorder.ts` (see [Orderable collections](../04-collections/index.md#orderable-collections)); `reindex.ts` (see [Indexing and reindexing](../06-search/02-indexing-and-reindexing.md)); `copy-to-locale.ts` and `delete-locale.ts` (see [Internationalization](../08-internationalization/index.md)); and `tree.ts` / `tree-mutation.ts` / `tree-read.ts` (see [Document Trees](../04-collections/04-document-trees.md)). See `packages/host-tanstack-start/src/server-fns/collections/` for the canonical file list.
+The table above is the core document surface. Feature-specific operations ship alongside it as further files in the same directory, each following the same thin-wrapper pattern: `duplicate.ts` and `restore-version.ts`; `reorder.ts` (see [Orderable collections](../04-collections/index.md#orderable-collections)); `reindex.ts` (see [Indexing and reindexing](../06-search/02-indexing-and-reindexing.md)); `copy-to-locale.ts` and `delete-locale.ts` (see [Internationalization](../08-internationalization/index.md)); `tree.ts` / `tree-mutation.ts` / `tree-read.ts` (see [Document Trees](../04-collections/04-document-trees.md)); `audit.ts` (see [Auditability](../07-auth-and-security/02-auditability.md)); `scheduled-publication.ts` (see [Scheduled publication](../11-scheduling/02-scheduled-publication.md)); and `set-list-view-preference.ts`, which stores an admin user's list-view choice. See `packages/host-tanstack-start/src/server-fns/collections/` for the canonical file list.
 
 ### `auth/` — sign-in / sign-out / session
 
@@ -181,7 +181,9 @@ The table above is the core document surface. Feature-specific operations ship a
 |-------------------|--------|------------------------------------------------------------------|
 | `sign-in.ts`      | `POST` | Password + JWT issue via `JwtSessionProvider`.                   |
 | `sign-out.ts`     | `POST` | Revoke refresh token, clear cookies.                             |
-| `current-user.ts` | `GET`  | Resolve and return the current `AdminAuth` actor for the route.  |
+| `current-user.ts` | `GET`  | Resolve and return the current `AdminAuth` actor for the route. Also exports the non-throwing `getCurrentAdminSessionSoft` and `getCurrentAdminUserSoft` variants. |
+| `renew.ts`        | `POST` | Explicit renewal of an expired admin access credential (`renewAdminSession`). |
+| `passkeys.ts`     | `GET` / `POST` | Passkey capability, sign-in, password proof, enrollment, and management functions. See [Passkeys](../07-auth-and-security/03-passkeys.md). |
 
 ### `admin-users/`, `admin-roles/`, `admin-permissions/`, `admin-account/`
 
@@ -196,12 +198,26 @@ Administrative management of the auth subsystem. Each handler delegates to the m
 
 (See `packages/host-tanstack-start/src/server-fns/admin-*/` for the canonical file list.)
 
+### Other areas
+
+The remaining directories under `server-fns/` follow the same pattern. Each is exported from `@byline/host-tanstack-start/server-fns/<area>`.
+
+| Area | Functions | Purpose |
+|---|---|---|
+| `singletons/` | `get`, `update`, `change-status`, `unpublish`, `history`, `find-by-version`, `restore-version`, `copy-to-locale`, and the four scheduled-publish files | Document operations for a singleton, which has no caller-supplied document id. See [Singletons](../04-collections/09-singletons.md). |
+| `preview/` | `enablePreviewModeFn`, `disablePreviewModeFn`, `getPreviewStateFn` | Set, clear, and read the preview cookie. See [Client SDK § Preview mode](./01-client-sdk.md#preview-mode-admin-draft-viewing-on-the-public-host). |
+| `i18n/` | `getActiveLocaleFn`, `setAdminLocaleFn` | Read and set the admin interface locale. |
+| `admin-activity/` | `get` | The system-wide activity report. See [Auditability](../07-auth-and-security/02-auditability.md). |
+| `analytics/` | `queries`, `preferences`, `maintenance` | Dashboard queries, per-user dashboard preferences, and event maintenance. See [Analytics](../12-analytics/index.md). |
+| `ai/` | `executeAiAssist`, `getAiAssistDiscovery` | The AI assistant's run and discovery functions. The browser reaches them through `aiAssistTransport` from `@byline/host-tanstack-start/integrations/byline-ai-assistant`, and the server requires the `ai.use` ability. See [AI assistant](../09-admin-ui/06-ai-assistant.md). |
+
 ## Anatomy of a server function
 
-A representative handler, `collections/get.ts`:
+A representative handler, abridged from `collections/get.ts`:
 
 ```ts
 const getDocumentFn = createServerFn({ method: 'GET' })
+  .middleware([adminSessionMiddleware])
   .validator((input: { collection: string; id: string; locale?: string; depth?: number }) => input)
   .handler(async ({ data }) => {
     const { collection: path, id, locale, depth } = data
@@ -211,7 +227,8 @@ const getDocumentFn = createServerFn({ method: 'GET' })
 
     const client = getAdminBylineClient()        // @byline/client, server-side
     const handle = client.collection(path)
-    const doc = await handle.findById(id, { locale, depth, populate: ... })
+    // The edit view needs the document's revision, so it uses the editable read.
+    const doc = await handle.findByIdForEdit(id, { locale, depth, populate: ... })
 
     return serialise(doc)
   })
@@ -219,22 +236,23 @@ const getDocumentFn = createServerFn({ method: 'GET' })
 
 Three things to notice:
 
-1. **No business logic here.** The handler resolves config, picks a populate strategy, and delegates. The actual `findById` work happens inside `CollectionHandle` → `document-read.ts` → adapter.
+1. **No business logic here.** The handler resolves config, picks a populate strategy, and delegates. The actual read happens inside `CollectionHandle` → `document-read.ts` → adapter.
 2. **Auth context is resolved per-call** via `getAdminRequestContext()` (write paths), not at module load. This keeps the handler pure and lets the same wrapper run under different actors across requests.
 3. **`serialise()`** turns dates and other non-JSON values into transport-safe shapes. The same helper is used across the `collections/` area.
 
 For writes the pattern adds `requestContext` threading:
 
 ```ts
-const createDocumentFn = createServerFn({ method: 'POST' })
-  .validator(parseCreateInput)
-  .handler(async ({ data }) => {
-    const lifecycleCtx = {
+const createCollectionDocument = createServerFn({ method: 'POST' })
+  .middleware([adminSessionMiddleware])
+  .validator((input) => validateDocumentWriteInput(input, 'create'))
+  .handler(async ({ data: input }) => {
+    const ctx: DocumentLifecycleContext = {
       db, definition, collectionId, ...,
       requestContext: await getAdminRequestContext(),
     }
-    const result = await createDocument(lifecycleCtx, { data: data.fields, locale })
-    return serialise(result)
+    const result = await createDocument(ctx, { data: input.data, locale, ... })
+    return { status: 'ok', documentId: result.documentId, revision: result.revision, ... }
   })
 ```
 
@@ -318,6 +336,7 @@ If Byline is later hosted behind a dedicated API server (e.g. a Fastify applicat
 | Admin UI routes                          | `apps/webapp/src/routes/_byline/<configured-admin-path>/` (the repository example uses `admin`) |
 | Document server fns (current transport)  | `packages/host-tanstack-start/src/server-fns/collections/`                |
 | Auth server fns                          | `packages/host-tanstack-start/src/server-fns/auth/`                       |
+| AI assistant server fns                  | `packages/host-tanstack-start/src/server-fns/ai/`                         |
 | Admin-management server fns              | `packages/host-tanstack-start/src/server-fns/admin-{users,roles,permissions,account}/` |
 | Auth context resolver                    | `packages/client/src/server/admin-context.ts` (`getAdminRequestContext`, exported from `@byline/client/server`) |
 | Route config / canonicalization           | `packages/core/src/config/routes.ts`                                      |

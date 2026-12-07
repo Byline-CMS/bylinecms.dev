@@ -21,7 +21,7 @@ A `richText` field gives an editor a full document editing surface: headings, li
 
 Read this document when you are registering the editor, turning built-in features on or off, contributing a toolbar or floating-UI item, or wiring the server adapters that embedded relations and search indexing depend on.
 
-`@byline/ui` no longer depends on Lexical at all. `@byline/richtext-lexical` ships two entry points: the default export is the React render surface, and `@byline/richtext-lexical/server` carries the server-side factories: `lexicalEditorEmbedServer` and `lexicalEditorPopulateServer` (the write- and read-path visitor pipeline), plus `lexicalEditorToMarkdownServer` and `lexicalEditorToTextServer` (the [markdown export](../05-reading-and-delivery/04-markdown-export.md) and [search configuration](../06-search/01-configuration.md) serializers).
+`@byline/ui` does not depend on Lexical. `@byline/richtext-lexical` ships four entry points. The package root is the React render surface. `@byline/richtext-lexical/config` is a lighter registration and extension-authoring surface (`lexicalEditor`, `builtInExtensions`, `BylineToolbarExtension`, `useToolbarActiveEditor`) that does not load the editor's content runtime. `@byline/richtext-lexical/scan` holds the pre-upgrade document scan described in [Rich-text capabilities](../09-admin-ui/04-richtext-capabilities.md). `@byline/richtext-lexical/server` carries the server-side factories: `lexicalEditorEmbedServer` and `lexicalEditorPopulateServer` (the write- and read-path visitor pipeline), plus `lexicalEditorToMarkdownServer` and `lexicalEditorToTextServer` (the [markdown export](../05-reading-and-delivery/04-markdown-export.md) and [search configuration](../06-search/01-configuration.md) serializers).
 
 ---
 
@@ -252,7 +252,7 @@ For per-field **settings** (not extensions) the schema can carry an `editorConfi
 **Edit:** `apps/webapp/byline/collections/<name>/schema.ts` (use) and `apps/webapp/byline/fields/richtext/lexical-richtext-compact.ts` (the helper itself).
 
 ```ts
-import { lexicalRichTextCompact } from '../../fields/lexical-richtext-compact.js'
+import { lexicalRichTextCompact } from '../../fields/richtext/lexical-richtext-compact.js'
 
 fields: [
   lexicalRichTextCompact({ name: 'caption', label: 'Caption' }),
@@ -368,13 +368,17 @@ export interface RichTextEditorProps {
   instanceKey: string
   locale?: string
 }
-export type RichTextEditorComponent = SlotComponent<RichTextEditorProps>
+export type RichTextEditorComponent = SlotComponent<RichTextEditorProps> & {
+  // Optional: shapes a generated rich-text value for this editor.
+  // See the AI assistant guide.
+  adaptGeneratedValue?: AdaptGeneratedValueFn
+}
 ```
 
 ```ts
 // packages/core/src/@types/site-config.ts (excerpt)
 export interface AdminConfig extends BaseConfig {
-  admin?: CollectionAdminConfig[]
+  admin?: AdminResourceConfig[]
   fields?: {
     richText?: { editor: RichTextEditorComponent }
   }
@@ -384,14 +388,16 @@ export interface ServerConfig<TAdminStore = unknown> {
   // …
   fields?: {
     richText?: {
-      embed?: RichTextEmbedFn       // write-time walker
-      populate?: RichTextPopulateFn // read-time walker
+      embed?: RichTextEmbedFn           // write-time walker
+      populate?: RichTextPopulateFn     // read-time walker
+      toMarkdown?: RichTextToMarkdownFn // Markdown export serializer
+      toText?: RichTextToTextFn         // plain-text serializer for search indexing
     }
   }
 }
 ```
 
-`@byline/richtext-lexical` exports both `RichTextField` (component matching `RichTextEditorComponent` directly) and `lexicalEditor()` (a registration factory that bakes settings + extensions in via a closure). Either form satisfies the slot. Alternative editor packages (`@byline/richtext-tiptap`, `@byline/richtext-md`, …) only need a component matching `RichTextEditorComponent`.
+`@byline/richtext-lexical` exports both `RichTextField` (component matching `RichTextEditorComponent` directly) and `lexicalEditor()` (a registration factory that bakes settings + extensions in via a closure). Either form satisfies the slot. Byline ships no other editor package. An alternative one (a hypothetical `@byline/richtext-tiptap`, for example) only needs a component matching `RichTextEditorComponent`.
 
 **Renderer dispatch.** `packages/admin/src/fields/field-renderer.tsx` reads the configured editor at render time and throws if none is registered. The throw is the failure mode by design: a `richText` field with no editor is unusable, and loud first-render feedback beats a silent textarea fallback.
 
@@ -661,7 +667,7 @@ export type RichTextEmbedFn = (ctx: RichTextEmbedContext) => Promise<void>
 | Visitor | File | On `apply()` (target found) | On `applyMissing()` (target unresolved) |
 |---|---|---|---|
 | `linkVisitor` | `extensions/link/populate.ts` | Refreshes `attributes.document.title` from `useAsTitle`, composes `attributes.document.path` via `buildDocumentPath` (or generic fallback), clears any stale `_resolved` | Deletes `title` / `path`, sets `_resolved: false` |
-| `inlineImageVisitor` | `extensions/inline-image/populate.ts` | Refreshes `node.document` with `{ title, altText, image, sizes }`, plus the editor-preview `src` / `width` / `height` from the position-aware `getPreferredSize` variant — only when that yields a non-blank URL | No-op (no explicit miss handler; node keeps its picker-time envelope and existing preview) |
+| `inlineImageVisitor` | `extensions/inline-image/populate.ts` | Refreshes `node.document` with `{ title, altText, image, sizes }`, plus the editor-preview `src` / `width` / `height` from the position-aware `getPreferredSize` variant — only when that yields a non-blank URL | Removes the copied `title` / `altText` / `image` / `sizes` from `node.document`, sets `_resolved: false`, and clears the editor-preview `src` / `width` / `height` |
 | `inlineImageLinkVisitor` | `extensions/inline-image/populate.ts` | Refreshes `node.link.document.title` / `.path` for an inline image's optional click target, using the same internal-link rules as `linkVisitor` (shared via `createInternalLinkHydration`). Skips custom-URL links | Deletes `title` / `path`, sets `_resolved: false` — the image keeps rendering, only its anchor is dropped |
 
 All three visitors are pure / framework-agnostic: no React, no DOM, no Lexical runtime. They live next to the plugin's UI code so each plugin's write-time embed and read-time populate stay in lockstep, but only the visitor module is reachable from the package's `server` entry. The shared driver (`runLexicalPopulate`) walks the value's Lexical tree once per call and dispatches across every visitor in a single pass — a node that matches more than one visitor, as a linked inline image does, enqueues one pending hydration per match. Pending target ids are batched per source collection and handed to core's secure reader.
@@ -747,10 +753,14 @@ Earlier releases shipped an AI drawer as a Lexical extension. The AI assistant t
 
 ## Current limitations
 
-- **One editor at a time, site-wide.** The editor slot is registered once for the
-  whole installation (Lexical, via `@byline/richtext-lexical`). Per-collection or
-  per-field editor *selection* is not built; the per-field `Field` component slot is
-  the escape hatch when one field needs a different input.
+- **One rich-text value format per installation.** `ServerConfig.fields.richText`
+  holds a single `embed` / `populate` / `toMarkdown` / `toText` adapter set that
+  serves every `richText` field, and Byline ships one editor package
+  (`@byline/richtext-lexical`). `FieldAdminConfig.editor` and
+  `defineBlockAdmin` select a different editor *component* for one field, but
+  there is no per-field or per-collection selection of server adapters, so
+  every editor component must read and write the format the registered
+  adapters understand.
 - **Multi-locale write-walking caveat.** On `restoreDocumentVersion` and
   `duplicateDocument`, localized rich-text leaves are written as a multi-locale
   `{ <locale>: lexicalJson }` map, and the server-side embed walker no-ops for those

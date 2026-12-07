@@ -17,7 +17,7 @@ Companions:
 
 ## Overview
 
-A relation is a typed reference from one document to another: a news article pointing at its category, or at the media item it uses as a feature image. Relations are first-class in two places: the storage layer (`store_relation` is one of the seven typed `store_*` tables) and the field model (`RelationField`). Every relation carries the target's logical id and collection id, plus optional link metadata (`relationship_type`, `cascade_delete`).
+A relation is a typed reference from one document to another: a news article pointing at its category, or at the media item it uses as a feature image. Relations are first-class in two places: the storage layer (`store_relation` is one of the seven typed `store_*` tables) and the field model (`RelationField`). Every relation carries the target's logical id and collection id, plus optional link metadata (`relationshipType`, `cascadeDelete` on the value; `relationship_type`, `cascade_delete` in the `store_relation` row).
 
 Read this document when you are declaring a relation field, reading related documents back, or filtering a query by a relation's target. Most of the surface area is about *populate*: turning a stored reference into the target document at read time.
 
@@ -151,7 +151,7 @@ The right shape when you genuinely want the whole tree. For most production read
 
 `populate: { name: '*' }` per relation, picked individually. This is the pattern the `news` module uses.
 
-**Edit:** `apps/webapp/src/modules/news/list.ts` (and similar).
+**Edit:** `apps/webapp/src/modules/news/list.server.ts` (and similar).
 
 ```ts
 const news = await client.collection('news').find<NewsListFields>({
@@ -217,7 +217,7 @@ with `getAdminRoutePath('collections', targetCollectionPath,
 rel.targetDocumentId)`; do not infer it from `targetCollectionId`, which is the
 storage UUID.
 
-Link metadata (`relationship_type`, `cascade_delete`) survives population: it stays on the envelope after the target is attached.
+Link metadata (`relationshipType`, `cascadeDelete`) survives population: it stays on the envelope after the target is attached.
 
 → [The relation envelope — four states, one shape](#the-relation-envelope-four-states-one-shape)
 
@@ -324,20 +324,20 @@ export const Posts = defineCollection({
 
 `targetCollection` is the source-of-truth string the picker, populate, and the where-clause parser all consult. `displayField` is a picker/admin-summary hint. Populate's default projection independently includes the target collection's `useAsTitle` field, falling back to its first text field, so ordinary labels do not depend on admin presentation config.
 
-**Storage row.** `store_relation` has the same row identity as the other store tables (`document_version_id`, `locale`, `path`) plus the relation-specific columns:
+**Storage row.** `store_relation` has the same row identity as the other store tables (`document_version_id`, `locale`, `field_path`) plus the relation-specific columns:
 
 ```sql
 store_relation
   document_version_id   uuid
-  locale                text
-  path                  text                -- e.g. 'featureImage', 'content.0.body.0.relatedDoc'
+  locale                varchar(10)
+  field_path            varchar(500)        -- e.g. 'featureImage', 'content.0.body.0.relatedDoc'
   target_document_id    uuid                -- the relation's target
   target_collection_id  uuid                -- the target's collection (DB UUID)
-  relationship_type     text                -- nullable; opaque to core
-  cascade_delete        boolean             -- nullable; not yet acted on
+  relationship_type     varchar(50)         -- defaults to 'reference'; opaque to core
+  cascade_delete        boolean             -- defaults to false; not yet acted on
 ```
 
-The flatten/reconstruct pipeline (`storage-flatten.ts` and `storage-restore.ts` in `packages/core/src/storage/`) round-trips the reference shape: a `RelationField`'s value at write time is `{ target_document_id, target_collection_id, relationship_type?, cascade_delete? }`, and that is exactly what is reconstructed on read before populate runs.
+The flatten/reconstruct pipeline (`storage-flatten.ts` and `storage-restore.ts` in `packages/core/src/storage/`) round-trips the reference shape: a `RelationField`'s value at write time is `{ targetDocumentId, targetCollectionId, relationshipType?, cascadeDelete? }` (`RelatedDocumentValue`), and that is exactly what is reconstructed on read before populate runs. The flattener maps those camel-case properties to the snake-case columns above, and the reconstructor maps them back.
 
 ### The relation envelope — four states, one shape
 
@@ -345,7 +345,7 @@ Every relation leaf (pre-populate, post-populate, missing target, cycle) narrows
 
 ```ts
 // Unpopulated — no populate pass ran, or this leaf wasn't in scope
-{ target_document_id, target_collection_id, relationship_type?, cascade_delete? }
+{ targetDocumentId, targetCollectionId, relationshipType?, cascadeDelete? }
 
 // Populated — target fetched and attached
 { ..., _resolved: true, document: { ...fetched target } }
@@ -360,25 +360,26 @@ Every relation leaf (pre-populate, post-populate, missing target, cycle) narrows
 Two rules fall out of this shape:
 
 - **Same narrowing logic everywhere.** `if (v._cycle) { … } else if (v._resolved === false) { … } else if (v._resolved && v.document) { … } else { /* raw ref */ }` works at every relation leaf, no matter where it sits in the document tree.
-- **Link metadata survives population.** `relationship_type` and `cascade_delete` stay on the envelope after the target is attached, not thrown away on success.
+- **Link metadata survives population.** `relationshipType` and `cascadeDelete` stay on the envelope after the target is attached, not thrown away on success.
 
 The unresolved-target shape and the cycle shape stay distinct so callers can tell "not fetched because deleted" from "not fetched because of cycle": the failure mode and the recovery affordance are different.
 
 ### The populate pipeline
 
 ```ts
-// packages/core/src/services/populate.ts
+// packages/core/src/services/populate.ts — the main `PopulateOptions` members
 export async function populateDocuments(opts: {
   db: IDbAdapter
-  collections: CollectionDefinition[]
+  collections: readonly CollectionDefinition[]
   collectionId: string                    // source collection
   documents: Array<Record<string, any>>
-  populate?: PopulateMap | true | '*'
+  populate?: PopulateSpec                 // PopulateMap | true | '*'
   depth?: number                          // default 1 when populate is set; 0 disables
   locale?: string
-  readMode?: 'published' | 'any'
+  readMode?: ReadMode                     // 'published' | 'any'
   readContext?: ReadContext               // request-scoped guard
   requestContext?: RequestContext         // for beforeRead / afterRead
+  // …plus locale-visibility and security-scope options set by the SDK.
 }): Promise<void>
 ```
 
@@ -387,12 +388,12 @@ Mutates `documents` in place. `find*` results are freshly-shaped copies, so this
 **Algorithm: batch-by-depth.** For every depth level:
 
 1. **Walk** each document's `fields` against its `CollectionDefinition`, recursing through `group` / `array` / `blocks` to collect every relation leaf that matches the populate map.
-2. **Group** the collected leaves by `target_collection_id`.
+2. **Group** the collected leaves by `targetCollectionId`.
 3. **Authorize and batch fetch** each target collection on authenticated SDK paths: assert its collection `read` ability, reuse or compile its strict `beforeRead` filters, then call `IDocumentQueries.getDocumentsByDocumentIds()` with that scope: *one DB round-trip per target collection per depth level*. Strict filters are private, authority-bound state keyed by logical `ReadContext`, target collection, and effective mode; caller-owned cache properties are not trusted. Selective field loading projects only the fields the populate map asked for, plus the target collection's `useAsTitle` field (falling back to its first text field).
 4. **Replace** each leaf in place with the populated, unresolved, or cycle-marked envelope.
 5. **Recurse** to the next depth if `depth > 1`, using the populate map's nested `populate: { ... }` as the next level's spec.
 
-The batch-per-target-collection-per-depth shape is what keeps populate cheap. A 20-document × 3-relation × 2-depth fan-out is six total DB round-trips, not 120. See the [storage benchmark](../03-architecture/01-document-storage.md#indicative-benchmarks) where `populateDocuments` depth-2 stays flat at ~3 ms across all scales.
+The batch-per-target-collection-per-depth shape is what keeps populate cheap. A 20-document × 3-relation × 2-depth fan-out is six total DB round-trips, not 120. See the [storage benchmark](../03-architecture/01-document-storage.md#indicative-benchmarks) where `populateDocuments` depth-2 measures 2.5–4.4 ms at every scale from 1k to 100k, on both adapters, with no growth as the collection grows.
 
 **The populate DSL: two axes.** Populate options compose two orthogonal axes: **scope** (which relations to walk) and **projection** (what fields to return per target).
 
@@ -454,9 +455,9 @@ Editing a relation field uses the components in `packages/admin/src/fields/relat
 - **`relation-picker.tsx`** — the modal that opens on Select / Change / Add. Lists documents from the `targetCollection` through the host's `getCollectionDocuments` service, with search, pagination and Refresh. When the host provides creation capabilities and the viewer has permission, it also offers a link to create a target document in a new tab.
 - **`relation-column-formatter.tsx`** — renders a relation cell in list views as the target's `useAsTitle` (single) or "A, B, +N more" (`hasMany`).
 
-Selection flows through the standard `setFieldValue` → `FieldSetPatch` pipeline, no new patch family. The patch contract is `field.set` with `value = { target_document_id, target_collection_id }`; `field.clear` on Remove. Both already supported by `setFieldValue`.
+Selection flows through the standard `setFieldValue` → `FieldSetPatch` pipeline, no new patch family. The patch contract is `field.set` with `value = { targetDocumentId, targetCollectionId }`; `field.clear` on Remove. Both already supported by `setFieldValue`.
 
-**Display-field resolution** inside the picker: `field.displayField` → first top-level `text` field on the resolved target definition → `path` → `document_id`.
+**Display-field resolution** inside the picker: `field.displayField` → first top-level `text` field on the resolved target definition → `path` → the document id.
 
 **Failure mode for an unknown target collection:** if the target collection isn't registered, the widget renders an inline error ("Relation field `{name}` targets unknown collection `{targetCollection}`") and a disabled picker button. No throw.
 
@@ -464,14 +465,14 @@ The Zod schema builder emits a typed object for relation fields:
 
 ```ts
 z.object({
-  target_document_id: z.string().uuid(),
-  target_collection_id: z.string().uuid(),
-  relationship_type: z.string().optional(),
-  cascade_delete: z.boolean().optional(),
-}).nullable()
+  targetDocumentId: z.string(),
+  targetCollectionId: z.string(),
+  relationshipType: z.string().optional(),
+  cascadeDelete: z.boolean().optional(),
+})
 ```
 
-The old `z.any()` catch-all is gone: the picker's contract is enforced at form-validate time.
+The schema is strict about the shape but does not enforce UUID format on the two ids. A `hasMany` field wraps the object in `z.array(...)` bounded by `minItems` / `maxItems`. As with every field type, the builder appends `.nullable().optional()` when the field is `optional`, and always on the lenient read path.
 
 #### Create a missing target without leaving the parent editor
 
@@ -543,7 +544,7 @@ The first production relation is in the News collection (`apps/webapp/byline/col
 }
 ```
 
-…and the seeded News documents in `apps/webapp/byline/seeds/docs.ts` reference existing Media items. Editing a news item shows the picker; saving writes through the standard form-state pipeline; reloading the API preview at depth 1 shows the populated Media envelope (including the file's `variants` array; see [File / Media Uploads](./06-file-media-uploads.md)); depth 2 walks into Media's own field set; deleting the referenced Media item and reloading at depth 1 shows the `_resolved: false` placeholder rather than a crash.
+The reference application's seed script creates news categories but no news documents, so create a news item and a media item to exercise the pipeline. Editing a news item shows the picker; saving writes through the standard form-state pipeline; reloading the API preview at depth 1 shows the populated Media envelope (including the file's `variants` array; see [File / Media Uploads](./06-file-media-uploads.md)); depth 2 walks into Media's own field set; deleting the referenced Media item and reloading at depth 1 shows the `_resolved: false` placeholder rather than a crash.
 
 ---
 
@@ -625,7 +626,7 @@ indexed paths where `field_name` is the index segment).
 | Concern | Location |
 |---|---|
 | `RelationField` schema type | `packages/core/src/@types/field-types.ts` |
-| `RelatedDocumentValue` envelope | `packages/core/src/@types/field-data-types.ts` |
+| `RelatedDocumentValue` envelope and its read states | `packages/core/src/@types/relation-types.ts` |
 | `WithPopulated` type helper | `packages/client/src/types.ts` |
 | `populateDocuments` service | `packages/core/src/services/populate.ts` |
 | `walkRelationLeaves` walker | `packages/core/src/services/populate.ts` |
@@ -645,6 +646,6 @@ indexed paths where `field_name` is the index segment).
 | `linksInEditor` flag | `packages/core/src/@types/collection-types.ts` (`CollectionDefinition.linksInEditor`) |
 | Richtext document links + embed / populate strategy | [Rich Text → Relations — embed and populate](./07-rich-text.md#relations-embed-and-populate) |
 | Reference relation field | `apps/webapp/byline/collections/news/schema.ts` (`featureImage` field) |
-| Reference list reading populated relations | `apps/webapp/src/modules/news/list.ts` |
-| Reference detail reading populated relations | `apps/webapp/src/modules/news/details.ts` |
+| Reference list reading populated relations | `apps/webapp/src/modules/news/list.server.ts` (populated field types in `list.ts`) |
+| Reference detail reading populated relations | `apps/webapp/src/modules/news/details.server.ts` |
 | Integration tests | `packages/client/tests/integration/{client-populate-status,client-multi-relation}.integration.test.ts` |

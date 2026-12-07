@@ -48,7 +48,7 @@ Soft delete is deliberately different. It performs no external-storage delete: i
 versions or duplicated documents may share the same source and variant paths, so one document
 cannot prove exclusive ownership. Sources and persisted variants remain retained until a supported
 reference-safe purge exists. See
-[File / Media Uploads](../04-collections/06-file-media-uploads.md#immutable-media-retention).
+[Immutable media retention](../04-collections/11-immutable-media-retention.md).
 
 Transactions make the *database side* of uploads atomic and tidier. **"Transactions fix uploads" is not a promise this makes.**
 
@@ -155,7 +155,7 @@ await txManager.withTransaction(async () => {
 // both run on the ambient tx → commit together, or roll back together
 ```
 
-The audit write lives in the **service**, where the actor and the before/after values already are. The adapter only gains a `audit.append` command that inserts a row, so the storage layer never learns the word "audit".
+The audit write lives in the **service**, where the actor and the before/after values already are. The adapter only gains an `audit.append` command that inserts a row, so the storage layer never learns the word "audit".
 
 Both storage command-builder classes (`CollectionCommands` and `DocumentCommands`) resolve their executor through a `private get db()` getter that calls `dbManager.get()`. Every command-builder method therefore joins an ambient transaction with no call-site changes.
 

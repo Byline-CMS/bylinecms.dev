@@ -34,18 +34,18 @@ naming them before the diagrams:
 | **Admin dashboard** | Byline's editor UI, served under the `_byline` route group. Operates in the `admin` auth realm. |
 | **Front-end application** | Your public site, the primary content consumer. Operates in the `public` auth realm. |
 | **`@byline/client`** | The Client SDK: read DSL, write surface, populate, and status modes. In-process in every scenario; what changes is *who* calls it. |
-| **Byline Core runtime** | Collections, immutable versioning, workflow, and the services the SDK delegates to, over a Postgres database of `store_*` tables. |
+| **Byline Core runtime** | Collections, immutable versioning, workflow, and the services the SDK delegates to, over a PostgreSQL or MySQL database of `store_*` tables. The diagrams below show Postgres. |
 
 The constant across all four is that the SDK is always in-process with the core
 runtime. Byline does not have a mode where the SDK itself talks to a remote
 server; a network boundary is introduced by putting an HTTP API *in front of*
 an in-process SDK, never by splitting the SDK from the runtime it calls.
 
-## Scenario 1 — Integrated all-in-one host
+## Scenario 1 — integrated all-in-one host
 
 **Available today.** A single host runs the admin dashboard and the front-end
 application together. The Client SDK runs in-process and the host talks directly
-to Postgres. The host can still be clustered: multiple identical instances
+to its database. The host can still be clustered: multiple identical instances
 behind a load balancer share one database.
 
 ![Integrated all-in-one host: admin dashboard, front-end web app, and the in-process Client SDK co-located on a single clusterable host, over a Byline Core runtime connected to Postgres.](./images/byline-deployment-1-integrated.svg)
@@ -55,7 +55,7 @@ installer both produce. It has no network hop between the front-end and the
 content it renders, which is why reads are function calls and the SDK can be
 typed end to end against your generated collection types.
 
-## Scenario 2 — Integrated host with an exposed HTTP API
+## Scenario 2 — integrated host with an exposed HTTP API
 
 The same single host additionally exposes a public HTTP API whose routes map
 1:1 onto the Client SDK surface. The front-end keeps calling the SDK
@@ -82,12 +82,12 @@ and therefore the first where caching stops being an optimisation and becomes
 part of the design. It suits teams who want to deploy and scale the public site
 on a different cadence (or a different platform) from the CMS.
 
-## Scenario 4 — Three dedicated hosts
+## Scenario 4 — three dedicated hosts
 
 Three hosts, each with one job: a dedicated HTTP API host, a dedicated admin
 host with no exposed HTTP surface, and a dedicated front-end host. The
 front-end consumes the API host over the network; the admin and API hosts share
-one Postgres database.
+one database.
 
 ![Three dedicated hosts: an HTTP API-only host and an admin-only host each running an in-process SDK and core runtime over a shared Postgres database, plus a front-end-only host consuming the API over HTTPS.](./images/byline-deployment-4-three-hosts.svg)
 

@@ -61,7 +61,7 @@ side-effect. That config does **two structurally different jobs**:
      everything the assistant does. With no registration the form renders as
      it did before.
 
-The whole Phase 3 problem lives in the tension between these two jobs: **the
+The whole registration problem lives in the tension between these two jobs: **the
 data wants to register eagerly; the component bindings drag heavy React code
 when they do.**
 
@@ -152,10 +152,10 @@ deliberately indivisible barrel**. Its own header explains why:
 > provider mounted on one Context identity and a hook reading another. A single
 > specifier eliminates the trap structurally.*
 
-The barrel `export *`s the whole admin **document-editor** surface: the four
-React contexts (`FormContext`, `FieldServicesContext`, `AdminServicesContext`,
-`NavigationGuardContext`), `FormRenderer`, `FieldRenderer`, every field widget,
-`DiffModal`. The column formatters are held as **live references** by the
+The barrel `export *`s the whole admin **document-editor** surface: its React
+contexts (`FormContext`, `FieldServicesContext`, `NavigationGuardContext`, and
+the editor view-state and form-assistant contexts), `FormRenderer`,
+`FieldRenderer`, every field widget, `DiffModal`. The column formatters are held as **live references** by the
 config objects (`columns[].formatter = DateTimeFormatter`), so they can't be
 tree-shaken away. Therefore **eager-importing `admin.config` drags the entire
 admin editing interface into public-route bundles**: the exact regression the
@@ -199,7 +199,7 @@ resolves to the same context objects the providers already mounted.
 
 That decouples the two concerns cleanly:
 
-- **Bundle weight (Phase 3 blocker)** → solved by making the config hold
+- **Bundle weight (the blocker described above)** → solved by making the config hold
   *deferred* slot bindings instead of eagerly-evaluated component modules.
 - **Context identity (why the barrel is indivisible)** → untouched. Lazy
   loading a component from the same barrel does not duplicate the context

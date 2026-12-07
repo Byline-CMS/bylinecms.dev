@@ -67,17 +67,21 @@ creator: there is no separate `updatedBy`.
 
 ### Write side
 
-Every `createDocumentVersion` call site in
+Every content-version write in
 `packages/core/src/services/document-lifecycle/` passes
-`createdBy: context.requestContext?.actor?.id`:
+`createdBy: actorId(ctx)`, the acting user's id taken from
+`requestContext.actor`. Most modules write through the two shared helpers in
+`persistence.ts` (`persistInitialDocumentVersion` and
+`persistExistingDocumentVersion`); `delete-locale.ts` calls the adapter directly.
 
-| Module | Call sites | Action |
-|---|---|---|
-| `create.ts` | 1 | `create` |
-| `update.ts` | 2 | `update` (whole-doc + patches) |
-| `duplicate.ts` | 2 | `duplicate` |
-| `restore.ts` | 1 | `restore` |
-| `copy-to-locale.ts` | 1 | `copy_to_locale` |
+| Module | Action recorded on the version |
+|---|---|
+| `create.ts` | `create` |
+| `update.ts` | `update` (whole-document and patch saves) |
+| `duplicate.ts` | `create` (the copy is the first version of a new document) |
+| `restore.ts` | `restore` |
+| `copy-to-locale.ts` | `copy_to_locale` |
+| `delete-locale.ts` | `delete_locale` |
 
 No schema change was needed: `document_versions.created_by uuid NULL` already
 existed, projected through the `current_documents` /
@@ -211,8 +215,7 @@ the audit transaction boundary remains the source of truth.
 
 ### Adapter contract and runtime guards
 
-Auditability is mandatory in the canonical 4.x `IDbAdapter`. This intentional
-breaking change requires `withTransaction`, `commands.audit`, `queries.audit`,
+Auditability is mandatory in the canonical `IDbAdapter`. The contract requires `withTransaction`, `commands.audit`, `queries.audit`,
 the transaction-scoped `getDocumentSystemFieldsForUpdate` lock/read, and
 `promoteChildrenAndRemoveFromTree` for delete-time tree reconciliation. These are
 not optional capabilities for typed adapters.
@@ -337,7 +340,7 @@ pure render concern read from the URL, so switching tabs never refetches.
 
 The per-document log is small and bounded, so it fetches a single generous page
 (`page_size: 100`) rather than wiring a tab-specific pager. i18n keys ship in
-the `byline-admin` bundle (EN/FR): `collections.history.tabs.*` and
+the `byline-admin` bundle, in every bundled locale: `collections.history.tabs.*` and
 `collections.documentHistory.*`.
 
 ## Passkey recovery audit
@@ -384,7 +387,7 @@ A top-level admin area at `getAdminRoutePath('activity')` (default
 
 | Concern | Location |
 |---|---|
-| Version audit-trail write (`created_by`) | `packages/core/src/services/document-lifecycle/{create,update,duplicate,restore,copy-to-locale}.ts` |
+| Version audit-trail write (`created_by`) | `packages/core/src/services/document-lifecycle/{create,update,duplicate,restore,copy-to-locale,delete-locale}.ts`, through `persistence.ts` |
 | `createDocumentVersion` `createdBy` param | `packages/db-postgres/src/modules/storage/storage-commands.ts` |
 | `created_by` column + view projection | `packages/db-postgres/src/database/schema/index.ts` |
 | Client shaping (`createdBy`) | `packages/client/src/response.ts` |

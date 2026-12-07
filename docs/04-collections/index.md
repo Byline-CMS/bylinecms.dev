@@ -14,6 +14,8 @@ Companions:
 - [Document Storage](../03-architecture/01-document-storage.md) — *document* versioning (the sibling pillar: this doc covers *schema* versioning).
 - [Document Paths](./05-document-paths.md) — how `useAsPath` lands in `byline_document_paths`.
 - [Singletons](./09-singletons.md) — cardinality-one document slots, their client handle, lifecycle, workflow, storage identity, and modelling limits.
+- [Stored-file content identity](./10-stored-file-content-identity.md) — `fileHash`, `storageValidator`, provider `download` / `head`, verified reads, and the identity backfill for uploaded files.
+- [Immutable media retention](./11-immutable-media-retention.md) — what file storage retains when versions are superseded or documents are soft-deleted, and why nothing is reclaimed.
 - [Collections API](../10-api-reference/02-collections.md) — the exhaustive `CollectionDefinition`, `CollectionAdminConfig`, block, workflow, layout, and hook contracts.
 
 ## Overview
@@ -745,7 +747,7 @@ If either becomes load-bearing for an external consumer, the fix lives in `parse
 | Postgres schema (columns + views) | `packages/db-postgres/src/database/schema/index.ts` |
 | `byline_singleton_documents` mapping tables | `packages/db-postgres/src/database/schema/index.ts`, `packages/db-mysql/src/database/schema/index.ts` |
 | `collections.create/update` adapter | `packages/db-postgres/src/modules/storage/storage-commands.ts` |
-| Baseline migration | `packages/db-postgres/src/database/migrations/0000_superb_ben_parker.sql` |
+| Fresh-install baselines (frozen SQL) | `packages/db-postgres/migrations/0015_baseline.sql`, `packages/db-mysql/migrations/0010_baseline.sql` |
 | Default `ListView` (table-based) | `packages/host-tanstack-start/src/admin-shell/collections/list.tsx` |
 | `RouterPager` (URL-driven pagination) | `packages/host-tanstack-start/src/admin-shell/chrome/router-pager.tsx` |
 | Reference custom list view | `apps/webapp/byline/collections/media/components/media-list-view.tsx` |

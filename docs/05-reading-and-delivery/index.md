@@ -26,8 +26,9 @@ it efficiently.
   different transports.
 - [Markdown Export](./04-markdown-export.md) — one-way Lexical-to-markdown
   rendering, the `.md` URL surface, and `llms.txt` for agent consumers.
-- [MCP Server](./05-mcp-server.md) **(planned)** — exposing Byline content to AI agents over
-  the Model Context Protocol.
+- [MCP Server](./05-mcp-server.md) **(planned)** — the designed Model Context Protocol
+  server: delegated access for desktop AI clients to draft, revise and publish content
+  through the document lifecycle. Not yet shipped.
 - [Caching](./06-caching.md) — CDN edge caching, invalidation strategies, and the
   optional in-memory data cache.
 - [Search](../06-search/index.md) — ranked collection and zone search, portable

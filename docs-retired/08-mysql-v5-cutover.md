@@ -8,7 +8,7 @@ summary: "Fence MySQL writers, apply the resumable document-revision upgrade, de
 
 Companions:
 - [Upgrading to Byline 5](./06-upgrading-to-v5.md) — application changes, copied-script inventory and rollback boundary.
-- [Scheduled publication](../11-scheduling/02-scheduled-publication.md) — reviewing schedules invalidated by the upgrade.
+- [Scheduled publication](../docs/11-scheduling/02-scheduled-publication.md) — reviewing schedules invalidated by the upgrade.
 - [`@byline/db-mysql` upgrade scripts](https://github.com/Byline-CMS/bylinecms.dev/tree/develop/packages/db-mysql/sql) — obtain the scripts from the exact release tag you are deploying.
 
 This runbook upgrades an occupied MySQL 8 installation. Replace the example

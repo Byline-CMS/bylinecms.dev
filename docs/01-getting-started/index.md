@@ -17,16 +17,22 @@ The heart of Byline is its configuration system. In the example application (and
 
 For a broader introduction that explains why Byline exists, and why we think it's special, see [Where to go next](#where-to-go-next) further below. To get started with a running instance of Byline, you have two options:
 
-1. [CLI](./01-cli.md) — install Byline into an existing TanStack Start application with `byline init` (plus `setup` and `doctor`).
+1. [CLI](./01-cli.md) — install Byline into an existing TanStack Start application with `byline init` (plus `setup`, `storage`, and `doctor`).
 2. [Development environment and reference application](./02-development-environment.md) — clone the main repo, provision PostgreSQL, seed the database, and run the example app (`apps/webapp`) in dev mode.
 
 If you're evaluating Byline, the development environment is the quickest way to see a working installation; the CLI is the path to adding Byline to your own app.
 
-Once the application is running, [Configuration](./03-configuration.md) explains every application-owned file under `apps/webapp/byline`, which runtime imports it, and where each kind of customization belongs. Existing 3.21 installations should first follow [Upgrading from 3.21 to 4.x](./04-upgrading-to-v4.md); 4.11 installations should then follow [Upgrading from 4.11 to 4.12](./05-upgrading-to-v4-12.md). Before moving a 4.19 installation to v5, follow the fenced [v5 upgrade guide](./06-upgrading-to-v5.md) and its provider-specific cutover runbook. A 5.2 installation moving to v6 should then follow [Upgrading from 5.2 to 6.x](./09-upgrading-to-v6.md), which covers the search-schema repair and the richtext capability change.
+Once the application is running, [Configuration](./03-configuration.md) explains every application-owned file under `apps/webapp/byline`, which runtime imports it, and where each kind of customization belongs.
+
+## Upgrading an existing installation
+
+Each release's [release notes](https://github.com/Byline-CMS/bylinecms.dev/releases) list its breaking changes and the steps to take in your application. To inspect and upgrade the core database schema, use the `byline storage` commands described in [Fresh baselines, rebuilds, and upgrades](./01-cli.md#fresh-baselines-rebuilds-and-upgrades).
+
+The step-by-step guides for upgrades up to v6 are retired. They remain in the repository's [`docs-retired`](https://github.com/Byline-CMS/bylinecms.dev/tree/main/docs-retired) directory for installations that still need to move through those releases.
+
+An installation upgrading from a release earlier than 6.8.0 must also follow the [passkey upgrade steps](../07-auth-and-security/03-passkeys.md#upgrade-an-existing-installation), including sites that retain password-only sign-in. The same guide covers enabling passkeys and recovering lost credentials.
 
 ## Where to go next
-
-Byline 6.8.0 adds optional administrator passkeys. Follow the [passkey upgrade steps](../07-auth-and-security/03-passkeys.md#upgrade-an-existing-installation) when updating an existing installation, including sites that retain password-only sign-in. The same guide covers enabling passkeys and recovering lost credentials.
 
 - **Why it exists** — [Why Byline](../02-why-byline/index.md) sets out the
   motivation and the stance on AI-era content.

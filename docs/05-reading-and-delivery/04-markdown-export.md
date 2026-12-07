@@ -31,7 +31,8 @@ Three properties define the whole design:
    Drafts and unchecked translations never leak (a Markdown request for an
    unchecked translation returns the source content); editor preview never
    applies to an anonymous, cacheable agent surface (the same contract as the
-   sitemap; see the viewer-client header in `@byline/host-tanstack-start`).
+   sitemap; see the header comment in `packages/client/src/server/clients.ts`,
+   the source of `@byline/client/server`).
 3. **The output is a contract surface.** Agents build on the shape, so the
    format is pinned by contract tests in both packages: a change to an
    expected string in those tests is a consumer-visible format change and

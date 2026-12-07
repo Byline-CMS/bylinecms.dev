@@ -12,7 +12,7 @@ Companions:
 - [Relationships](../04-collections/03-relationships.md) — `populate` / `depth` machinery the SDK exposes.
 - [Authentication & Authorization](../07-auth-and-security/01-authn-authz.md) — `RequestContext` threading and `beforeRead` / `afterRead` enforcement.
 - [Collections](../04-collections/index.md) — `CollectionAdminConfig.preview.url` builder used by the admin preview affordance.
-- [`packages/client/DESIGN.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/packages/client/DESIGN.md) — implementation-detail design doc; phase-by-phase status snapshot.
+- [`packages/client/DESIGN.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/packages/client/DESIGN.md) — implementation-detail design doc; phase-by-phase status snapshot.
 - [Client SDK API](../10-api-reference/04-client-sdk.md) — every public client and collection-handle method, option, and result envelope.
 
 ## Overview
@@ -359,7 +359,7 @@ purge method: `restoreDocumentVersion` is the historical-version operation for a
 document, while adapter-level `restoreSoftDeletedDocument` is reserved for trusted tooling because
 it does not reconstruct tree, search, or cache projections. The immutable-media retention contract
 and the deferred reference-safe cleanup design are documented in
-[File / Media Uploads](../04-collections/06-file-media-uploads.md#immutable-media-retention).
+[Immutable media retention](../04-collections/11-immutable-media-retention.md).
 
 → [Write surface](#write-surface)
 
@@ -411,9 +411,12 @@ const draft = await news.create(
 )
 
 // UPDATE — whole-document write (patches are admin-UI internal)
-const updated = await news.update(draft.documentId, { title: 'Hello, world' }, {
-  locale: 'en', expectedRevision: draft.revision,
-})
+// Submit every field you intend to keep: omitting `summary` here would clear it.
+const updated = await news.update(
+  draft.documentId,
+  { title: 'Hello, world', summary: 'Written via @byline/client.' },
+  { locale: 'en', expectedRevision: draft.revision },
+)
 
 // PUBLISH — walk the workflow forward
 await news.changeStatus(draft.documentId, 'published', { expectedRevision: updated.revision })
@@ -429,7 +432,7 @@ Every write resolves the configured `requestContext` and runs `assertActorCanPer
 
 The media-regeneration maintenance job reads editable observations, prepares replacement files, and calls `replaceDocumentFieldsPreservingStatus` from `@byline/core/services` with each document's observed revision and status. The operation preserves that status by construction and archives a superseded published version. It does not emit a status-change audit entry because no status change occurred. A stale write rejects; it never fetches a newer revision and retries.
 
-The script distinguishes rejected writes from committed after-hook failures before cleaning up prepared files. See the [regeneration script](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/apps/webapp/byline/scripts/regenerate-media.ts) and its [operation helper](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/apps/webapp/byline/scripts/regenerate-media-operation.ts) for the complete storage cleanup and authorization flow.
+The script distinguishes rejected writes from committed after-hook failures before cleaning up prepared files. See the [regeneration script](https://github.com/Byline-CMS/bylinecms.dev/blob/main/apps/webapp/byline/scripts/regenerate-media.ts) and its [operation helper](https://github.com/Byline-CMS/bylinecms.dev/blob/main/apps/webapp/byline/scripts/regenerate-media-operation.ts) for the complete storage cleanup and authorization flow.
 
 Run it with `pnpm tsx byline/scripts/regenerate-media.ts` (the script imports `byline/load-env.ts`, which loads `.env.local` + `.env`; no `--env-file` flag needed). The same pattern fits seeds, migrations, content imports, and one-shot maintenance jobs.
 
@@ -494,7 +497,7 @@ const client = createBylineClient({
 
 `createBylineClient` is the standalone constructor. In an `initBylineCore()` setup the SDK can resolve its logger automatically through the registry; in scripts and tests it falls back to a silent no-op so callers don't have to wire `initBylineCore()` just to seed data.
 
-The host adapter (`@byline/host-tanstack-start`) ships three module-scoped clients over `getServerConfig()`: `getPublicBylineClient()`, `getViewerBylineClient()`, and `getAdminBylineClient()`. Each serves a fresh per-request `RequestContext` through the SDK's per-call factory pattern.
+`@byline/client/server` ships four module-scoped clients over `getServerConfig()`: `getPublicBylineClient()`, `getViewerBylineClient()`, `getAdminBylineClient()`, and `getSystemBylineClient()`. The first three resolve a fresh per-request `RequestContext` through the SDK's per-call factory pattern; the system client holds a static super-admin context and needs no request. See [Server client getters](#server-client-getters-byline-client-server) for when to use each.
 
 ### Read surface
 
@@ -551,10 +554,10 @@ Field sort compiles to `LEFT JOIN LATERAL` against the appropriate store, readin
 ### Selective field loading
 
 ```ts
-fields: ['title', 'publishedAt', 'heroImage']
+select: ['title', 'publishedAt', 'heroImage']
 ```
 
-Cuts the 7-way `UNION ALL` to just the stores those fields use, then trims the response to the requested keys. See [Document Storage § Selective field loading](../03-architecture/01-document-storage.md#selective-field-loading) for the full pipeline.
+The SDK option is `select`; the storage adapter calls the same list `fields`. It cuts the 7-way `UNION ALL` to just the stores those fields use, then trims the response to the requested keys. See [Document Storage § Selective field loading](../03-architecture/01-document-storage.md#selective-field-loading) for the full pipeline.
 
 ### Population
 
@@ -701,7 +704,7 @@ tombstone atomically, but it does not rebuild tree placement or search/cache pro
 `db.commands.*` access remains reserved for migrations, tests, and trusted internal tooling until
 a complete editorial restore lifecycle exists.
 
-**Patches stay admin-internal.** The `update` method accepts whole-document `data`, plus an optional `patches` array for the admin form's reordering / block-insertion flow. Public consumers should use whole-document writes; the patch families (`field.*`, `array.*`, `block.*`) are tied to UI intent and not part of the supported public surface.
+**Patches stay admin-internal.** The SDK's `update` method accepts whole-document `data` only. The admin form's patch flow (reordering, block insertion) does not go through the SDK: the host's update server function passes its `DocumentPatch[]` to `saveDocument` in `@byline/core/services`. The patch families (`field.*`, `array.*`, `block.*`) are tied to UI intent and not part of the supported public surface.
 
 **Logger resolution.** `BylineClient` resolves a `BylineLogger` in priority order: explicit `config.logger` → `getLogger()` if `initBylineCore()` has registered one → silent no-op. Migration scripts and tests work without setup.
 
@@ -803,6 +806,7 @@ These are not the same package and should not be conflated. In-process SDK evolu
 | Public client (no preview) | `packages/client/src/server/clients.ts` (`@byline/client/server`) |
 | Viewer client + `isPreviewActive` | `packages/client/src/server/clients.ts` (`@byline/client/server`) |
 | Admin client | `packages/client/src/server/clients.ts` (`@byline/client/server`) |
+| System client | `packages/client/src/server/clients.ts` (`@byline/client/server`) |
 | Preview cookie helpers | `packages/client/src/server/preview-cookies.ts` (`@byline/client/server`) |
 | Preview enable/disable/state server fns | `packages/host-tanstack-start/src/server-fns/preview/` |
 | Drawer toggle | `packages/host-tanstack-start/src/admin-shell/chrome/preview-toggle.tsx` |

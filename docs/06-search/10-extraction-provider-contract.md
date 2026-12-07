@@ -9,7 +9,7 @@ summary: "Reference for the provisional extraction types and helpers in @byline/
 Companions:
 - [Attachment extraction for search](./07-attachment-extraction.md) — the concepts and lifecycle these types serve, with a complete orchestration example.
 - [Search provider contract](./04-provider-contract.md) — the equivalent adapter boundary for search engines.
-- [File and media uploads](../04-collections/06-file-media-uploads.md#content-identity) — `fileHash`, `storageValidator`, and the `download` and `head` storage methods these helpers build on.
+- [Stored-file content identity](../04-collections/10-stored-file-content-identity.md) — `fileHash`, `storageValidator`, and the `download` and `head` storage methods these helpers build on.
 
 `ExtractionProvider` is the adapter boundary between Byline applications and a document extractor such as Apache Tika, Docling, an OCR service, or a hosted vision model. Read this page when you are writing a driver, or looking up an exact rule while writing orchestration.
 
@@ -470,7 +470,7 @@ type ProjectionOutcome =
 
 ## Conformance kit
 
-`@byline/extraction-conformance` tests a driver with Vitest. Its [README](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/packages/extraction-conformance/README.md) explains how to run it.
+`@byline/extraction-conformance` tests a driver with Vitest. Its [README](https://github.com/Byline-CMS/bylinecms.dev/blob/main/packages/extraction-conformance/README.md) explains how to run it.
 
 ```ts
 import { defineExtractionProviderConformance } from '@byline/extraction-conformance'

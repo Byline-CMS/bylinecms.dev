@@ -7,9 +7,9 @@ summary: "Application migration guide for Byline 4.x: package alignment, route c
 # Upgrading from 3.21 to 4.x
 
 Companions:
-- [Configuration](./03-configuration.md) — the current application file layout and runtime boundaries produced by a 4.x setup.
-- [CLI](./01-cli.md) — the `setup` and `doctor` commands that reconcile host routes and diagnose an installation.
-- [Testing](../13-testing.md) — the repository gates and targeted suites to run after the application migration.
+- [Configuration](../docs/01-getting-started/03-configuration.md) — the current application file layout and runtime boundaries produced by a 4.x setup.
+- [CLI](../docs/01-getting-started/01-cli.md) — the `setup` and `doctor` commands that reconcile host routes and diagnose an installation.
+- [Testing](../docs/13-testing.md) — the repository gates and targeted suites to run after the application migration.
 
 For an application using the published Postgres and TanStack Start packages,
 the main migration is application wiring. Existing documents and uploads do not
@@ -181,7 +181,7 @@ collection or upload hooks may also remain when their complete import graph is
 genuinely isomorphic-safe. Prefer the registry for post-commit cache, search,
 webhook, and file-processing work.
 
-See [Collections → Server-only hook registry](../04-collections/index.md#server-only-hook-registry)
+See [Collections → Server-only hook registry](../docs/04-collections/index.md#server-only-hook-registry)
 for composition and side-effect failure patterns.
 
 ## 4. Add the production client-bundle boundary
@@ -409,7 +409,7 @@ accountability contract:
 - `classifyError` support for `DB_FOREIGN_KEY_VIOLATION` when the driver exposes a named foreign-key failure
 
 These are required capabilities, not optional feature negotiation. See
-[Transactions](../03-architecture/03-transactions.md) for the contract and
+[Transactions](../docs/03-architecture/03-transactions.md) for the contract and
 atomicity requirements.
 
 A non-TanStack host implements and registers the `HostRequestBridge` seam from

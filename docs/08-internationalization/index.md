@@ -54,7 +54,7 @@ Search adds a fourth input without creating a fourth locale configuration: the l
 
 :::note[Reference-app note]
 The example app keeps its public host interface to `en`/`fr`. Its Byline admin
-interface enables `en`, `fr`, `es`, `de`, `it`, `zh-CN`, and `ko`; its content
+interface enables `en`, `fr`, `es`, `de`, `it`, `zh-CN`, `ko`, and `th`; its content
 locales are `en`, `fr`, `es`, `de`, `zh-CN`, and `th-TH`. The three sets remain
 independent even when some codes overlap.
 :::

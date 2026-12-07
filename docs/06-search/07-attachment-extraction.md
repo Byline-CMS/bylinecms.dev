@@ -11,11 +11,12 @@ Companions:
 - [Search](./index.md) — the search architecture consumes text projections and does not extract files itself.
 - [Indexing and reindexing](./02-indexing-and-reindexing.md) — completed extraction triggers the existing published-document synchronization path.
 - [Portable multilingual analysis](./05-portable-analysis.md) — extracted plain text enters the same locale-aware analyzer as authored content.
-- [File and media uploads](../04-collections/06-file-media-uploads.md) — uploaded files, content identity, and storage reads are the inputs to extraction.
+- [File and media uploads](../04-collections/06-file-media-uploads.md) — uploaded files are the inputs to extraction.
+- [Stored-file content identity](../04-collections/10-stored-file-content-identity.md) — the content identity and storage reads that extraction verifies its source against.
 
 Attachment extraction turns a stored file, such as a PDF, into text and structure that search, retrieval, and agents can use. Read this page when you are wiring extraction into a collection, or deciding whether extracted text may appear in search.
 
-Byline ships the provisional contracts and source-verification building blocks. It does not yet ship an extraction store, worker, search join, or reference driver, so your application implements those parts. A production institutional deployment already does this: it extracts through an out-of-process Apache Tika service, persists the output in PostgreSQL, and joins locale-aware text into its search index without re-extracting during a reindex. That experience informs the contracts described here.
+Byline ships the provisional contracts and source-verification building blocks. It does not yet ship an extraction store, worker, search join, or reference driver, so your application implements those parts. A production deployment already does this: it extracts through an out-of-process Apache Tika service, persists the output in PostgreSQL, and joins locale-aware text into its search index without re-extracting during a reindex. That experience informs the contracts described here.
 
 ## Why extraction is separate from indexing
 
@@ -270,7 +271,7 @@ Provider failures come in two scopes, and only one of them describes the file. A
 
 ## Search consistency
 
-Removing ineligible text from search can be guaranteed at two strengths. Byline documents both and, in this release, provides neither as runtime behaviour.
+Removing ineligible text from search can be guaranteed at two strengths. Byline documents both and provides neither as runtime behaviour today.
 
 **Eventual exclusion with pending reporting.** When text becomes ineligible, the next successful projection write for the document omits it. Every path that makes text ineligible first records the eligibility update, then attempts that write immediately, and reports the `exclusionState`. A failed write leaves old text searchable until a later successful write repairs it, and a delayed older write can briefly restore it. You can build this level today.
 

@@ -17,7 +17,7 @@ Companions:
 This document describes a planned subsystem: the intended, contract-first
 architecture for Byline's transport layer. It is the concrete form of the stable
 HTTP boundary that [Routing & API](./02-routing-and-api.md) defers until the
-first non-admin client arrives. The package layout below records the original HTTP proposal. The [MCP plan](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/specs/2026-10-10-mcp-server-plan.md#strategy-review-before-benchmarking) proposes shared operations with a separate MCP binding. The next strategy review will decide the first caller and the operations it needs.
+first non-admin client arrives. The package layout below records the original HTTP proposal. The [MCP plan](https://github.com/Byline-CMS/bylinecms.dev/blob/main/specs/2026-10-10-mcp-server-plan.md#strategy-review-before-benchmarking) proposes shared operations with a separate MCP binding. The next strategy review will decide the first caller and the operations it needs.
 :::
 
 ## Overview
@@ -135,7 +135,7 @@ JWT-session, built for an interactive UI.
 ## Mapping to the deployment scenarios
 
 The transport family is exactly the four deployment shapes in the
-[repository README](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/README.md), made concrete:
+[repository README](https://github.com/Byline-CMS/bylinecms.dev/blob/main/README.md), made concrete:
 
 ```
  Scenario 1 — integrated all-in-one (today)
@@ -230,4 +230,4 @@ becomes literal:
 - **A GraphQL transport.** Possible as another peer binding later; not in the first phase.
 - **OpenAPI emission.** The `OperationDefinition[]` manifest is the natural source for an OpenAPI document, but generating one waits until the HTTP contract has shipped and stabilised.
 - **Per-binding bespoke routes.** Bindings iterate the manifest; they do not add hand-written one-off endpoints. If an operation is missing, it is added to the contract, not to a binding.
-- **Edge/Hono and standalone Fastify packages** until a real consumer for each exists (see Restraint).
+- **Edge/Hono and standalone Fastify packages** until a real consumer for each exists (see [Delivery decisions](#delivery-decisions)).

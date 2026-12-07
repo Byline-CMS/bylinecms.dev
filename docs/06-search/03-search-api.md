@@ -252,13 +252,13 @@ A restriction that depends on the reader is different. When a collection has an 
 - a page can contain fewer hits than `limit`; and
 - callers should advance using the requested provider `offset`, not the number of hits received.
 
-Every other search, public or editorial, passes the provider `total`, `facets`, and `rangeFacets` through unchanged. Byline 6.7.0 applied the restricted-result convention to every public search; 6.7.1 reverses that change.
+Every other search, public or editorial, passes the provider `total`, `facets`, and `rangeFacets` through unchanged. Byline 6.7.0 applied the restricted-result convention to every public search; 6.7.1 reversed that change, and every later release passes the aggregates through.
 
 Exact corpus-wide authorized totals require pushing a supported predicate into the provider. The current built-in SQL providers do not implement that query path.
 
 ## Current limits
 
-Byline already supports full-text search with both SQL providers. The [retrieval roadmap](https://github.com/Byline-CMS/bylinecms.dev/blob/develop/specs/2026-10-31-extraction-retrieval-track-roadmap.md) tracks the proposed rules and shared provider tests for filters, facet counts under access restrictions, locale discovery and index visibility. You can use the capabilities below to determine what your provider supports today.
+Byline already supports full-text search with both SQL providers. The [retrieval roadmap](https://github.com/Byline-CMS/bylinecms.dev/blob/main/specs/2026-10-31-extraction-retrieval-track-roadmap.md) tracks the proposed rules and shared provider tests for filters, facet counts under access restrictions, locale discovery and index visibility. You can use the capabilities below to determine what your provider supports today.
 
 The public types carry `where`, `facets`, `rangeFacets`, and their result buckets for providers that implement those features. The PostgreSQL and MySQL providers leave `rangeFacets` and `structuredFilters` unset (false) and currently report:
 

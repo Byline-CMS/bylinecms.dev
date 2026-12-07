@@ -40,9 +40,10 @@ The same collection schemas are imported by the server bootstrap and the browser
 | `collections/index.ts` | Isomorphic schema | Exports the single canonical collection tuple consumed by code generation, the server, and the admin. |
 | `collections/server-hooks.ts` | Server bootstrap | Registers collection and upload hooks whose modules import server-only code. |
 | `blocks/*.ts` | Isomorphic schema | Defines reusable block schemas. |
-| `blocks/*.admin.tsx` | Admin module graph | Defines block-scoped field presentation. |
+| `blocks/*.admin.ts` | Admin module graph | Defines block-scoped field presentation. |
+| `singletons/<name>/schema.ts`, `singletons/<name>/admin.ts` | Isomorphic schema; admin module graph | Defines a [singleton](../04-collections/09-singletons.md) and its admin presentation. The schema joins the collection tuple in `collections/index.ts`. |
 | `server.config.ts` | Server bootstrap | Calls `initBylineCore()` with the database, storage, admin store, session provider, search provider, server hooks, and rich-text server adapters. |
-| `admin.config.ts` | Admin module graph | Calls `defineAdminConfig()` with collection admin configs, block admin configs, field editors, routes, and i18n. |
+| `admin.config.ts` | Admin module graph | Calls `defineAdminConfig()` with collection admin configs, block admin configs, dashboard groups, field editors, the AI assistant registration, routes, and i18n. |
 | `locales.ts` | Public client safe | Declares the host's admin-interface and content locale sets as dependency-free data. |
 | `i18n.ts` | Shared configuration | Assembles locale sets and admin translation bundles for the server and admin configs. Do not import it into public browser code. |
 | `routes.ts` | Public client safe | Resolves the admin, API, and sign-in mount paths once for both configs and the host frontend. |
@@ -114,7 +115,7 @@ The facade is intentionally small. Add a public export only when the public host
 
 ## Configure the server
 
-The reference server config composes one installation-wide runtime:
+The reference server config composes one installation-wide runtime. This excerpt omits the passkey, password sign-in, scheduled publication, and recurring-task options that `apps/webapp/byline/server.config.ts` also passes:
 
 ```ts
 const core = await initBylineCore<AdminStore>({
@@ -144,25 +145,46 @@ The complete property contract is in the [Configuration API reference](../10-api
 
 ## Configure the admin
 
-The admin config registers presentation and browser-side adapters over the same schema tuple:
+The admin config registers presentation and browser-side adapters over the same schema tuple. The reference application's `admin.config.ts` reads:
 
 ```ts
 export const config: AdminConfig = {
   i18n,
   routes,
   collections,
-  admin: [DocsAdmin, NewsAdmin, PagesAdmin, MediaAdmin, NewsCategoriesAdmin],
-  blockAdmin: [QuoteBlockAdmin, PhotoBlockAdmin, FAQBlockAdmin],
+  collectionGroups: [
+    { name: 'media', label: 'Media' },
+    { name: 'taxonomy', label: 'Taxonomies' },
+    { name: 'settings', label: 'Settings' },
+  ],
+  admin: [
+    DocsAdmin,
+    NewsAdmin,
+    PagesAdmin,
+    MediaAdmin,
+    VideosAdmin,
+    NewsCategoriesAdmin,
+    SiteSettingsAdmin,
+  ],
+  blockAdmin: [
+    QuoteBlockAdmin,
+    PhotoBlockAdmin,
+    FAQBlockAdmin,
+    VideoBlockAdmin,
+    VideoEmbedBlockAdmin,
+  ],
+  assistant: createAiAssistant({ transport: aiAssistTransport }),
   fields: {
     richText: { editor: LexicalRichTextSite },
   },
-  assistant: createAiAssistant({ transport: aiAssistTransport }),
 }
 
 defineAdminConfig(config)
 ```
 
 The server and admin configs share `i18n`, `routes`, and `collections`. They do not extend each other: server-only adapters belong only on `ServerConfig`, while React-bearing presentation belongs only on `AdminConfig`. The host application's public configuration owns its canonical site origin; Byline configuration does not duplicate it.
+
+The `assistant` entry registers the AI assistant, built with `createAiAssistant()` from `@byline/ai/assistant` and `aiAssistTransport` from `@byline/host-tanstack-start/integrations/byline-ai-assistant`. The server config pairs it with `registerAiAbilities(core.abilities)` from `@byline/ai`, which registers the `ai.use` ability that gates it. The assistant stays hidden until a provider API key is configured and the signed-in administrator holds that ability; see [AI assistant](../09-admin-ui/06-ai-assistant.md). `collectionGroups` is covered in [Collection groups](../09-admin-ui/03-collection-groups.md).
 
 The complete property contract is in the [Configuration API reference](../10-api-reference/01-configuration.md#adminconfig).
 
@@ -245,7 +267,7 @@ The [Collections API reference](../10-api-reference/02-collections.md) lists eve
 
 ### Importing admin config from a frontend route
 
-This pulls admin collection presentation, React components, and editor extensions into the frontend public graph (your website). You can safely import route and locale data, if needed - from `byline/public.ts` instead.
+This pulls admin collection presentation, React components, and editor extensions into the frontend public graph (your website). If you need route or locale data, import it from `byline/public.ts` instead.
 
 ### Importing server-only code from a schema
 
@@ -257,7 +279,7 @@ The schema also enters the browser admin bundle. Register hooks that depend on N
 
 ### Changing only `routes.ts`
 
-The route config changes the canonical URLs consumed by Byline; it does not rename the host application's physical TanStack route files. Use the CLI setup flow when moving an existing admin or sign-in mount so both sides stay synchronized.
+The route config changes the canonical URLs consumed by Byline; it does not rename the host application's physical TanStack route files. Re-run `byline init` when moving an existing admin or sign-in mount so both sides stay synchronized; the [CLI guide](./01-cli.md#route-paths-and-generated-files) describes how it applies the paths to both.
 
 ## Next
 

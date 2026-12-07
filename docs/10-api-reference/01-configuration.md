@@ -34,6 +34,8 @@ interface BaseConfig {
 
 ### `i18n`
 
+`I18nConfig` is the name this page gives the shape. `@byline/core` declares it inline on `BaseConfig.i18n` and does not export a type under that name.
+
 ```ts
 interface I18nConfig {
   admin: {
@@ -149,7 +151,9 @@ type AdminResourceConfig<T = any> =
 | `assistant` | None | A form assistant registration: `Provider`, `Panel`, `Opener` and `FieldAction` slot components that the document form renders. Omit to render no assistant. `createAiAssistant()` from `@byline/ai/assistant` returns one; see [AI assistant](../09-admin-ui/06-ai-assistant.md). |
 
 ```ts
+import { createAiAssistant } from '@byline/ai/assistant'
 import { type AdminConfig, defineAdminConfig } from '@byline/core'
+import { aiAssistTransport } from '@byline/host-tanstack-start/integrations/byline-ai-assistant'
 
 export const config: AdminConfig = {
   i18n,
@@ -171,7 +175,7 @@ defineAdminConfig(config)
 function defineAdminConfig(config: AdminConfig): ResolvedAdminConfig
 ```
 
-Validates collection, collection-admin, and block-admin registrations; resolves `routes`; registers the admin singleton in the current module graph; and returns the resolved object.
+Validates collection, collection-admin, collection-group, and block-admin registrations; resolves `routes`; registers the admin singleton in the current module graph; and returns the resolved object.
 
 ### `getAdminConfig()`
 
@@ -215,7 +219,7 @@ interface ServerConfig<TAdminStore = unknown> extends BaseConfig {
 |---|---|---|
 | `db` | Required | Database adapter implementing typed storage, transactions, audit operations, collection bootstrap, and tree operations when used. |
 | `hooks` | Optional | Server-only collection and upload hook registry attached after configuration validation. |
-| `storage` | Conditional | Installation-wide upload storage fallback. Required when an upload field has no `upload.storage` override. Its optional `download` method provides the bound reads that content-identity checks and the stored-file backfill use, and its optional `head` method is a cheap change probe; see [Content identity](../04-collections/06-file-media-uploads.md#content-identity). |
+| `storage` | Conditional | Installation-wide upload storage fallback. Required when an upload field has no `upload.storage` override. Its optional `download` method provides the bound reads that content-identity checks and the stored-file backfill use, and its optional `head` method is a cheap change probe; see [Content identity](../04-collections/10-stored-file-content-identity.md). |
 | `slugifier` | `slugify` | Authoritative document-path slugifier. Must be pure, synchronous, and identical to the client copy when customized. |
 | `uploads.filenameSlugifier` | `slugifyFilename` | Server-only transformation for the human-readable base name of every uploaded file before hooks and provider key composition. |
 | `sessionProvider` | Optional in the type | Authentication session implementation. Admin sign-in, refresh, verification, and revocation require one. |

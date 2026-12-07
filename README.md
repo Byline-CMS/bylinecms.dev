@@ -4,21 +4,19 @@ A developer-friendly, open-source headless CMS — built with versioning,
 editorial workflow, and content translation as first-class concerns rather
 than features bolted on later.
 
-> Status: Byline is currently at a stable v6.x release. Earlier major-version
-> bumps were driven by lockstep versioning across the publishable
-> `@byline/*` packages rather than breaking redesigns; v5 was the first to
-> carry a genuine breaking change — document-wide optimistic concurrency,
-> which requires a database migration and application code changes. v6 narrows
-> what a rich text field accepts to the structures its editor actually
-> registers, and repairs an incomplete PostgreSQL search schema. The
+> Status: Byline is at a stable v7.x release. v7 replaces the per-field AI
+> plugins with one AI assistant that works beside every document form. The
 > architecture is settled and there are unlikely to be any major architectural
-> changes, though there is still work to do.
-> If you're interested in Byline, v6 is a solid base for evaluation and
-> for building on. Upgrading from 5.2? See the
-> [v6 migration guide](docs/01-getting-started/09-upgrading-to-v6.md). Coming
-> from 4.19? Start with the
-> [v5 guide](docs/01-getting-started/06-upgrading-to-v5.md), or the
-> [v4 guide](docs/01-getting-started/04-upgrading-to-v4.md) from 3.21.
+> changes, though there is still work to do. If you're interested in Byline, v7
+> is a solid base for evaluation and for building on.
+>
+> Upgrading an existing installation? The
+> [CLI guide](docs/01-getting-started/01-cli.md#fresh-baselines-rebuilds-and-upgrades)
+> covers inspecting and upgrading the database, and each release's
+> [notes](https://github.com/Byline-CMS/bylinecms.dev/releases) list its
+> breaking changes. The upgrade guides for v4, v5 and v6 are archived in
+> [`docs-retired/`](docs-retired/README.md); they are excluded from future
+> documentation imports and are no longer maintained.
 
 <img width="914" height="685" alt="byline-admin" src="https://github.com/user-attachments/assets/1d4a6a02-b847-4e66-b8c9-9fb8964a2287" />
 
@@ -60,24 +58,6 @@ overview; the table of contents below links straight to every topic reference.
   — clone this repo, bring up Postgres, seed, and run the example app.
 - **[Configuration](docs/01-getting-started/03-configuration.md)** — where
   server, admin, schema, and public client-safe configuration belongs.
-- **[Upgrading to v4](docs/01-getting-started/04-upgrading-to-v4.md)** — the
-  3.21 → 4.x application migration: package alignment, route configuration,
-  server-only hooks, the `@byline/client/server` + `@byline/generated-types`
-  import surface, and release validation gates.
-- **[Upgrading to v4.12](docs/01-getting-started/05-upgrading-to-v4-12.md)** —
-  the 4.11 → 4.12 application migration, including renamed configuration and
-  locale properties, host-owned site URLs, and removed compatibility APIs.
-- **[Upgrading to v5](docs/01-getting-started/06-upgrading-to-v5.md)** — the
-  4.19 → 5.x application migration: required document revisions on every
-  existing-document mutation, editable reads, copied maintenance scripts, and
-  the supported rollout and rollback boundary. Provider cutover runbooks:
-  **[PostgreSQL](docs/01-getting-started/07-postgresql-v5-cutover.md)** and
-  **[MySQL](docs/01-getting-started/08-mysql-v5-cutover.md)**.
-- **[Upgrading to v6](docs/01-getting-started/09-upgrading-to-v6.md)** — the
-  5.2 → 6.x application migration: the repair for an incomplete PostgreSQL
-  search schema and the rebuild it requires, and rich text fields whose
-  resolved editor decides which structures they accept, with the pre-flight
-  scan to run against stored content first.
 
 ### 2. [Why Byline](docs/02-why-byline/index.md)
 
@@ -138,6 +118,13 @@ schema versioning.
   deferred.
 - **[Singletons](docs/04-collections/09-singletons.md)** — one-document resources
   with typed client access, admin editing, workflow, history, and uploads.
+- **[Stored-file content identity](docs/04-collections/10-stored-file-content-identity.md)**
+  — `fileHash` and `storageValidator`, provider `download`/`head`, verified
+  reads via `@byline/core/stored-files`, the trust boundary, and the identity
+  backfill.
+- **[Immutable media retention](docs/04-collections/11-immutable-media-retention.md)**
+  — what file storage keeps when versions are superseded or documents are
+  soft-deleted, and why nothing is reclaimed yet.
 
 ### 5. [Reading & Delivery](docs/05-reading-and-delivery/index.md)
 
@@ -149,13 +136,15 @@ schema versioning.
   internal TanStack-server-fn transport phase, today's server-fn surface, and
   what triggers a stable HTTP boundary.
 - **[Transports](docs/05-reading-and-delivery/03-transports.md)** — the planned
-  separation of shared operations from host-specific bindings and the [MCP and transport review](specs/2026-10-10-mcp-server-plan.md#strategy-review-before-benchmarking) scheduled before the next storage benchmarks.
+  separation of shared operations from host-specific bindings, and the
+  [MCP and transport strategy review](specs/2026-10-10-mcp-server-plan.md#strategy-review-before-benchmarking)
+  that will decide its first caller. Not yet shipped.
 - **[Markdown Export](docs/05-reading-and-delivery/04-markdown-export.md)** —
   one-way Lexical-to-markdown rendering, the `.md` URL surface, and `llms.txt`
   for agent consumers.
-- **[MCP Server](docs/05-reading-and-delivery/05-mcp-server.md)** — the historical
-  transport proposal and links to the current specification for delegated
-  authoring and publication; the server is not yet shipped.
+- **[MCP Server](docs/05-reading-and-delivery/05-mcp-server.md)** — the planned
+  Model Context Protocol server: delegated access for desktop AI clients to
+  draft, revise and publish through the document lifecycle. Not yet shipped.
 - **[Caching](docs/05-reading-and-delivery/06-caching.md)** — L1/L2 cache layers,
   the reference `publicCacheMiddleware`, cookie-aware CDN bypass for editors,
   invalidation strategies, and clustering trade-offs.
@@ -178,15 +167,17 @@ schema versioning.
 - **[PostgreSQL and MySQL search providers](docs/06-search/06-postgres-and-mysql.md)**
   — the two built-in physical implementations and their operational behavior.
 - **[Attachment extraction for search](docs/06-search/07-attachment-extraction.md)**
-  — verified source reads and the boundary between a provider and the application that runs it.
-- **[Extraction provider contract](docs/06-search/10-extraction-provider-contract.md)**
-  — provisional types, evidence checks and the provider conformance kit shipped in 6.13.0.
+  — verified source reads and the boundary between a provider and the
+  application that runs it.
 - **[Native search engines and backend portability](docs/06-search/08-native-engine-providers.md)**
   — the stable search projection shared by portable SQL analysis and native
   search engines.
 - **[Semantic discovery and institutional standards](docs/06-search/09-semantic-discovery-and-institutional-standards.md)**
   — structured, hybrid, relationship-aware, and standards-based discovery for
   research, library, archive, biodiversity, and cultural-heritage collections.
+- **[Extraction provider contract](docs/06-search/10-extraction-provider-contract.md)**
+  — the provisional extraction types, evidence checks, and provider
+  conformance kit.
 
 ### 7. [Auth & Security](docs/07-auth-and-security/index.md)
 
@@ -224,8 +215,12 @@ schema versioning.
 - **[Richtext field capabilities](docs/09-admin-ui/04-richtext-capabilities.md)**
   — accepted editor structures, visible controls, and handling stored content
   whose structures are no longer supported.
-
-- **[Editor view state](docs/09-admin-ui/05-editor-view-state.md)** — how the editor restores the selected tab, focus and scroll position across saves and locale changes.
+- **[Editor view state](docs/09-admin-ui/05-editor-view-state.md)** — how the
+  editor keeps tabs, collapsed items, focus, scroll position, and caret across
+  saves and locale switches within one editing visit.
+- **[AI assistant](docs/09-admin-ui/06-ai-assistant.md)** — register the panel
+  that writes generated text into the fields an editor selects, decide who may
+  use it and which models it offers, and revert what it changed.
 
 ### 10. [API Reference](docs/10-api-reference/index.md)
 
@@ -287,9 +282,10 @@ with a diagram of each.
 
 ## Quick start — add Byline to a TanStack Start application
 
-Byline installs into an existing TanStack Start application. If you need one,
-create it first and select the **Nitro (agnostic)** adapter — the adapter the
-CLI is tested against:
+Byline installs into an existing TanStack Start application. You need Node
+`>=22.22.2` and a running PostgreSQL server or MySQL 8.0.16 or later (MariaDB
+is not supported). If you need an application, create it first and select the
+**Nitro (agnostic)** adapter — the adapter the CLI is tested against:
 
 ```sh
 npx @tanstack/cli@latest create
@@ -329,6 +325,10 @@ installer does under the hood.
 
 ## Quick start — development environment and example application (this repo)
 
+You need Node `>=22.22.2`, pnpm 12.11.2 (pinned in the root `package.json`),
+Docker for the bundled PostgreSQL container, and the `psql` client on your
+machine.
+
 ```sh
 git clone git@github.com:Byline-CMS/bylinecms.dev.git
 cd bylinecms.dev
@@ -343,7 +343,12 @@ cd postgres && mkdir data
 ./postgres.sh up -d
 ```
 
-Initialise the database and run migrations, from the repository root:
+Initialise the database and run migrations, from the repository root.
+
+> **`db:init` drops and recreates the database** named in
+> `packages/db-postgres/.env` (`byline_dev` by default). Run it once, for a new
+> development database; running it again deletes the content. It refuses any
+> database whose name does not end in `_dev` or `_test`.
 
 ```sh
 cp packages/db-postgres/.env.example packages/db-postgres/.env
@@ -378,8 +383,8 @@ pnpm dev
 Open http://localhost:5173/.
 
 The [development environment guide](docs/01-getting-started/02-development-environment.md)
-has the full notes, including the foot-gun protection on `db_init`, alternate
-database names, and what the seed does.
+has the full notes, including what `db:init` resets, alternate database names,
+and what the seed does.
 
 ## Contributing
 
@@ -443,7 +448,7 @@ We’re not certain yet, and likely not at this early stage. Our priority is to 
 
 <details>
 <summary>6. What's here now?</summary>
-The storage, versioning, workflow, auth, client SDK, and admin UI are all in place. We're shipping under the 6.x line: APIs are stable and the core architecture is settled, with several capabilities (collection-versioning history, a stable public HTTP API, list-view materialisation under load) tracked as follow-up work with separate delivery decisions.
+The storage, versioning, workflow, auth, client SDK, and admin UI are all in place. We're shipping under the 7.x line: APIs are stable and the core architecture is settled, with several capabilities (collection-versioning history, a stable public HTTP API, list-view materialisation under load) tracked as follow-up work with separate delivery decisions.
 </details>
 
 <details>

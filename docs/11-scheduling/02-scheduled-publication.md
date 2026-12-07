@@ -75,8 +75,8 @@ cleared. After the fenced v5 cutover, review the scheduled-publication queue and
 explicitly confirm, reschedule or cancel each row. Backfilling document revision
 1 is not authorization to publish.
 
-See the [v5 upgrade guide](../01-getting-started/06-upgrading-to-v5.md) and the
-provider-specific cutover runbook. A fresh installation created from the v5 CLI
+See the retired [v5 upgrade guide](https://github.com/Byline-CMS/bylinecms.dev/blob/main/docs-retired/06-upgrading-to-v5.md) and its
+provider-specific cutover runbooks. A fresh installation created from the v5 CLI
 baseline has no legacy schedules to invalidate.
 
 ## Which operations suspend, and which cancel
@@ -132,7 +132,7 @@ Scheduling requires both `collections.<path>.changeStatus` and `collections.<pat
 
 **Authorization is captured when a schedule is armed and is not re-checked at publication time.** Deleting the authorizing account, or revoking its permissions, does not revoke a schedule it validly authorized. The alternative — re-validating at fire time — would let any ordinary permission change silently stop scheduled publications, with nothing connecting cause to effect.
 
-Each schedule records `last_authorized_by`, rewritten whenever the schedule is armed: on create, reschedule, and re-confirm. It answers "whose authorization does this pending publication rest on", which `scheduled_by` cannot once a colleague has re-confirmed someone else's schedule. The queue displays this authorizer for accountability; an authorizer-specific queue filter is not part of the v1 interface.
+Each schedule records `last_authorized_by`, rewritten whenever the schedule is armed: on create, reschedule, and re-confirm. It answers "whose authorization does this pending publication rest on", which `scheduled_by` cannot once a colleague has re-confirmed someone else's schedule. The queue displays this authorizer in its own column for accountability. The queue has no authorizer filter control; a `lastAuthorizedBy=<account id>` search parameter on the queue URL narrows it to one account.
 
 The queue is filtered per row rather than gated once: a schedule appears only when the viewer holds both abilities for that schedule's own collection. A single page-level check would leak the existence, paths, and timing of scheduled content in collections the viewer cannot otherwise see.
 

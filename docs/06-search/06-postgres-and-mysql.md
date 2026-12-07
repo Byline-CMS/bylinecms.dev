@@ -49,9 +49,12 @@ Their capability reports are currently equivalent:
     anyTerms: true,
     minimumShouldMatch: true,
     phrase: true,
+    fieldScope: false,
   },
 }
 ```
+
+Neither provider sets the optional `rangeFacets` or `structuredFilters` capability, so both are treated as `false`.
 
 ## Implementation comparison
 
@@ -141,7 +144,7 @@ MySQL's native relevance value may include term-frequency and inverse-document-f
 
 Each provider ships:
 
-- `migrations/0001_init.sql` as the readable source of truth;
+- numbered SQL files under `migrations/` as the readable source of truth — `0001_init.sql` in both packages, plus `0002_analyzer_fingerprint.sql` in `@byline/search-postgres`, which repairs installations that applied `0001` before it gained the analyzer fingerprint column and the metadata table;
 - embedded migration data for bundled server runtimes;
 - `migrate(pool)` for explicit application; and
 - `autoMigrate` as a development convenience.

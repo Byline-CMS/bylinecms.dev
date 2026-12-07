@@ -161,7 +161,7 @@ Storage paths use dotted positions and include block types:
 content.0.photoBlock.gallery.1.heroImage
 ```
 
-The Postgres adapter builds these as string arrays, joins them with `.` for storage, and splits them during reconstruction. It does not use `parseInstancePath`.
+The core flattener builds these as string arrays, each database adapter joins them with `.` for storage, and the core reconstructor splits them again when it reads the rows. None of these steps uses `parseInstancePath`.
 
 The block type is present because a value row has no `_type` column: block metadata lives separately in `store_meta`. Without `photoBlock`, Byline would need a metadata join to determine which schema owns the value. The format also permits a storage-level block-type filter without that join, though the public query API does not expose one.
 
@@ -206,7 +206,7 @@ Missing values and paths above the document root are omitted. Each value enters 
 
 ## The shared path module
 
-`packages/core/src/paths/` implements declaration and bracket-form instance paths. The Postgres adapter owns dotted storage paths. One segment type underpins both notations:
+`packages/core/src/paths/` implements declaration and bracket-form instance paths. The storage layer (the core flattener and each database adapter) owns dotted storage paths. One segment type underpins both notations:
 
 ```ts
 type PathSegment =
@@ -299,8 +299,8 @@ The counter allocator uses dotted keys to read previous values and stops at arra
 
 | Location | Responsibility |
 |---|---|
-| `core/storage/storage-flatten.ts`, `db-postgres/…/storage-insert.ts` | Produces and serializes dotted storage paths |
-| `core/storage/storage-restore.ts`, `db-postgres/…/storage-queries.ts` | Reads dotted storage paths |
+| `core/storage/storage-flatten.ts`, each adapter's `storage-insert.ts` | Produces and serializes dotted storage paths |
+| `core/storage/storage-restore.ts`, each adapter's `storage-queries.ts` | Reads dotted storage paths |
 | `core/config/attach-hooks.ts` | Produces upload registry keys |
 | `core/config/validate-collections.ts` | Produces collection validation paths |
 | `core/config/validate-admin-configs.ts` | Resolves admin `fields{}` keys |

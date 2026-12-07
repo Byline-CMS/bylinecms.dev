@@ -187,7 +187,7 @@ Eight subtrees under `packages/ui/src/` are shared with the companion kit:
 | `loaders/` | Loading/spinner components |
 | `styles/` | Global stylesheets (`reset.css`, `styles.css`, `typography.css`) and the layer system |
 | `utils/` | Helper modules referenced by components |
-| `widgets/` | Higher-order widgets (Modal, Drawer, Datepicker, Search, Timeline) |
+| `widgets/` | Higher-order widgets (Modal, Drawer, Datepicker, Search, Timeline, ImageLightbox) |
 
 Plus `src/uikit.ts`, the companion kit's `react.ts` barrel under a Byline name. Byline's `src/react.ts` re-exports from `./uikit.js` and adds the dnd helpers. The Byline-specific admin surface that once lived here (the form runtime, field widgets, admin layout primitives) moved to `@byline/admin` in v2.6.0; see the note above.
 
@@ -213,10 +213,10 @@ Byline ships the kit through a small set of subpath exports:
 | Specifier | Surface | Source |
 |---|---|---|
 | `@byline/ui/css-layers` | Shared layer statement and PostCSS plugin | Byline-owned |
-| `@byline/ui/react` | Every primitive React component + generic `DraggableSortable` | synced |
-| `@byline/ui/reset.css` | Browser reset stylesheet | synced |
-| `@byline/ui/styles.css` | Core token system + cascade layers | synced |
-| `@byline/ui/typography.css` | Optional typography (prose, fonts) | synced |
+| `@byline/ui/react` | Every primitive React component + generic `DraggableSortable` | shared |
+| `@byline/ui/reset.css` | Browser reset stylesheet | shared |
+| `@byline/ui/styles.css` | Core token system + cascade layers | shared |
+| `@byline/ui/typography.css` | Optional typography (prose, fonts) | shared |
 
 The `/react/` segment is intentional: it leaves room for a future `/vue/` or `/svelte/` namespace if a non-React adapter ever ships, without breaking existing imports. A single barrel (rather than per-area subpaths) dodges the Vite `optimizeDeps` Context-identity trap. See the comment at the top of `packages/ui/src/react.ts`.
 
@@ -252,6 +252,6 @@ Tailwind integration mirrors the upstream pattern. See the [upstream README](htt
 
 ## License and credit
 
-`@byline/ui` is MPL-2.0. The synced foundational surface originates in `@infonomic/uikit`, which is MIT-licensed. The Infonomic copyright headers are preserved in the synced files; the upstream LICENSE file is reproduced in the Byline repo as part of the sync content where applicable.
+`@byline/ui` is MPL-2.0. The shared foundational surface originates in `@infonomic/uikit`, which is MIT-licensed. The Infonomic copyright headers are preserved in the shared files; the upstream LICENSE file is reproduced in the Byline repo as part of the shared content where applicable.
 
-If you find a bug or want a new component in the foundational kit, contribute upstream at [github.com/infonomic/uikit](https://github.com/infonomic/uikit): the change will land in Byline on the next sync.
+If you find a bug or want a new component in the foundational kit, you can contribute it at [github.com/infonomic/uikit](https://github.com/infonomic/uikit). A change made there reaches Byline when it is ported across by hand, as [Keeping the two kits in step](#keeping-the-two-kits-in-step) describes; there is no automatic sync.

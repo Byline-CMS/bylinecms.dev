@@ -48,7 +48,7 @@ Turning on `tree: true` enables four things: the tree storage and its commands,
 the authoring widget and tree list view in the admin, the hierarchical read path,
 and the `afterTreeChange` invalidation event. A tree collection also requires an
 adapter that can lock, mutate, reconcile deletion, and append audit rows
-atomically. These are mandatory parts of the canonical 4.x `IDbAdapter`, not
+atomically. These are mandatory parts of the canonical `IDbAdapter`, not
 optional capabilities; the startup audit/delete-reconciliation check remains as
 a runtime guard for untyped JavaScript adapters. A tree collection
 owns its own ordering, so it cannot also be `orderable: true`. That combination
