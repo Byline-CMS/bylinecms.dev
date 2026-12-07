@@ -13,6 +13,8 @@ import { afterAll, beforeAll } from 'vitest'
 import { adminStoreSuite } from './suites/admin-store.js'
 import { auditSuite } from './suites/audit.js'
 import { authMaintenanceSuite } from './suites/auth-maintenance.js'
+import { blockLabelLifecycleSuite } from './suites/block-label-lifecycle.js'
+import { blockLabelStorageSuite } from './suites/block-label-storage.js'
 import { countersSuite } from './suites/counters.js'
 import { deleteLocaleSuite } from './suites/delete-locale.js'
 import { documentAvailableLocalesSuite } from './suites/document-available-locales.js'
@@ -253,6 +255,8 @@ export function runAdapterConformanceSuite(hooks: ConformanceHooks): void {
   systemFieldsDirectWriteSuite(hooks)
   restoreSuite(hooks)
   unavailableBlocksSuite(hooks)
+  blockLabelStorageSuite(hooks)
+  blockLabelLifecycleSuite(hooks)
   localeFallbackSuite(hooks)
   localeVisibilitySuite(hooks)
   localeQuerySemanticsSuite(hooks)
