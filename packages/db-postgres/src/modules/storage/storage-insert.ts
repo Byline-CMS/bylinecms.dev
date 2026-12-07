@@ -63,6 +63,7 @@ export const prepareFieldInsertBuckets = (
         type: field.type,
         path: field_path.join('.'),
         item_id: field.item_id,
+        meta: field.meta ?? null,
       })
       continue
     }
