@@ -11,7 +11,7 @@ than features bolted on later.
 > is a solid base for evaluation and for building on.
 >
 > Upgrading an existing installation? The
-> [CLI guide](docs/01-getting-started/01-cli.md#fresh-baselines-rebuilds-and-upgrades)
+> [CLI guide](docs/01-getting-started/02-cli.md#fresh-baselines-rebuilds-and-upgrades)
 > covers inspecting and upgrading the database, and each release's
 > [notes](https://github.com/Byline-CMS/bylinecms.dev/releases) list its
 > breaking changes. The upgrade guides for v4, v5 and v6 are archived in
@@ -52,11 +52,14 @@ overview; the table of contents below links straight to every topic reference.
 
 ### 1. [Getting Started](docs/01-getting-started/index.md)
 
-- **[CLI](docs/01-getting-started/01-cli.md)** — add
+- **[Starter template](docs/01-getting-started/01-starter.md)** — create a
+  new site from the starter repository, with example collections and a public
+  front end.
+- **[CLI](docs/01-getting-started/02-cli.md)** — add
   Byline to an existing TanStack Start app with `byline init` / `setup`.
-- **[Development environment](docs/01-getting-started/02-development-environment.md)**
+- **[Development environment](docs/01-getting-started/03-development-environment.md)**
   — clone this repo, bring up Postgres, seed, and run the example app.
-- **[Configuration](docs/01-getting-started/03-configuration.md)** — where
+- **[Configuration](docs/01-getting-started/04-configuration.md)** — where
   server, admin, schema, and public client-safe configuration belongs.
 
 ### 2. [Why Byline](docs/02-why-byline/index.md)
@@ -280,6 +283,22 @@ All four deployment scenarios, current and future, are described in
 with a diagram of each.
 
 
+## Quick start — create a new site from the starter template
+
+The [starter template](https://github.com/Byline-CMS/starter.bylinecms.app) is
+the recommended way to start a new Byline site. It is a standalone TanStack
+Start project with example collections, an editorial workflow, a
+server-rendered public front end, and the admin UI already wired together.
+
+```sh
+gh repo create <your-site> --template Byline-CMS/starter.bylinecms.app --private --clone
+```
+
+The starter's README and the
+[starter template guide](docs/01-getting-started/01-starter.md) cover the
+remaining steps: environment settings, the database, sample content, and the
+dev server.
+
 ## Quick start — add Byline to a TanStack Start application
 
 Byline installs into an existing TanStack Start application. You need Node
@@ -319,7 +338,7 @@ complete.
 > `__root.tsx` moved into that layout's `route.tsx`. This prevents public
 > styles from affecting the Byline dashboard.
 
-The [CLI guide](docs/01-getting-started/01-cli.md) covers the full
+The [CLI guide](docs/01-getting-started/02-cli.md) covers the full
 walkthrough: every prompt, the available flags, `byline setup`, and what the
 installer does under the hood.
 
@@ -382,7 +401,7 @@ pnpm dev
 
 Open http://localhost:5173/.
 
-The [development environment guide](docs/01-getting-started/02-development-environment.md)
+The [development environment guide](docs/01-getting-started/03-development-environment.md)
 has the full notes, including what `db:init` resets, alternate database names,
 and what the seed does.
 

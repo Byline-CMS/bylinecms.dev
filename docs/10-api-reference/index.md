@@ -7,7 +7,7 @@ summary: "Exact configuration, collection, field, and Client SDK contracts, with
 # API Reference
 
 Companions:
-- [Configuration](../01-getting-started/03-configuration.md) — an introductory tour of the application files and runtime boundaries behind these contracts.
+- [Configuration](../01-getting-started/04-configuration.md) — an introductory tour of the application files and runtime boundaries behind these contracts.
 - [Key architectural decisions](../03-architecture/index.md) — the design context for the APIs listed here.
 - [Scheduling](../11-scheduling/index.md) — the `ServerConfig` scheduling properties in context: recurring tasks, the ticker, and scheduled publication.
 - [Testing](../13-testing.md) — the unit and integration suites and manual browser checks used to verify these contracts.

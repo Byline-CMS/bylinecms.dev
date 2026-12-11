@@ -1,32 +1,40 @@
 ---
 title: "Getting Started"
 path: "getting-started"
-summary: "Two ways to get started with Byline: add it to an existing TanStack Start app with the CLI, or clone this repo and run the example application in dev mode."
+summary: "Three ways to get started with Byline: create a new site from the starter template, add Byline to an existing TanStack Start app with the CLI, or clone this repo and run the reference application in dev mode."
 ---
 
 # Getting Started
 
 Companions:
-- [Configuration](./03-configuration.md) — a guided tour of the application-owned files and their server, admin, schema, and public boundaries.
+- [Starter template](./01-starter.md) — the recommended first route: a complete example site you copy and make your own.
+- [Configuration](./04-configuration.md) — a guided tour of the application-owned files and their server, admin, schema, and public boundaries.
 - [Key architectural decisions](../03-architecture/index.md) — the storage, versioning, schema/presentation, and authorization model behind the setup.
 - [Collections](../04-collections/index.md) — the first subsystem to configure after the application is running.
 
-The best way to get up to speed with Byline is to look at our working reference application in the main [GitHub repository](https://github.com/Byline-CMS/bylinecms.dev). The application is located in the `apps/webapp` directory, and is a fully configured Byline CMS instance built on TanStack Start. We've included several collection examples, options, and configuration settings that should give you a solid introduction to Byline.
+Byline is installed into a TanStack Start application, and its configuration is application-owned code that lives in a `byline/` directory beside your routes. This is where you define content collections, which in turn shape how editors enter and manage content. This section gets you to a running Byline instance and then explains those configuration files.
 
-The heart of Byline is its configuration system. In the example application (and by convention), Byline's configuration lives in `apps/webapp/byline`. This is where content collections are defined, which ultimately shapes how editors enter and manage content.
+All three routes below are written for developers: each one needs a terminal, Node.js, pnpm, and a database. For a broader introduction that explains why Byline exists, see [Where to go next](#where-to-go-next).
 
-For a broader introduction that explains why Byline exists, and why we think it's special, see [Where to go next](#where-to-go-next) further below. To get started with a running instance of Byline, you have two options:
+1. [Starter template](./01-starter.md) — create a new site from the [starter repository](https://github.com/Byline-CMS/starter.bylinecms.app), which ships example collections, an editorial workflow, a server-rendered public front end, and the admin UI already wired together.
+2. [CLI](./02-cli.md) — install Byline into an existing TanStack Start application with `byline init` (plus `setup`, `storage`, and `doctor`).
+3. [Development environment and reference application](./03-development-environment.md) — clone the main repo, provision PostgreSQL, seed the database, and run the example app (`apps/webapp`) in dev mode.
 
-1. [CLI](./01-cli.md) — install Byline into an existing TanStack Start application with `byline init` (plus `setup`, `storage`, and `doctor`).
-2. [Development environment and reference application](./02-development-environment.md) — clone the main repo, provision PostgreSQL, seed the database, and run the example app (`apps/webapp`) in dev mode.
+Choose the route that matches what you are doing:
 
-If you're evaluating Byline, the development environment is the quickest way to see a working installation; the CLI is the path to adding Byline to your own app.
+| You want to | Use |
+|---|---|
+| Start a new site, or evaluate Byline with a complete working example | [Starter template](./01-starter.md) |
+| Add Byline to a TanStack Start application you already have, or use MySQL | [CLI](./02-cli.md) |
+| Contribute to Byline, or read and run the packages' source alongside the reference application | [Development environment](./03-development-environment.md) |
 
-Once the application is running, [Configuration](./03-configuration.md) explains every application-owned file under `apps/webapp/byline`, which runtime imports it, and where each kind of customization belongs.
+If you are unsure, begin with the starter template. It is a standalone project that installs the published `@byline/*` packages from npm, so what you build in it is already shaped like your own site.
+
+Once the application is running, [Configuration](./04-configuration.md) explains every application-owned file under the `byline/` directory, which runtime imports it, and where each kind of customization belongs. That guide uses the reference application's `apps/webapp/byline` paths; the starter template uses the same layout.
 
 ## Upgrading an existing installation
 
-Each release's [release notes](https://github.com/Byline-CMS/bylinecms.dev/releases) list its breaking changes and the steps to take in your application. To inspect and upgrade the core database schema, use the `byline storage` commands described in [Fresh baselines, rebuilds, and upgrades](./01-cli.md#fresh-baselines-rebuilds-and-upgrades).
+Each release's [release notes](https://github.com/Byline-CMS/bylinecms.dev/releases) list its breaking changes and the steps to take in your application. To inspect and upgrade the core database schema, use the `byline storage` commands described in [Fresh baselines, rebuilds, and upgrades](./02-cli.md#fresh-baselines-rebuilds-and-upgrades).
 
 The step-by-step guides for upgrades up to v6 are retired. They remain in the repository's [`docs-retired`](https://github.com/Byline-CMS/bylinecms.dev/tree/main/docs-retired) directory for installations that still need to move through those releases.
 

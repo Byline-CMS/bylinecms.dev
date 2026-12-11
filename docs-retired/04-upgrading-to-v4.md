@@ -7,8 +7,8 @@ summary: "Application migration guide for Byline 4.x: package alignment, route c
 # Upgrading from 3.21 to 4.x
 
 Companions:
-- [Configuration](../docs/01-getting-started/03-configuration.md) — the current application file layout and runtime boundaries produced by a 4.x setup.
-- [CLI](../docs/01-getting-started/01-cli.md) — the `setup` and `doctor` commands that reconcile host routes and diagnose an installation.
+- [Configuration](../docs/01-getting-started/04-configuration.md) — the current application file layout and runtime boundaries produced by a 4.x setup.
+- [CLI](../docs/01-getting-started/02-cli.md) — the `setup` and `doctor` commands that reconcile host routes and diagnose an installation.
 - [Testing](../docs/13-testing.md) — the repository gates and targeted suites to run after the application migration.
 
 For an application using the published Postgres and TanStack Start packages,

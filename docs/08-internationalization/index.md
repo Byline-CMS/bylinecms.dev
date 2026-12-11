@@ -7,7 +7,7 @@ summary: "Byline separates interface translation from content translation, and t
 # Internationalization (i18n)
 
 Companions:
-- [Configuration](../01-getting-started/03-configuration.md) — how `locales.ts`, `i18n.ts`, and `public.ts` divide public-safe data from admin translation registration.
+- [Configuration](../01-getting-started/04-configuration.md) — how `locales.ts`, `i18n.ts`, and `public.ts` divide public-safe data from admin translation registration.
 - [Configuration API](../10-api-reference/01-configuration.md) — the exact `i18n.admin`, `i18n.content`, locale-definition, and translation-bundle properties.
 - [Document paths](../04-collections/05-document-paths.md) — how source locale and path resolution interact.
 

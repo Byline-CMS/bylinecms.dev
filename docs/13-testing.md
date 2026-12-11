@@ -7,7 +7,7 @@ summary: "Two suites, two commands: pnpm test (unit, no database) and pnpm test:
 # Testing
 
 Companions:
-- [Development environment and example application](./01-getting-started/02-development-environment.md) — the local database and application setup the integration suite builds on.
+- [Development environment and example application](./01-getting-started/03-development-environment.md) — the local database and application setup the integration suite builds on.
 - [Markdown Export](./05-reading-and-delivery/04-markdown-export.md) — the serialization contracts covered by unit tests and the routes that require manual verification.
 
 Two test suites, two commands:

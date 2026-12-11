@@ -7,7 +7,7 @@ summary: "The building blocks of Byline's admin interface: the UI Kit it is buil
 # Admin UI
 
 Companions:
-- [Configuration](../01-getting-started/03-configuration.md) — the admin config file, isomorphic schema boundary, and public-bundle isolation rules.
+- [Configuration](../01-getting-started/04-configuration.md) — the admin config file, isomorphic schema boundary, and public-bundle isolation rules.
 - [Collections](../04-collections/index.md) — collection layouts, columns, preview URLs, and list-view extension points.
 - [Configuration API](../10-api-reference/01-configuration.md) — the exact `AdminConfig` and registration contract.
 

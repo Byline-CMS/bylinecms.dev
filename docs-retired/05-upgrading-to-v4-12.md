@@ -7,7 +7,7 @@ summary: "Application migration guide for Byline 4.12: admin configuration namin
 # Upgrading from 4.11 to 4.12
 
 Companions:
-- [Configuration](../docs/01-getting-started/03-configuration.md) — the current application-owned configuration files and runtime boundaries.
+- [Configuration](../docs/01-getting-started/04-configuration.md) — the current application-owned configuration files and runtime boundaries.
 - [Configuration API](../docs/10-api-reference/01-configuration.md) — the exact `AdminConfig`, `ServerConfig`, and i18n contracts.
 - [Internationalization](../docs/08-internationalization/index.md) — the separation between host-interface, Byline-admin, and content locales.
 

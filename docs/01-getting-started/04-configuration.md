@@ -279,7 +279,7 @@ The schema also enters the browser admin bundle. Register hooks that depend on N
 
 ### Changing only `routes.ts`
 
-The route config changes the canonical URLs consumed by Byline; it does not rename the host application's physical TanStack route files. Re-run `byline init` when moving an existing admin or sign-in mount so both sides stay synchronized; the [CLI guide](./01-cli.md#route-paths-and-generated-files) describes how it applies the paths to both.
+The route config changes the canonical URLs consumed by Byline; it does not rename the host application's physical TanStack route files. Re-run `byline init` when moving an existing admin or sign-in mount so both sides stay synchronized; the [CLI guide](./02-cli.md#route-paths-and-generated-files) describes how it applies the paths to both.
 
 ## Next
 

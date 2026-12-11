@@ -2,7 +2,7 @@
 
 This directory holds Byline guides that describe earlier releases, and design proposals that a later specification replaced. The guides are kept for installations that still need to move through those releases. They are no longer maintained, the documentation importer no longer picks them up, and `pnpm docs:check` does not validate them. Pages that were imported into a CMS before the move keep their existing publication status until someone changes it there.
 
-Current documentation lives in [`docs/`](../docs/01-getting-started/index.md). To upgrade a current installation, read the [release notes](https://github.com/Byline-CMS/bylinecms.dev/releases) for the releases you are moving through, and use the `byline storage` commands described in the CLI guide's [Fresh baselines, rebuilds, and upgrades](../docs/01-getting-started/01-cli.md#fresh-baselines-rebuilds-and-upgrades) section to upgrade the core database schema.
+Current documentation lives in [`docs/`](../docs/01-getting-started/index.md). To upgrade a current installation, read the [release notes](https://github.com/Byline-CMS/bylinecms.dev/releases) for the releases you are moving through, and use the `byline storage` commands described in the CLI guide's [Fresh baselines, rebuilds, and upgrades](../docs/01-getting-started/02-cli.md#fresh-baselines-rebuilds-and-upgrades) section to upgrade the core database schema.
 
 ## Upgrade guides up to v6
 

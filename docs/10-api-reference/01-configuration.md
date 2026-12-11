@@ -7,7 +7,7 @@ summary: "Exact BaseConfig, AdminConfig, ServerConfig, BylineCore, document-reso
 # Configuration API
 
 Companions:
-- [Configuration](../01-getting-started/03-configuration.md) — which application files own these objects and which runtime imports each one.
+- [Configuration](../01-getting-started/04-configuration.md) — which application files own these objects and which runtime imports each one.
 - [Collections API](./02-collections.md) — the collection tuple and the server/client presentation registries configured here.
 - [Core composition](../03-architecture/02-core-composition.md) — initialization order, validation, adapters, and package boundaries.
 - [Admin-config registration](../09-admin-ui/02-admin-config-registration.md) — the dual admin registration path used by the TanStack Start host.

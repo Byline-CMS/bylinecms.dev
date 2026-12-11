@@ -7,13 +7,14 @@ summary: "Clone the Byline CMS repo, provision PostgreSQL, seed the database, an
 # Development environment and example application
 
 Companions:
-- [Configuration](./03-configuration.md) — the server, admin, schema, and public files you will edit after the reference application is running.
-- [CLI](./01-cli.md) — the alternative path for installing Byline into an existing TanStack Start application.
+- [Configuration](./04-configuration.md) — the server, admin, schema, and public files you will edit after the reference application is running.
+- [Starter template](./01-starter.md) — the recommended route when you want to build a site with Byline, not work on Byline itself.
+- [CLI](./02-cli.md) — the alternative path for installing Byline into an existing TanStack Start application.
 - [Testing](../13-testing.md) — the database setup, suite boundaries, and commands used to verify repository changes.
 
-By the end of this guide you will have the Byline reference application (`apps/webapp`) running locally against a seeded PostgreSQL database, viewable at `http://localhost:5173/`. It is the quickest way to see a working Byline installation.
+By the end of this guide you will have the Byline reference application (`apps/webapp`) running locally against a seeded PostgreSQL database, viewable at `http://localhost:5173/`. Use this guide when you want to contribute to Byline or run the packages from source. To build your own site, start from the [starter template](./01-starter.md), which installs the published packages from npm.
 
-**Prerequisites:** Node `>=22.22.2` (24.15 or later on Node 24), pnpm 12.11.2 (pinned in the root `package.json`), Docker (for the bundled PostgreSQL container), and the `psql` client on your machine (the `db:init` script pipes its SQL to `psql` on `127.0.0.1`). If you'd rather add Byline to an existing TanStack Start app than run this repo, use the [CLI](./01-cli.md) instead.
+**Prerequisites:** Node `>=22.22.2` (24.15 or later on Node 24), pnpm 12.11.2 (pinned in the root `package.json`), Docker (for the bundled PostgreSQL container), and the `psql` client on your machine (the `db:init` script pipes its SQL to `psql` on `127.0.0.1`). If you'd rather add Byline to an existing TanStack Start app than run this repo, use the [CLI](./02-cli.md) instead.
 
 ## 1. Clone and install dependencies
 

@@ -7,7 +7,7 @@ summary: "The load-bearing design decisions behind Byline: universal EAV storage
 # Key Architectural Decisions
 
 Companions:
-- [Configuration](../01-getting-started/03-configuration.md) — where these architectural boundaries appear in an application's files and imports.
+- [Configuration](../01-getting-started/04-configuration.md) — where these architectural boundaries appear in an application's files and imports.
 - [Document Storage](./01-document-storage.md) — the complete typed EAV and immutable-versioning model.
 - [Content history and document controls](./05-content-history-and-document-controls.md) — the rationale, historical guarantees, source-locale boundary, and future design questions behind decision 3.
 - [API Reference](../10-api-reference/index.md) — exact configuration, collection, field, and Client SDK contracts built on these decisions.

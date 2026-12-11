@@ -7,8 +7,9 @@ summary: "Add Byline to an existing TanStack Start application with 'byline init
 # CLI
 
 Companions:
-- [Getting started](./index.md) — the two routes into a running Byline instance, and where to go next.
-- [Development environment and example application](./02-development-environment.md) — clone this repo and run `apps/webapp`, the reference application the installer's scaffold mirrors.
+- [Getting started](./index.md) — the three routes into a running Byline instance, and where to go next.
+- [Starter template](./01-starter.md) — the alternative when you are starting a new site and want example collections and a public front end from the outset.
+- [Development environment and example application](./03-development-environment.md) — clone this repo and run `apps/webapp`, the reference application the installer's scaffold mirrors.
 
 The Byline CLI (`@byline/cli`) installs Byline into an existing TanStack Start
 application. It prompts for installation and configuration options (where to
@@ -19,9 +20,9 @@ anything. When it finishes you have a working admin UI, a provisioned database
 with the release's fresh-install baseline, a seeded super-admin account, and a
 `byline/` configuration directory ready to edit.
 
-If you are evaluating Byline rather than adding it to a project, the
-[development environment](./02-development-environment.md) runs a fully
-configured example application without touching your own code.
+If you are starting a new site or evaluating Byline rather than adding it to
+an existing project, the [starter template](./01-starter.md) gives you a
+complete example site without touching your own code.
 
 ## Commands
 

@@ -149,7 +149,7 @@ Removal revokes all native sessions and pending passkey-management authorization
 
 ## Upgrade an existing installation
 
-Fresh installations include the passkey schema. For an existing installation, follow the [CLI storage upgrade procedure](../01-getting-started/01-cli.md#fresh-baselines-rebuilds-and-upgrades). The table records the legacy scripts used when upgrading to Byline 6.8.0.
+Fresh installations include the passkey schema. For an existing installation, follow the [CLI storage upgrade procedure](../01-getting-started/02-cli.md#fresh-baselines-rebuilds-and-upgrades). The table records the legacy scripts used when upgrading to Byline 6.8.0.
 
 | Adapter | Passkey upgrade | Immediately preceding script |
 |---|---|---|

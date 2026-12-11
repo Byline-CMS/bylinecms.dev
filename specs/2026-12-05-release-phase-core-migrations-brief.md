@@ -9,7 +9,7 @@ summary: "How a host application adds the release-phase byline storage migrate -
 Companions:
 
 - [Core storage migrations spec](./2026-11-19-core-storage-migrations-spec.md) — §"Scheduled updates with live writers" and "Startup-only hosts" define this job.
-- [CLI storage commands](../docs/01-getting-started/01-cli.md) — `byline storage status`, `adopt` and `migrate`.
+- [CLI storage commands](../docs/01-getting-started/02-cli.md) — `byline storage status`, `adopt` and `migrate`.
 
 Draft, for review. It applies to every adopted host installation and names none. When it is accepted, the generic part becomes a section of the CLI documentation, and each host keeps a short checklist in its own repository.
 

@@ -22,7 +22,7 @@ Publication is document-grain. The version that publishes carries every locale i
 
 Three steps, in this order. The schema must exist before a ticker starts, because the scheduler's first sweep reconciles its task rows.
 
-**1. Verify the storage schema.** Fresh installations include the scheduler and publication schedule tables. For an existing installation, follow the [CLI storage upgrade procedure](../01-getting-started/01-cli.md#fresh-baselines-rebuilds-and-upgrades) before starting the ticker. The historical scripts that introduced the two tables were PostgreSQL 0007 and 0008 and MySQL 0002 and 0003.
+**1. Verify the storage schema.** Fresh installations include the scheduler and publication schedule tables. For an existing installation, follow the [CLI storage upgrade procedure](../01-getting-started/02-cli.md#fresh-baselines-rebuilds-and-upgrades) before starting the ticker. The historical scripts that introduced the two tables were PostgreSQL 0007 and 0008 and MySQL 0002 and 0003.
 
 **2. Enable the feature.**
 

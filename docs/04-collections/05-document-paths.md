@@ -309,7 +309,7 @@ legacy database forward, apply the scripts from your target release in filename 
 and [MySQL upgrade notes](https://github.com/Byline-CMS/bylinecms.dev/blob/main/packages/db-mysql/sql/README.md)
 describe, with writers fenced and a tested restore point. Then inspect the database with
 `byline storage status`, record the checkpoint with `byline storage adopt`, and apply later steps
-with `byline storage migrate`. The [CLI guide](../01-getting-started/01-cli.md) covers those
+with `byline storage migrate`. The [CLI guide](../01-getting-started/02-cli.md) covers those
 commands. Do not apply a fresh-install baseline or a Drizzle development migration to an existing
 database.
 
