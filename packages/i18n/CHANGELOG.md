@@ -1,5 +1,13 @@
 # @byline/i18n
 
+## 7.1.1
+
+### Patch Changes
+
+- fixed the **`@byline/ui`** DatePicker Month/Year dropdowns opening behind the calendar popover when `--z-index-popover` is above 100
+- Updated dependencies
+  - @byline/ui@7.1.1
+
 ## 7.1.0
 
 ### Minor Changes
