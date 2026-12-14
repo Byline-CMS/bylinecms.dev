@@ -50,8 +50,12 @@
     /* 14px */
   }
 
+  /* The Month/Year Select opens from inside the DatePicker popover, whose
+     positioner sits at --z-index-popover. Both are portalled into the same
+     stacking context, so this must stay one above the popover token rather
+     than a fixed number that a site's token scale can overtake. */
   .select-content {
-    z-index: 100;
+    z-index: calc(var(--z-index-popover) + 1);
     background-color: var(--background);
     color: var(--foreground);
   }
