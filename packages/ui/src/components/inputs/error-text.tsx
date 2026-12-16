@@ -13,7 +13,16 @@ interface ErrorTextProps {
 
 export function ErrorText({ id, className, size, text }: ErrorTextProps): React.JSX.Element {
   return (
-    <p id={id} className={cx('error-text', styles.text, size && styles[size], className)}>
+    <p
+      id={id}
+      className={cx(
+        'error-text',
+        'byline-error-text',
+        styles.text,
+        size && styles[size],
+        className
+      )}
+    >
       {text}
     </p>
   )

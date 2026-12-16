@@ -20,6 +20,8 @@ export interface CheckboxProps {
   intent?: Intent
   reverse?: boolean
   checked?: boolean
+  /** Show a mixed selection while keeping the checked value boolean. */
+  indeterminate?: boolean
   disabled?: boolean
   className?: string
   checkBoxClasses?: string
@@ -97,7 +99,12 @@ export const Checkbox = function Checkbox({
         )}
       </div>
       {error ? (
-        <ErrorText id={`error-for-${id}`} size={size} text={errorText ?? helpText} />
+        <ErrorText
+          className={cx('byline-checkbox-error-text', styles.errorText)}
+          id={`error-for-${id}`}
+          size={size}
+          text={errorText ?? helpText}
+        />
       ) : (
         helpText?.length > 0 && <HelpText size={size} text={helpText} />
       )}

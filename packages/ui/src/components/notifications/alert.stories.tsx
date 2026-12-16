@@ -17,18 +17,14 @@ export const Alerts = (): React.JSX.Element => {
           padding: '1rem',
         }}
       >
-        {intent.map((intent: Intent) => {
-          if (intent !== 'noeffect') {
-            return (
-              <div style={{ marginBottom: '1rem' }} key={intent}>
-                <AlertComponent intent={intent}>
-                  This is a {intent} alert - with some additional text here.
-                </AlertComponent>
-              </div>
-            )
-          }
-          return null
-        })}
+        {intent.map((intent: Intent) => (
+          <div style={{ marginBottom: '1rem' }} key={intent}>
+            <AlertComponent intent={intent}>Alert with the {intent} intent.</AlertComponent>
+          </div>
+        ))}
+        <AlertComponent intent="noeffect" title="Note">
+          This neutral alert has no status icon.
+        </AlertComponent>
         <AlertComponent intent="info" title="This is a title">
           This is an info alert with a title and with some additional text here.
         </AlertComponent>
@@ -43,18 +39,14 @@ export const Alerts = (): React.JSX.Element => {
           padding: '1rem',
         }}
       >
-        {intent.map((intent: Intent) => {
-          if (intent !== 'noeffect') {
-            return (
-              <div style={{ marginBottom: '1rem' }} key={intent}>
-                <AlertComponent intent={intent}>
-                  This is a {intent} alert - with some additional text here.
-                </AlertComponent>
-              </div>
-            )
-          }
-          return null
-        })}
+        {intent.map((intent: Intent) => (
+          <div style={{ marginBottom: '1rem' }} key={intent}>
+            <AlertComponent intent={intent}>Alert with the {intent} intent.</AlertComponent>
+          </div>
+        ))}
+        <AlertComponent intent="noeffect" title="Note">
+          This neutral alert has no status icon.
+        </AlertComponent>
         <AlertComponent intent="info" title="This is a title">
           This is an info alert with a title and with some additional text here.
         </AlertComponent>

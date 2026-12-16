@@ -19,15 +19,15 @@
   }
 
   .underlined,
-  :global(.byline-text-area--underlined) {
+  :global(.byline-text-area-underlined) {
     padding-left: 0;
     padding-right: 0;
   }
 
   .underlined:focus,
   .underlined:active,
-  :global(.byline-text-area--underlined):focus,
-  :global(.byline-text-area--underlined):active {
+  :global(.byline-text-area-underlined):focus,
+  :global(.byline-text-area-underlined):active {
     outline: none;
   }
 

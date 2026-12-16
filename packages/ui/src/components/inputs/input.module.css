@@ -60,7 +60,7 @@
   :global(.byline-input-label) {
     font-size: 0.875rem;
     font-weight: 500;
-    color: var(--label-color);
+    color: var(--label-color, var(--text));
   }
 
   /* Sizes */
@@ -110,7 +110,7 @@
   .help-text,
   :global(.byline-input-help-text) {
     font-size: 0.75rem;
-    color: var(--help-text-color);
+    color: var(--help-text-color, var(--muted));
   }
 
   /* Variants */
@@ -137,7 +137,7 @@
     border-bottom: 1px solid var(--input-variant-underlined-border);
     border-radius: 0;
     gap: var(--gap-1);
-    background-color: var(--input-variant-underlined);
+    background-color: var(--input-variant-underlined, transparent);
   }
 
   /* Sizes */

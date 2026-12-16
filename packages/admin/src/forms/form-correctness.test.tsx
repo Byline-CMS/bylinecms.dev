@@ -74,7 +74,10 @@ interface Harness {
 
 const renderHookInForm = (
   options: Partial<Parameters<typeof useFormSubmission>[0]> = {},
-  { uploadField = async () => ({}) }: { uploadField?: (...args: any[]) => Promise<any> } = {}
+  {
+    uploadField = async () => ({}),
+    children,
+  }: { uploadField?: (...args: any[]) => Promise<any>; children?: React.ReactNode } = {}
 ): Harness => {
   const harness = {} as Harness
 
@@ -109,6 +112,7 @@ const renderHookInForm = (
           }
         >
           <FormProvider initialData={{ fields: { title: 'hello' } }} collectionPath="pages">
+            {children}
             <Probe />
           </FormProvider>
         </BylineFieldServicesProvider>
@@ -119,6 +123,27 @@ const renderHookInForm = (
 }
 
 describe('form correctness', () => {
+  it('submits ordinary checkbox edits as booleans in both data and patches', async () => {
+    const field: Field = { name: 'featured', label: 'Featured', type: 'checkbox' }
+    const onSubmit = vi.fn()
+    const h = renderHookInForm(
+      { mode: 'edit', fields: [field], onSubmit },
+      { children: <FieldRenderer field={field} defaultValue={false} /> }
+    )
+    const checkbox = container.querySelector<HTMLButtonElement>('button[role="checkbox"]')
+    if (!checkbox) throw new Error('Missing checkbox control')
+    for (const expected of [true, false]) {
+      act(() => checkbox.click())
+      expect(checkbox.getAttribute('aria-checked')).toBe(String(expected))
+      await act(() => h.result.submit())
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+      const { data, patches } = onSubmit.mock.calls[0][0]
+      expect(data.featured).toBe(expected)
+      expect(patches.at(-1)).toMatchObject({ path: 'featured', value: expected })
+      onSubmit.mockClear()
+    }
+  })
+
   it('retains a submit-time hook error for the editor', async () => {
     const onSubmit = vi.fn()
     const h = renderHookInForm({

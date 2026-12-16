@@ -75,6 +75,12 @@ export const Dropdown: Story = {
                     <span className="dropdown-item-content-text">Menu Item 2</span>
                   </div>
                 </DropdownComponent.Item>
+                <DropdownComponent.Item disabled>
+                  <div className="dropdown-item-content">
+                    <span className="dropdown-item-content-icon" />
+                    <span className="dropdown-item-content-text">Menu Item 3 (disabled)</span>
+                  </div>
+                </DropdownComponent.Item>
                 <DropdownComponent.Separator />
                 <DropdownComponent.Item>
                   <div className="dropdown-item-content">

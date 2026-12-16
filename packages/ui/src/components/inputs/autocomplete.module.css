@@ -103,7 +103,7 @@
     border-bottom: 1px solid var(--input-variant-underlined-border);
     border-radius: 0;
     gap: var(--gap-1);
-    background-color: var(--input-variant-underlined);
+    background-color: var(--input-variant-underlined, transparent);
   }
 
   .underlined.sm,

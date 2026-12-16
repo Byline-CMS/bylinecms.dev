@@ -44,13 +44,15 @@
   }
 
   .checkbox[data-checked],
-  :global(.byline-checkbox)[data-checked] {
+  .checkbox[data-indeterminate],
+  :global(.byline-checkbox)[data-checked],
+  :global(.byline-checkbox)[data-indeterminate] {
     outline-color: var(--ring-color);
   }
 
   /* a11y (WCAG 2.4.7): show a focus ring on keyboard focus regardless of
      checked state. The intent-level ring color is always defined, whereas
-     --ring-color is only set on [data-checked], so use it directly here. */
+     --ring-color is only set for checked or mixed boxes, so use it directly here. */
   .checkbox:focus-visible,
   :global(.byline-checkbox):focus-visible {
     outline-color: var(--checkbox-variant-outline-ring-color);
@@ -98,12 +100,27 @@
     transform: scale(0.8);
   }
 
+  .indicator[data-indeterminate],
+  :global(.byline-checkbox-indicator)[data-indeterminate] {
+    position: relative;
+  }
+
+  .indicator[data-indeterminate]::before,
+  :global(.byline-checkbox-indicator)[data-indeterminate]::before {
+    content: "";
+    position: absolute;
+    width: 55%;
+    height: 2px;
+    border-radius: 1px;
+    background-color: var(--checkbox-icon-color);
+  }
+
   .label,
   :global(.byline-checkbox-label) {
     margin-left: 0.25rem;
     cursor: pointer;
     font-weight: 500;
-    color: var(--label-color);
+    color: var(--label-color, var(--text));
   }
 
   .checkbox[data-disabled] ~ .label,
@@ -112,10 +129,8 @@
   }
 
   .errorText,
-  :global(.byline-dropdown-error-text) {
+  :global(.byline-checkbox-error-text) {
     margin-top: 0.25rem;
-    font-size: 0.875rem;
-    color: red;
   }
 
   /* Sizes */
@@ -178,7 +193,9 @@
   }
 
   .outlined[data-checked],
-  :global(.byline-checkbox-outlined)[data-checked] {
+  .outlined[data-indeterminate],
+  :global(.byline-checkbox-outlined)[data-checked],
+  :global(.byline-checkbox-outlined)[data-indeterminate] {
     --ring-color: var(--checkbox-variant-outline-ring-color);
     background-color: var(--checkbox-variant-outlined);
   }
@@ -190,7 +207,9 @@
   }
 
   .filled[data-checked],
-  :global(.byline-checkbox-filled)[data-checked] {
+  .filled[data-indeterminate],
+  :global(.byline-checkbox-filled)[data-checked],
+  :global(.byline-checkbox-filled)[data-indeterminate] {
     --ring-color: var(--checkbox-variant-outline-ring-color);
   }
 

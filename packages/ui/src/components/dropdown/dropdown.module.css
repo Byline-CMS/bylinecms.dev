@@ -71,6 +71,12 @@
     color: var(--surface-item-text-hover);
   }
 
+  .dropdown-item[data-disabled],
+  :global(.byline-dropdown-item)[data-disabled] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
   .dropdown-separator,
   :global(.byline-dropdown-separator) {
     width: 90%;

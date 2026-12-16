@@ -25,6 +25,7 @@ export interface AlertProps {
 
 const alertIcons = {
   primary: WarningIcon,
+  noeffect: null,
   secondary: InfoIcon,
   success: SuccessIcon,
   info: InfoIcon,
@@ -47,7 +48,7 @@ export const Alert = function Alert({
   const [show, setShow] = useState(true)
   const [fade, setFade] = useState(false)
 
-  const Icon = alertIcons[intent as keyof typeof alertIcons]
+  const Icon = alertIcons[intent]
 
   const handleOnClose = (): void => {
     setFade(true)
@@ -72,6 +73,7 @@ export const Alert = function Alert({
         styles[intent],
         className,
         {
+          'byline-alert-fade': fade,
           [styles.fade]: fade,
         }
       )}
@@ -80,7 +82,7 @@ export const Alert = function Alert({
       {title != null ? (
         <div className={cx('byline-alert-with-title', styles['alert-with-title'])}>
           <div className={cx('byline-alert-header', styles.header)}>
-            {icon && <Icon className={cx('byline-alert-icon', styles.icon)} />}
+            {icon && Icon != null && <Icon className={cx('byline-alert-icon', styles.icon)} />}
             <div className={cx('byline-alert-title', styles.title)}>
               <span>{title}</span>
             </div>
@@ -102,7 +104,7 @@ export const Alert = function Alert({
         </div>
       ) : (
         <>
-          {icon && <Icon className={cx('byline-alert-icon', styles.icon)} />}
+          {icon && Icon != null && <Icon className={cx('byline-alert-icon', styles.icon)} />}
           <div className={cx('byline-alert-content', styles.content)}>{children}</div>
           {close === true && (
             <Button

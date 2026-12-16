@@ -54,7 +54,8 @@
     padding: 6px;
     outline: none;
 
-    &[data-hidden] {
+    &[data-hidden],
+    &[data-ending-style] {
       display: none;
     }
 

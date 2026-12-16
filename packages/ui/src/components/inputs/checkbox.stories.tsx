@@ -282,3 +282,46 @@ export const Disabled = (): React.JSX.Element => {
     </div>
   )
 }
+
+const toppings = ['Olives', 'Mushrooms', 'Peppers']
+
+export const Indeterminate = (): React.JSX.Element => {
+  const [chosen, setChosen] = useState<string[]>(['Olives'])
+  const all = chosen.length === toppings.length
+  const some = chosen.length > 0 && !all
+
+  return (
+    <div style={{ maxWidth: '800px', margin: '2rem auto 2rem' }} className="grid gap-4">
+      <Checkbox
+        id="all-toppings"
+        name="all-toppings"
+        label="All toppings"
+        checked={all}
+        indeterminate={some}
+        onCheckedChange={(checked) => setChosen(checked ? toppings : [])}
+      />
+      <Checkbox
+        id="all-toppings-filled"
+        name="all-toppings-filled"
+        label="All toppings (filled, success)"
+        variant="filled"
+        intent="success"
+        checked={all}
+        indeterminate={some}
+        onCheckedChange={(checked) => setChosen(checked ? toppings : [])}
+      />
+      {toppings.map((topping) => (
+        <Checkbox
+          key={topping}
+          id={`topping-${topping}`}
+          name={`topping-${topping}`}
+          label={topping}
+          checked={chosen.includes(topping)}
+          onCheckedChange={(checked) =>
+            setChosen(checked ? [...chosen, topping] : chosen.filter((item) => item !== topping))
+          }
+        />
+      ))}
+    </div>
+  )
+}
