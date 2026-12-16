@@ -330,6 +330,36 @@ consumer tests and compatibility guarantees in a separate proposal.
   revisions, Byline’s phase 1 fixture revision and each remaining local
   difference with its reason and regression check. Update it on every sync.
 
+### Phase 2–4 verification record
+
+The baseline comes from the unreleased Phase 1 commit `ef19ff98`. In a
+disposable copy, the guards rejected a broken modifier, a missing variable
+fallback, a missing selector, a changed hook and deletion of either a pilot
+contract or its helper. The build retained every Phase 1 asset path, all
+137 React exports and both layer exports. The three public CSS bundles
+were byte-identical.
+
+Firefox checks used local Storybook and a temporary Lexical host with a
+stub image service. The host did not save content to a live admin database.
+
+- In light and dark themes, small, medium and large Input and Checkbox
+  labels measured 14, 16 and 16px. The directional arrow was white. Table
+  footer OKLCH lightness measured 0.8672 in light and 0.18157 in dark.
+- In the Avatar **Initials on Card** story, the fallback, Card and page
+  had OKLCH lightness values of 0.8672, 1 and 1 in light and 0.3794,
+  0.18157 and 0.1626 in dark. All six colours had chroma 0.0037 and
+  hue 275.34°.
+- A temporary host rule in `@layer overrides` gave both Button and Modal
+  a computed 17px radius. The rule was removed. The default button showed
+  a ripple and the opt-out suppressed it.
+- Modal and Drawer returned focus on dismissal. Keyboard selection worked
+  in a Select inside Modal and in the DatePicker month and year menus.
+  Escape restored focus after changing December 2026 to November 2025.
+  Toasts displayed in all four corners with both root hooks.
+- Switching the Lexical image dialog from Image to Link and back left
+  one visible panel and preserved the typed alt text. Escape closed the
+  dialog and returned focus.
+
 ## 5. Verification commands
 
 Run these from the Byline repository root after each implementation batch.
