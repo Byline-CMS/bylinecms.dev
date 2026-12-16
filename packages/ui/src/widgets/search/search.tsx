@@ -171,6 +171,7 @@ export function Search({
             <IconButton
               intent="noeffect"
               variant="text"
+              ripple={false}
               aria-label={ariaLabelForClear}
               size="xs"
               onClick={() => {

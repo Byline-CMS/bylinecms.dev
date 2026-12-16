@@ -10,6 +10,23 @@
 
 export type RippleColor = 'light' | 'dark'
 
+interface RipplePress {
+  clientX: number
+  clientY: number
+  currentTarget: EventTarget | null
+  button?: number
+}
+
+const optOutSelector = '[data-ripple="false"]'
+const disabledSelector = ':disabled, [data-disabled], [aria-disabled="true"]'
+
+function canRipple(event: RipplePress, element: Element): boolean {
+  if (event.button != null && event.button !== 0) return false
+  if (element.matches(disabledSelector) || element.closest(optOutSelector) != null) return false
+  const view = element.ownerDocument.defaultView
+  return view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true
+}
+
 export class Ripple {
   private x = 0
   private y = 0
@@ -48,8 +65,8 @@ export class Ripple {
     element.style.width = element.style.height = `${radius * 2}px`
   }
 
-  private applyAnimation(element: HTMLSpanElement): void {
-    element.animate(
+  private applyAnimation(element: HTMLSpanElement): Animation {
+    return element.animate(
       [
         { transform: 'scale(0)', opacity: 1 },
         { transform: 'scale(1.5)', opacity: 0 },
@@ -61,13 +78,15 @@ export class Ripple {
     )
   }
 
-  create(
-    event: MouseEvent | { clientX: number; clientY: number; currentTarget: EventTarget | null },
-    color: RippleColor = 'light'
-  ): void {
-    const element = event.currentTarget as HTMLElement
+  /** Pass a target when the event was handled on an ancestor of the button. */
+  create(event: RipplePress, color: RippleColor = 'light', target?: HTMLElement): void {
+    const element = target ?? (event.currentTarget as HTMLElement | null)
+    if (element == null || !canRipple(event, element)) return
+    const view = element.ownerDocument.defaultView
+    if (view == null) return
 
-    element.style.position = 'relative'
+    // Only static buttons need a positioning context for the circle.
+    if (view.getComputedStyle(element).position === 'static') element.style.position = 'relative'
     element.style.overflow = 'hidden'
 
     const rect = element.getBoundingClientRect()
@@ -81,14 +100,14 @@ export class Ripple {
       rect.top
     )
 
-    const circle = document.createElement('span')
+    const circle = element.ownerDocument.createElement('span')
 
     this.applyStyles(circle, color, rect, radius, event.clientX, event.clientY)
-    this.applyAnimation(circle)
-
     element.appendChild(circle)
 
-    setTimeout(() => circle.remove(), 500)
+    // Cancellation rejects the animation's finished promise.
+    const remove = (): void => circle.remove()
+    this.applyAnimation(circle).finished.then(remove, remove)
   }
 }
 

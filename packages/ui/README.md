@@ -47,7 +47,7 @@ intentional differences before applying upstream changes.
 | Hooks and layers | Use `byline-` in contracts, CSS and JSX. Preserve the primitives and CMS sublayers and the host’s global hamburger styles. Run the layer and plain-class tests. |
 | React hooks | Keep `byline-toast` and `byline-control-button` alongside the helper output. Check the class-output suite and open a toast in Storybook. |
 | Internal exports | Export only consumed symbols. IconButton uses Button’s style map. Tests load contracts directly. Omit the sibling’s Astro adapter, CSS and class subpaths, and shared ripple entry. Run both Knip checks. |
-| Button and Search | Keep the local ripple implementation and opt-out. Check a default Button, a Button with ripple disabled and Search. |
+| Button and Search | Ripple behaviour follows `@infonomic/uikit` 7.1.2 (`09ef32d`). React handles each press directly, so Byline omits the shared listener and `data-ripple="self"`. Use `ripple={false}` on a Button or `data-ripple="false"` on a surrounding element. Run the ripple tests and check both Search buttons with ripples disabled. |
 | Checkbox and Alert | Preserve Checkbox’s row and error spacing, including the `errorText` key, and normal Alert title weight. Check the sizes and variants story and the titled alerts. |
 | Modal and popovers | Keep `--z-index-modal` on the backdrop and wrapper. Select, Autocomplete and DatePicker use `--z-index-popover`. Calendar’s month and year positioner sits one level above it (`b0ff30ed`). Run the stacking tests and open nested popovers. |
 | Drawer | Keep Base UI’s viewport around the popup, its `display: contents` rule and the `byline-drawer-viewport` hook. Check nested drawers and dismissal. |
