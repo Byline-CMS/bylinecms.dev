@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import cx from 'clsx'
 
 import { Checkbox } from './checkbox.jsx'
-import styles from './checkbox-group.module.css'
+import { checkboxGroupClasses } from './checkbox-group.classes.js'
 
 export interface CheckboxGroupProps {
   groupName: string
@@ -68,7 +68,7 @@ export const CheckboxGroup: React.FC<CheckboxGroupProps> = ({
   }
 
   return (
-    <div className={cx('byline-checkbox-group', styles['checkbox-group'], className)}>
+    <div className={cx(checkboxGroupClasses.root, className)}>
       {checkBoxes.map((cb) => (
         <Checkbox
           key={cb.id}

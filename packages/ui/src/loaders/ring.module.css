@@ -36,15 +36,18 @@
     border-color: var(--_color) transparent transparent transparent;
   }
 
-  .loader-ring-arc:nth-child(1) {
+  .loader-ring-arc:nth-child(1),
+  :global(.byline-loader-ring-arc):nth-child(1) {
     animation-delay: -0.45s;
   }
 
-  .loader-ring-arc:nth-child(2) {
+  .loader-ring-arc:nth-child(2),
+  :global(.byline-loader-ring-arc):nth-child(2) {
     animation-delay: -0.3s;
   }
 
-  .loader-ring-arc:nth-child(3) {
+  .loader-ring-arc:nth-child(3),
+  :global(.byline-loader-ring-arc):nth-child(3) {
     animation-delay: -0.15s;
   }
 

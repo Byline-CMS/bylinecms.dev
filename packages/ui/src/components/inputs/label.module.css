@@ -15,7 +15,27 @@
   :global(.byline-label) {
     display: block;
     font-weight: 500;
-    color: var(--text);
+    color: var(--label-color, var(--text));
+  }
+
+  /*
+   * Sizes follow the text of the field the label belongs to, so that a label
+   * is never larger than what is typed beneath it. Without a size class the
+   * label inherits its font size.
+   */
+  .sm,
+  :global(.byline-label-sm) {
+    font-size: 0.875rem;
+  }
+
+  .md,
+  :global(.byline-label-md) {
+    font-size: 1rem;
+  }
+
+  .lg,
+  :global(.byline-label-lg) {
+    font-size: 1rem;
   }
 
   .required,

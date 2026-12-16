@@ -27,23 +27,28 @@
     padding: 6px;
   }
 
-  .popup-xs {
+  .popup-xs,
+  :global(.byline-select-popup-xs) {
     padding: 4px;
   }
 
-  .popup-sm {
+  .popup-sm,
+  :global(.byline-select-popup-sm) {
     padding: 4px;
   }
 
-  .popup-md {
+  .popup-md,
+  :global(.byline-select-popup-md) {
     padding: 6px;
   }
 
-  .popup-lg {
+  .popup-lg,
+  :global(.byline-select-popup-lg) {
     padding: 6px;
   }
 
-  .popup-xl {
+  .popup-xl,
+  :global(.byline-select-popup-xl) {
     padding: 8px;
   }
 
@@ -105,7 +110,8 @@
   }
 
   /* size variants — treat current values as 'md' */
-  .popup-xs .select-item {
+  .popup-xs .select-item,
+  :global(.byline-select-popup-xs) :global(.byline-select-item) {
     font-size: 0.75rem;
     height: 24px;
     padding-right: 28px;
@@ -113,11 +119,13 @@
     border-radius: 4px;
   }
 
-  .popup-xs .select-item-indicator {
+  .popup-xs .select-item-indicator,
+  :global(.byline-select-popup-xs) :global(.byline-select-item-indicator) {
     width: 20px;
   }
 
-  .popup-sm .select-item {
+  .popup-sm .select-item,
+  :global(.byline-select-popup-sm) :global(.byline-select-item) {
     font-size: 0.875rem;
     height: 28px;
     padding-right: 30px;
@@ -125,13 +133,15 @@
     border-radius: 5px;
   }
 
-  .popup-sm .select-item-indicator {
+  .popup-sm .select-item-indicator,
+  :global(.byline-select-popup-sm) :global(.byline-select-item-indicator) {
     width: 22px;
   }
 
   /* .popup-md — inherits base .select-item values */
 
-  .popup-lg .select-item {
+  .popup-lg .select-item,
+  :global(.byline-select-popup-lg) :global(.byline-select-item) {
     font-size: 1.125rem;
     height: 34px;
     padding-right: 32px;
@@ -139,11 +149,13 @@
     border-radius: 6px;
   }
 
-  .popup-lg .select-item-indicator {
+  .popup-lg .select-item-indicator,
+  :global(.byline-select-popup-lg) :global(.byline-select-item-indicator) {
     width: 24px;
   }
 
-  .popup-xl .select-item {
+  .popup-xl .select-item,
+  :global(.byline-select-popup-xl) :global(.byline-select-item) {
     font-size: 1.25rem;
     height: 40px;
     padding-right: 36px;
@@ -151,7 +163,8 @@
     border-radius: 8px;
   }
 
-  .popup-xl .select-item-indicator {
+  .popup-xl .select-item-indicator,
+  :global(.byline-select-popup-xl) :global(.byline-select-item-indicator) {
     width: 28px;
   }
 }

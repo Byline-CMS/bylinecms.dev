@@ -4,9 +4,8 @@ import type React from 'react'
 import { useCallback, useId, useRef, useState } from 'react'
 
 import { Dialog } from '@base-ui/react/dialog'
-import cx from 'clsx'
 
-import styles from './modal.module.css'
+import { modalClasses } from './modal.classes.js'
 import { ModalActions } from './modal-actions'
 import { ModalContainer } from './modal-container'
 import { ModalContent } from './modal-content'
@@ -102,9 +101,9 @@ function Modal({
         disablePointerDismissal={closeOnOverlayClick !== true}
       >
         <Dialog.Portal>
-          <Dialog.Backdrop className={cx('byline-modal-backdrop', styles.backdrop)} />
+          <Dialog.Backdrop className={modalClasses.backdrop} />
           <Dialog.Popup
-            className={cx('byline-modal-wrapper', styles['modal-wrapper'])}
+            className={modalClasses.wrapper}
             aria-label={ariaLabel}
             aria-labelledby={ariaLabel == null ? headingId : undefined}
             onPointerDown={handleOverlayPointerDown}

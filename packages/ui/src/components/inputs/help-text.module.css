@@ -14,7 +14,7 @@
   .text,
   :global(.byline-help-text) {
     font-size: 0.875rem;
-    color: var(--muted);
+    color: var(--help-text-color, var(--muted));
   }
 
   .sm,

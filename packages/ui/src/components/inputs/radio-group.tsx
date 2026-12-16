@@ -6,7 +6,7 @@ import { Radio } from '@base-ui/react/radio'
 import { RadioGroup as RadioGroupPrimitive } from '@base-ui/react/radio-group'
 import cx from 'clsx'
 
-import styles from './radio-group.module.css'
+import { radioGroupClasses } from './radio-group.classes.js'
 import type { Intent } from '../@types/shared'
 
 export interface RadioGroupValue {
@@ -32,18 +32,18 @@ export const RadioGroupItem = ({
   ref?: React.RefObject<HTMLDivElement>
 }) => {
   return (
-    <div ref={forwardedRef} className={styles['item-container']}>
+    <div ref={forwardedRef} className={radioGroupClasses.itemContainer}>
       <Radio.Root
         {...props}
-        className={cx(styles.item, styles[intent])}
+        className={radioGroupClasses.item({ intent })}
         value={value}
         id={id}
         nativeButton
         render={<button type="button" />}
       >
-        <Radio.Indicator className={styles.indicator} />
+        <Radio.Indicator className={radioGroupClasses.indicator} />
       </Radio.Root>
-      <label className={styles.label} htmlFor={id}>
+      <label className={radioGroupClasses.label} htmlFor={id}>
         {label}
       </label>
     </div>
@@ -64,7 +64,7 @@ export const RadioGroup = ({
 }) => (
   <RadioGroupPrimitive
     ref={forwardedRef}
-    className={cx('byline-radio-group', styles[direction], className)}
+    className={cx(radioGroupClasses.root({ direction }), className)}
     {...props}
   >
     {children}

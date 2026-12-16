@@ -2,6 +2,7 @@ import type React from 'react'
 
 import type { Meta } from '@storybook/react-vite'
 
+import { Card } from '../card/card.js'
 import { Avatar as AvatarComponent } from './avatar.js'
 
 // A local image, so the story makes no network request.
@@ -44,4 +45,15 @@ export const Avatar = (): React.JSX.Element => (
       <AvatarComponent initials="AB" src={photo} alt="Example user" />
     </div>
   </div>
+)
+
+export const InitialsOnCard = (): React.JSX.Element => (
+  <Card style={{ width: 300, margin: '2rem auto', padding: '1rem' }}>
+    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+      <div style={{ height: 40, width: 40 }}>
+        <AvatarComponent initials="AB" />
+      </div>
+      Alex Brown
+    </div>
+  </Card>
 )

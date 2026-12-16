@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useState } from 'react'
 
+import { size, variant } from './@types/checkbox.js'
 import { Checkbox } from './checkbox.js'
 
 export default {
@@ -325,3 +326,24 @@ export const Indeterminate = (): React.JSX.Element => {
     </div>
   )
 }
+
+export const SizesAndVariants = (): React.JSX.Element => (
+  <div className="grid gap-4">
+    {variant.map((style) => (
+      <div key={style}>
+        {size.map((scale) => (
+          <Checkbox
+            key={scale}
+            id={`${style}-${scale}`}
+            name={`${style}-${scale}`}
+            variant={style}
+            size={scale}
+            label={`${style} ${scale}`}
+            error
+            errorText="Required"
+          />
+        ))}
+      </div>
+    ))}
+  </div>
+)

@@ -6,7 +6,7 @@ import cx from 'clsx'
 
 import { ErrorText } from './error-text.jsx'
 import { HelpText } from './help-text.jsx'
-import styles from './input.module.css'
+import { inputClasses } from './input.classes.js'
 import { Label } from './label.jsx'
 import type { Intent, Size, Variant } from './@types/input.js'
 import type { InputAdornmentProps } from './input-adornment.jsx'
@@ -54,19 +54,20 @@ export const Input = <_C extends React.ElementType = 'input'>({
   ...rest
 }: InputProps) => {
   return (
-    <div className={cx('byline-input-wrapper', styles['input-wrapper'], inputWrapperClassName)}>
-      {label != null && <Label id={id} htmlFor={id} required={required} label={label} />}
-      <div className={cx('byline-input-container', styles['input-container'])}>
+    <div className={cx(inputClasses.wrapper, inputWrapperClassName)}>
+      {label != null && (
+        <Label
+          className={inputClasses.label}
+          id={id}
+          htmlFor={id}
+          required={required}
+          size={inputSize}
+          label={label}
+        />
+      )}
+      <div className={inputClasses.container}>
         {startAdornment != null && (
-          <div
-            className={cx(
-              'byline-input-start-adornment',
-              styles['start-adornment'],
-              styles[variant]
-            )}
-          >
-            {startAdornment}
-          </div>
+          <div className={inputClasses.startAdornment({ variant })}>{startAdornment}</div>
         )}
         <input
           ref={ref}
@@ -84,33 +85,33 @@ export const Input = <_C extends React.ElementType = 'input'>({
             error ? `error-for-${id}` : helpText.length > 0 ? `help-for-${id}` : undefined
           }
           className={cx(
-            'byline-input',
-            `byline-input-${variant}`,
-            `byline-input-${inputSize}`,
-            `byline-input-${intent}`,
-            styles.input,
-            styles[variant],
-            styles[inputSize],
-            styles[intent],
-            { [styles['start-adornment-padding']]: startAdornment != null },
-            { [styles['end-adornment-padding']]: endAdornment != null },
-            { [styles.error]: error },
+            inputClasses.root({
+              variant,
+              size: inputSize,
+              intent,
+              error,
+              startAdornment: startAdornment != null,
+              endAdornment: endAdornment != null,
+            }),
             className
           )}
           {...rest}
         />
         {endAdornment != null && (
-          <div
-            className={cx('byline-input-end-adornment', styles['end-adornment'], styles[variant])}
-          >
-            {endAdornment}
-          </div>
+          <div className={inputClasses.endAdornment({ variant })}>{endAdornment}</div>
         )}
       </div>
       {error ? (
         <ErrorText id={`error-for-${id}`} size={inputSize} text={errorText ?? helpText} />
       ) : (
-        helpText?.length > 0 && <HelpText id={`help-for-${id}`} size={inputSize} text={helpText} />
+        helpText?.length > 0 && (
+          <HelpText
+            className={inputClasses.helpText}
+            id={`help-for-${id}`}
+            size={inputSize}
+            text={helpText}
+          />
+        )
       )}
     </div>
   )

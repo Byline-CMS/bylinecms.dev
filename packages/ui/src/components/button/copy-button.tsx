@@ -7,7 +7,7 @@ import cx from 'clsx'
 
 import { Tooltip } from '../tooltip/tooltip.js'
 import { Button } from './button.js'
-import styles from './copy-button.module.css'
+import { copyButtonClasses } from './copy-button.classes.js'
 import type { ButtonProps } from './button.js'
 
 interface CopyButtonProps extends Omit<ButtonProps, 'children'> {
@@ -65,13 +65,7 @@ export function CopyButton({
   const tooltipText = copied ? copiedText : hoverText
 
   return (
-    <div
-      className={cx(
-        'byline-copy-button-container',
-        styles['copy-button-container'],
-        containerClassName
-      )}
-    >
+    <div className={cx(copyButtonClasses.container, containerClassName)}>
       <Tooltip
         side="top"
         sideOffset={2}
@@ -91,11 +85,10 @@ export function CopyButton({
           fullWidth={fullWidth}
           ripple={ripple}
           className={cx(
-            'byline-copy-button',
-            `byline-copy-button-${variant}`,
-            `byline-copy-button-${size}`,
-            `byline-copy-button-${intent}`,
-            styles[size],
+            copyButtonClasses.root({ size }),
+            // The component's own hooks, kept for hosts that target them.
+            variant != null && `byline-copy-button-${variant}`,
+            intent != null && `byline-copy-button-${intent}`,
             className
           )}
           onClick={handleCopied}

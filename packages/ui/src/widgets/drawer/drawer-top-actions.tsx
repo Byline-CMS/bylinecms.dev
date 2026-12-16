@@ -4,7 +4,7 @@ import type * as React from 'react'
 
 import cx from 'clsx'
 
-import styles from './drawer.module.css'
+import { drawerClasses } from './drawer.classes.js'
 
 type DrawerTopActionIntrinsicProps = React.JSX.IntrinsicElements['div']
 export interface DrawerTopActionProps extends DrawerTopActionIntrinsicProps {
@@ -19,7 +19,7 @@ export const DrawerTopActions = function DrawerHeader({
 }: DrawerTopActionProps & {
   ref?: React.RefObject<HTMLDivElement>
 }) {
-  const classes = cx('byline-drawer-top-actions', styles['drawer-top-actions'], className)
+  const classes = cx(drawerClasses.topActions, className)
   return (
     <div style={{ whiteSpace: 'nowrap' }} ref={ref} {...rest} className={classes}>
       {children}

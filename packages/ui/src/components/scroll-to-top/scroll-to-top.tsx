@@ -4,7 +4,7 @@ import { type ComponentProps, type MouseEvent, useEffect, useState } from 'react
 
 import cx from 'clsx'
 
-import styles from './scroll-to-top.module.css'
+import { scrollToTopClasses } from './scroll-to-top.classes.js'
 
 export interface ScrollToTopProps extends ComponentProps<'button'> {
   /**
@@ -60,15 +60,7 @@ export function ScrollToTop({
       type={type}
       aria-label={ariaLabel}
       onClick={handleOnClick}
-      className={cx(
-        'byline-scroll-to-top',
-        styles['scroll-to-top'],
-        {
-          'byline-scroll-to-top-shown': show,
-          [styles['scroll-to-top-shown']]: show,
-        },
-        className
-      )}
+      className={cx(scrollToTopClasses({ shown: show }), className)}
       {...props}
     >
       <span aria-hidden="true">

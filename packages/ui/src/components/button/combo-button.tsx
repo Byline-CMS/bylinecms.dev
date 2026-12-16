@@ -5,7 +5,7 @@ import cx from 'clsx'
 import { ChevronDownIcon } from '../../icons/chevron-down-icon'
 import { Dropdown as DropdownComponent } from '../dropdown/dropdown'
 import { Button, type ButtonProps } from './button'
-import styles from './combo-button.module.css'
+import { comboButtonClasses, comboButtonVariables } from './combo-button.classes.js'
 
 export interface ComboButtonOption {
   label: string
@@ -65,11 +65,11 @@ export const ComboButton = ({
   return (
     <div
       ref={wrapperRef}
-      className={cx('combo-button-wrapper', styles['combo-button-wrapper'], className)}
-      style={{ '--ring-color': `var(--ring-${intent})` } as React.CSSProperties}
+      className={cx('combo-button-wrapper', comboButtonClasses.wrapper, className)}
+      style={comboButtonVariables({ intent }) as React.CSSProperties}
     >
       <Button
-        className={cx('combo-button-button', styles['combo-button-button'], buttonClassName)}
+        className={cx('combo-button-button', comboButtonClasses.button, buttonClassName)}
         disabled={disabled || buttonDisabled}
         intent={intent}
         {...rest}
@@ -79,7 +79,7 @@ export const ComboButton = ({
       </Button>
       <DropdownComponent.Root>
         <DropdownComponent.Trigger
-          className={cx('combo-button-trigger', styles['combo-button-trigger'], triggerClassName)}
+          className={cx('combo-button-trigger', comboButtonClasses.trigger, triggerClassName)}
           render={<Button disabled={disabled || optionsDisabled} intent={intent} {...rest} />}
         >
           <ChevronDownIcon width="16px" height="16px" />
@@ -88,7 +88,7 @@ export const ComboButton = ({
         {options.length > 0 && (
           <DropdownComponent.Portal>
             <DropdownComponent.Content
-              className={cx('combo-button-options', styles['combo-button-options'])}
+              className={cx('combo-button-options', comboButtonClasses.options)}
               align={align}
               anchor={wrapperRef}
               data-side={dataSide}
@@ -99,14 +99,12 @@ export const ComboButton = ({
                   key={option.value}
                   onClick={() => onOptionSelect?.(option.value)}
                 >
-                  <div
-                    className={cx('combo-button-options-item', styles['combo-button-options-item'])}
-                  >
+                  <div className={cx('combo-button-options-item', comboButtonClasses.optionsItem)}>
                     {anyOptionHasIcon && (
                       <span
                         className={cx(
                           'combo-button-options-item-icon',
-                          styles['combo-button-options-item-icon']
+                          comboButtonClasses.optionsItemIcon
                         )}
                         aria-hidden="true"
                       >
@@ -116,7 +114,7 @@ export const ComboButton = ({
                     <span
                       className={cx(
                         'combo-button-options-item-label',
-                        styles['combo-button-options-item-label']
+                        comboButtonClasses.optionsItemLabel
                       )}
                     >
                       {option.label}

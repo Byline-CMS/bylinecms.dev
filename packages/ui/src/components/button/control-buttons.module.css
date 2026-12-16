@@ -35,22 +35,26 @@
     cursor: pointer;
   }
 
-  .directional-button span {
+  .directional-button span,
+  :global(.byline-directional-button) span {
     width: 40%;
     padding-bottom: 3px;
   }
 
-  .play-button span {
+  .play-button span,
+  :global(.byline-play-button) span {
     width: 80%;
     height: 80%;
   }
 
-  .stop-button span {
+  .stop-button span,
+  :global(.byline-stop-button) span {
     width: 50%;
     height: 50%;
   }
 
-  .directional-button span .icon path {
+  .directional-button span .icon path,
+  :global(.byline-directional-button) span :global(.byline-control-button-icon) path {
     stroke: none;
     fill: white;
   }
@@ -60,42 +64,53 @@
   .stop-button:focus,
   .play-button:focus,
   .directional-button:hover,
-  .directional-button:focus {
+  .directional-button:focus,
+  :global(.byline-stop-button):hover,
+  :global(.byline-play-button):hover,
+  :global(.byline-stop-button):focus,
+  :global(.byline-play-button):focus,
+  :global(.byline-directional-button):hover,
+  :global(.byline-directional-button):focus {
     color: white;
     background-color: var(--fill-primary-strong-hover);
     transform: translateY(-5px);
   }
 
   /* Sizes */
-  .xs {
+  .xs,
+  :global(.byline-control-button-xs) {
     width: 20px;
     min-width: 20px;
     height: 20px;
     min-height: 20px;
   }
 
-  .sm {
+  .sm,
+  :global(.byline-control-button-sm) {
     width: 30px;
     min-width: 30px;
     height: 30px;
     min-height: 30px;
   }
 
-  .md {
+  .md,
+  :global(.byline-control-button-md) {
     width: 40px;
     min-width: 40px;
     height: 40px;
     min-height: 40px;
   }
 
-  .lg {
+  .lg,
+  :global(.byline-control-button-lg) {
     width: 50px;
     min-width: 50px;
     height: 50px;
     min-height: 50px;
   }
 
-  .xl {
+  .xl,
+  :global(.byline-control-button-xl) {
     width: 40px;
     min-width: 40px;
     height: 40px;
@@ -104,37 +119,45 @@
 
   /* Up is default so no need to rotate */
   .up:hover,
-  .up:focus {
+  .up:focus,
+  :global(.byline-directional-button-up):hover,
+  :global(.byline-directional-button-up):focus {
     transform: translateY(-5px);
   }
 
   .down span,
-  .down span {
+  :global(.byline-directional-button-down) span {
     transform: rotate(180deg);
   }
 
   .down:hover,
-  .down:focus {
+  .down:focus,
+  :global(.byline-directional-button-down):hover,
+  :global(.byline-directional-button-down):focus {
     transform: translateY(5px);
   }
 
   .left span,
-  .left span {
+  :global(.byline-directional-button-left) span {
     transform: rotate(-90deg);
   }
 
   .left:hover,
-  .left:focus {
+  .left:focus,
+  :global(.byline-directional-button-left):hover,
+  :global(.byline-directional-button-left):focus {
     transform: translateX(-5px);
   }
 
   .right span,
-  .right span {
+  :global(.byline-directional-button-right) span {
     transform: rotate(90deg);
   }
 
   .right:hover,
-  .right:focus {
+  .right:focus,
+  :global(.byline-directional-button-right):hover,
+  :global(.byline-directional-button-right):focus {
     transform: translateX(5px);
   }
 

@@ -2,7 +2,7 @@ import type React from 'react'
 
 import cx from 'clsx'
 
-import styles from './container.module.css'
+import { containerClasses } from './container.classes.js'
 
 type ContainerIntrinsicProps = React.JSX.IntrinsicElements['div']
 export interface ContainerProps extends ContainerIntrinsicProps {}
@@ -16,7 +16,7 @@ export const Container = function Container({
   ref?: React.RefObject<HTMLDivElement>
 }): React.JSX.Element {
   return (
-    <div ref={ref} {...rest} className={cx('byline-container', styles.container, className)}>
+    <div ref={ref} {...rest} className={cx(containerClasses.root, className)}>
       {children}
     </div>
   )

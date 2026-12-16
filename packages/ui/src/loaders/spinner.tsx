@@ -3,7 +3,7 @@ import type React from 'react'
 
 import cx from 'clsx'
 
-import styles from './spinner.module.css'
+import { loaderSpinnerClasses, loaderSpinnerVariables } from './spinner.classes.js'
 import type { LoaderProps } from './@types/index.js'
 
 export function LoaderSpinner({
@@ -16,33 +16,16 @@ export function LoaderSpinner({
   const circles = [...Array(12)].map((_, index) => {
     return (
       // biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
-      <div
-        key={index}
-        className={cx('byline-loader-spinner-blade', styles['loader-spinner-blade'])}
-      >
-        <div
-          className={cx('byline-loader-spinner-blade-inner', styles['loader-spinner-blade-inner'])}
-        />
+      <div key={index} className={loaderSpinnerClasses.blade}>
+        <div className={loaderSpinnerClasses.bladeInner} />
       </div>
     )
   })
 
-  const spinnerStyle: React.CSSProperties & Record<string, string | number | undefined> = {
-    ...style,
-  }
-  if (size != null) {
-    spinnerStyle['--loader-spinner-size'] = typeof size === 'number' ? `${size}px` : size
-  }
-  if (color) {
-    spinnerStyle['--loader-spinner-color'] = color
-  }
+  const spinnerStyle: React.CSSProperties = { ...style, ...loaderSpinnerVariables({ size, color }) }
 
   return (
-    <div
-      className={cx('byline-loader-spinner', styles['loader-spinner'], className)}
-      style={spinnerStyle}
-      {...rest}
-    >
+    <div className={cx(loaderSpinnerClasses.root, className)} style={spinnerStyle} {...rest}>
       {circles}
     </div>
   )

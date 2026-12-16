@@ -71,7 +71,8 @@
 
   :global(.dark),
   :global([data-theme="dark"]) {
-    .content {
+    .content,
+    :global(.byline-datepicker-content) {
       background: var(--canvas-800);
     }
   }

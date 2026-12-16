@@ -30,20 +30,33 @@
 
   /* Dark mode handled by semantic tokens in theme layer */
 
-  .tooltip[data-open][data-side="top"] :global {
-    animation-name: slideDownAndFade;
+  /*
+   * The keyframes are shared ones from the base animations sheet. global() keeps
+   * their names as written: CSS Modules would otherwise rewrite them to local,
+   * hashed names, here and even inside a custom property.
+   */
+  .tooltip[data-open][data-side="top"],
+  :global(.byline-tooltip)[data-open][data-side="top"] {
+    /* biome-ignore lint/correctness/noUnknownFunction: CSS Modules global() */
+    animation-name: global(slideDownAndFade);
   }
 
-  .tooltip[data-open][data-side="right"] :global {
-    animation-name: slideLeftAndFade;
+  .tooltip[data-open][data-side="right"],
+  :global(.byline-tooltip)[data-open][data-side="right"] {
+    /* biome-ignore lint/correctness/noUnknownFunction: CSS Modules global() */
+    animation-name: global(slideLeftAndFade);
   }
 
-  .tooltip[data-open][data-side="left"] :global {
-    animation-name: slideRightAndFade;
+  .tooltip[data-open][data-side="left"],
+  :global(.byline-tooltip)[data-open][data-side="left"] {
+    /* biome-ignore lint/correctness/noUnknownFunction: CSS Modules global() */
+    animation-name: global(slideRightAndFade);
   }
 
-  .tooltip[data-open][data-side="bottom"] :global {
-    animation-name: slideUpAndFade;
+  .tooltip[data-open][data-side="bottom"],
+  :global(.byline-tooltip)[data-open][data-side="bottom"] {
+    /* biome-ignore lint/correctness/noUnknownFunction: CSS Modules global() */
+    animation-name: global(slideUpAndFade);
   }
 
   .tooltip-arrow,
@@ -71,15 +84,18 @@
     }
   }
 
-  .arrow-fill {
+  .arrow-fill,
+  :global(.byline-tooltip-arrow-fill) {
     fill: var(--surface-panel-elevated);
   }
 
-  .arrow-outer-stroke {
+  .arrow-outer-stroke,
+  :global(.byline-tooltip-arrow-outer-stroke) {
     fill: var(--surface-panel-border);
   }
 
-  .arrow-inner-stroke {
+  .arrow-inner-stroke,
+  :global(.byline-tooltip-arrow-inner-stroke) {
     fill: var(--surface-panel-elevated);
   }
 }

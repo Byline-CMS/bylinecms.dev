@@ -7,7 +7,7 @@ import { useRender } from '@base-ui/react/use-render'
 import cx from 'clsx'
 
 import { Ripple } from '../../lib/ripple.js'
-import styles from './button.module.css'
+import { buttonClasses } from './button.classes.js'
 import type { Intent, Size, Variant } from './@types/button.js'
 
 export type ButtonProps = useRender.ComponentProps<'button'> & {
@@ -37,18 +37,7 @@ export const Button = ({
 }: ButtonProps) => {
   const defaultProps: Record<string, unknown> = {
     type,
-    className: cx(
-      'byline-button',
-      `byline-button-${intent}`,
-      `byline-button-${variant}`,
-      `byline-button-${size}`,
-      styles.button,
-      styles[variant],
-      styles[size],
-      styles[intent],
-      { [styles.fullWidth]: fullWidth === true },
-      className
-    ),
+    className: cx(buttonClasses({ variant, size, intent, fullWidth }), className),
     children,
   }
 

@@ -5,7 +5,7 @@ import type * as React from 'react'
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import cx from 'clsx'
 
-import styles from './tabs.module.css'
+import { tabsClasses } from './tabs.classes.js'
 
 const Tabs = ({
   ref,
@@ -13,13 +13,7 @@ const Tabs = ({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Root> & {
   ref?: React.RefObject<HTMLDivElement>
-}) => (
-  <TabsPrimitive.Root
-    ref={ref}
-    className={cx(styles['tabs-root'], 'byline-tabs-root', className)}
-    {...props}
-  />
-)
+}) => <TabsPrimitive.Root ref={ref} className={cx(tabsClasses.root, className)} {...props} />
 Tabs.displayName = 'Tabs'
 
 const TabsList = ({
@@ -28,13 +22,7 @@ const TabsList = ({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> & {
   ref?: React.RefObject<HTMLDivElement>
-}) => (
-  <TabsPrimitive.List
-    ref={ref}
-    className={cx(styles['tabs-list'], 'byline-tabs-list', className)}
-    {...props}
-  />
-)
+}) => <TabsPrimitive.List ref={ref} className={cx(tabsClasses.list, className)} {...props} />
 TabsList.displayName = 'TabsList'
 
 const TabsTrigger = ({
@@ -43,13 +31,7 @@ const TabsTrigger = ({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Tab> & {
   ref?: React.RefObject<HTMLButtonElement>
-}) => (
-  <TabsPrimitive.Tab
-    ref={ref}
-    className={cx(styles['tabs-trigger'], 'byline-tabs-trigger', className)}
-    {...props}
-  />
-)
+}) => <TabsPrimitive.Tab ref={ref} className={cx(tabsClasses.trigger, className)} {...props} />
 TabsTrigger.displayName = 'TabsTrigger'
 
 const TabsContent = ({
@@ -63,7 +45,7 @@ const TabsContent = ({
   <TabsPrimitive.Panel
     ref={ref}
     keepMounted={keepMounted}
-    className={cx(styles['tabs-content'], 'byline-tabs-content', className)}
+    className={cx(tabsClasses.content, className)}
     {...props}
   />
 )

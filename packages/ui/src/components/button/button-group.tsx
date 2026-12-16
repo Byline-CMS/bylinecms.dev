@@ -7,7 +7,7 @@ import { ToggleGroup } from '@base-ui/react/toggle-group'
 import cx from 'clsx'
 
 import { Button } from './button'
-import styles from './button-group.module.css'
+import { buttonGroupClasses } from './button-group.classes.js'
 import type { EnableRipple, Intent, Size, Variant } from './@types/button'
 
 interface ButtonGroupContextType {
@@ -93,7 +93,7 @@ const ButtonGroup = ({
       value={normalizedValue}
       ref={ref}
       onValueChange={handleValueChange}
-      className={cx(styles['button-group'], className)}
+      className={cx(buttonGroupClasses.root, className)}
       {...props}
     >
       <ButtonGroupContext value={{ variant, size, ripple, expandToFit, active, inactive, value }}>

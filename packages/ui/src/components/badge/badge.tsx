@@ -1,7 +1,7 @@
 import { useRender } from '@base-ui/react/use-render'
 import cx from 'clsx'
 
-import styles from './badge.module.css'
+import { badgeClasses } from './badge.classes.js'
 import type { Intent } from '../@types/shared'
 
 export type BadgeProps = useRender.ComponentProps<'div'> & {
@@ -25,13 +25,7 @@ export const Badge = ({
     ref,
     props: {
       ...rest,
-      className: cx(
-        'byline-badge',
-        `byline-badge-${intent}`,
-        styles.badge,
-        styles[intent],
-        className
-      ),
+      className: cx(badgeClasses({ intent }), className),
       children,
     },
   })

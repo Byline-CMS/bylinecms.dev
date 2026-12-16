@@ -2,7 +2,7 @@ import type React from 'react'
 
 import cx from 'clsx'
 
-import styles from './error-text.module.css'
+import { errorTextClasses } from './error-text.classes.js'
 
 interface ErrorTextProps {
   id: string
@@ -13,16 +13,7 @@ interface ErrorTextProps {
 
 export function ErrorText({ id, className, size, text }: ErrorTextProps): React.JSX.Element {
   return (
-    <p
-      id={id}
-      className={cx(
-        'error-text',
-        'byline-error-text',
-        styles.text,
-        size && styles[size],
-        className
-      )}
-    >
+    <p id={id} className={cx('error-text', errorTextClasses({ size }), className)}>
       {text}
     </p>
   )

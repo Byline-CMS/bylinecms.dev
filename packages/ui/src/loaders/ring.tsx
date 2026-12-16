@@ -3,7 +3,7 @@ import type React from 'react'
 
 import cx from 'clsx'
 
-import styles from './ring.module.css'
+import { loaderRingClasses, loaderRingVariables } from './ring.classes.js'
 import type { LoaderProps } from './@types/index.js'
 
 export function LoaderRing({
@@ -13,32 +13,20 @@ export function LoaderRing({
   style,
   ...rest
 }: LoaderProps): React.JSX.Element {
-  const ringStyle: React.CSSProperties & Record<string, string | number | undefined> = {
-    ...style,
-  }
-  if (size != null) {
-    ringStyle['--loader-ring-size'] = typeof size === 'number' ? `${size}px` : size
-  }
-  if (color) {
-    ringStyle['--loader-ring-color'] = color
-  }
+  const ringStyle: React.CSSProperties = { ...style, ...loaderRingVariables({ size, color }) }
 
   const circles = [...Array(4)].map((_, index) => {
     return (
       <div
         // biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
         key={index}
-        className={cx('byline-loader-ring-arc', styles['loader-ring-arc'])}
+        className={loaderRingClasses.arc}
       />
     )
   })
 
   return (
-    <div
-      className={cx('byline-loader-ring', styles['loader-ring'], className)}
-      style={ringStyle}
-      {...rest}
-    >
+    <div className={cx(loaderRingClasses.root, className)} style={ringStyle} {...rest}>
       {circles}
     </div>
   )

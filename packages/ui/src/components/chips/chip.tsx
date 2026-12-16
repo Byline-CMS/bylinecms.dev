@@ -8,7 +8,7 @@ import cx from 'clsx'
 
 import { CheckIcon } from '../../icons/check-icon.js'
 import { CloseIcon } from '../../icons/close-icon.js'
-import styles from './chip.module.css'
+import { chipClasses } from './chip.classes.js'
 import type { ChipIntent, ChipSize, ChipVariant } from './@types/chip.js'
 
 type ToggleEvent = React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>
@@ -127,7 +127,9 @@ export const Chip = ({
 
   const leadingIcon =
     startIcon ??
-    (isSelectable && isSelected ? (selectedIcon ?? <CheckIcon className={styles.icon} />) : null)
+    (isSelectable && isSelected
+      ? (selectedIcon ?? <CheckIcon className={chipClasses.icon} />)
+      : null)
 
   const trailingIcon = isRemovable ? (
     <button
@@ -138,31 +140,27 @@ export const Chip = ({
       onClick={handleRemoveClick}
       onKeyDown={handleRemoveKeyDown}
     >
-      <CloseIcon className={cx('byline-chip-close-icon', styles.icon, styles['close-icon'])} />
+      <CloseIcon className={cx(chipClasses.icon, chipClasses.closeIcon)} />
     </button>
   ) : (
     endIcon
   )
-
-  const appliedVariant = isSelected ? 'filled' : 'outlined'
 
   const defaultProps: Record<string, unknown> = {
     type: isCustomElement ? undefined : 'button',
     role: role ?? (isCustomElement ? 'button' : undefined),
     tabIndex: disabled ? -1 : (tabIndex ?? 0),
     'aria-disabled': disabled || undefined,
+    // The disabled styles match the native attribute or this one; an element
+    // other than a button has only this one.
+    'data-disabled': disabled ? '' : undefined,
     'aria-pressed': isSelectable ? isSelected : undefined,
     'aria-selected': isSelectable ? isSelected : undefined,
     className: cx(
-      'byline-chip',
+      chipClasses.root({ intent, size, selected: isSelected }),
+      // The component's own hooks: its behavioural variant and its state.
       `byline-chip-${variant}`,
-      `byline-chip-${intent}`,
-      `byline-chip-${size}`,
       { selected: isSelected, disabled, removable: isRemovable },
-      styles.chip,
-      styles[appliedVariant],
-      styles[intent],
-      styles[size],
       className
     ),
     disabled: isCustomElement ? undefined : disabled,
@@ -170,13 +168,9 @@ export const Chip = ({
     onKeyDown: handleKeyDown,
     children: (
       <>
-        {leadingIcon != null && (
-          <span className={cx('byline-chip-icon-wrapper', styles.iconWrapper)}>{leadingIcon}</span>
-        )}
-        <span className={cx('byline-chip-label', styles.label)}>{children}</span>
-        {trailingIcon != null && (
-          <span className={cx('byline-chip-icon-wrapper', styles.iconWrapper)}>{trailingIcon}</span>
-        )}
+        {leadingIcon != null && <span className={chipClasses.iconWrapper}>{leadingIcon}</span>}
+        <span className={chipClasses.label}>{children}</span>
+        {trailingIcon != null && <span className={chipClasses.iconWrapper}>{trailingIcon}</span>}
       </>
     ),
   }

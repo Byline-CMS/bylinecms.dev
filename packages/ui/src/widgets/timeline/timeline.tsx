@@ -4,7 +4,7 @@ import type React from 'react'
 
 import cx from 'clsx'
 
-import styles from './timeline.module.css'
+import { timelineClasses } from './timeline.classes.js'
 
 // Timeline Container
 export interface TimelineProps {
@@ -21,7 +21,7 @@ export const Timeline = ({
   ...rest
 }: TimelineProps): React.JSX.Element => {
   return (
-    <div id={id} className={cx(styles.timeline, 'timeline', className)} {...rest}>
+    <div id={id} className={cx(timelineClasses.wrapper, 'timeline', className)} {...rest}>
       {children}
     </div>
   )
@@ -41,7 +41,7 @@ const Root = function TimelineRoot({
 }: RootProps & {
   ref?: React.RefObject<RootElement>
 }) {
-  const classes = cx(styles['timeline-root'], 'timeline-root', className)
+  const classes = cx(timelineClasses.root, 'timeline-root', className)
   return (
     <ol ref={ref} {...props} className={classes}>
       {children}
@@ -64,7 +64,7 @@ const Item = function TimelineItem({
   ref?: React.RefObject<ItemElement>
 }) {
   return (
-    <li ref={ref} {...props} className={cx(styles['timeline-item'], 'timeline-item', className)}>
+    <li ref={ref} {...props} className={cx(timelineClasses.item, 'timeline-item', className)}>
       {children}
     </li>
   )
@@ -85,7 +85,7 @@ const Icon = function TimelineIcon({
   ref?: React.RefObject<IconElement>
 }) {
   return (
-    <span ref={ref} {...props} className={cx(styles['timeline-icon'], 'time-line-icon', className)}>
+    <span ref={ref} {...props} className={cx(timelineClasses.icon, 'time-line-icon', className)}>
       <svg
         aria-hidden="true"
         xmlns="http://www.w3.org/2000/svg"
@@ -113,11 +113,7 @@ const Heading = function TimelineHeading({
   ref?: React.RefObject<HeadingElement>
 }) {
   return (
-    <h3
-      ref={ref}
-      {...props}
-      className={cx(styles['timeline-heading'], 'timeline-heading', className)}
-    >
+    <h3 ref={ref} {...props} className={cx(timelineClasses.heading, 'timeline-heading', className)}>
       {children}
     </h3>
   )
@@ -138,7 +134,7 @@ const DateItem = function TimelineDate({
   ref?: React.RefObject<DateElement>
 }) {
   return (
-    <time ref={ref} {...props} className={cx(styles['timeline-date'], 'timeline-date', className)}>
+    <time ref={ref} {...props} className={cx(timelineClasses.date, 'timeline-date', className)}>
       {children}
     </time>
   )
@@ -162,7 +158,7 @@ const Content = function TimelineContent({
     <div
       ref={ref}
       {...props}
-      className={cx(styles['timeline-content'], 'timeline-content', className)}
+      className={cx(timelineClasses.content, 'timeline-content', className)}
     >
       {children}
     </div>

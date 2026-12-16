@@ -4,7 +4,7 @@ import type * as React from 'react'
 
 import cx from 'clsx'
 
-import styles from './drawer.module.css'
+import { drawerClasses } from './drawer.classes.js'
 
 type DrawerHeaderIntrinsicProps = React.JSX.IntrinsicElements['div']
 export interface DrawerHeaderProps extends DrawerHeaderIntrinsicProps {
@@ -19,7 +19,7 @@ export const DrawerHeader = function DrawerHeader({
 }: DrawerHeaderProps & {
   ref?: React.RefObject<HTMLDivElement>
 }) {
-  const classes = cx('byline-drawer-header', styles['drawer-header'], className)
+  const classes = cx(drawerClasses.header, className)
   return (
     <div style={{ overflowWrap: 'anywhere' }} ref={ref} {...rest} className={classes}>
       {children}

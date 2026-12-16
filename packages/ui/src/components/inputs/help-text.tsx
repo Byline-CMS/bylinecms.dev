@@ -2,7 +2,7 @@ import type React from 'react'
 
 import cx from 'clsx'
 
-import styles from './help-text.module.css'
+import { helpTextClasses } from './help-text.classes.js'
 
 interface HelpTextProps {
   id?: string
@@ -13,7 +13,7 @@ interface HelpTextProps {
 
 export function HelpText({ id, className, size, text }: HelpTextProps): React.JSX.Element {
   return (
-    <p id={id} className={cx('byline-help-text', styles.text, size && styles[size], className)}>
+    <p id={id} className={cx(helpTextClasses({ size }), className)}>
       {text}
     </p>
   )

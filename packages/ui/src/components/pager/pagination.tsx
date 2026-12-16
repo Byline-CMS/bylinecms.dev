@@ -14,7 +14,7 @@ import { usePagination } from './hooks/usePagination'
 import { LastButton } from './last-button'
 import { NextButton } from './next-button'
 import { NumberButton } from './number-button'
-import styles from './pagination.module.css'
+import { paginationClasses } from './pagination.classes.js'
 import { PreviousButton } from './previous-button'
 import type { Variant } from './@types'
 import type { UsePaginationItem, UsePaginationProps } from './hooks/types/usePagination'
@@ -230,25 +230,11 @@ const Root = ({
     <nav
       data-testid={dataTestId}
       ref={ref}
-      className={cx(
-        'byline-pagination-root',
-        styles['pagination-root'],
-        'pagination-root',
-        className
-      )}
+      className={cx(paginationClasses.root, 'pagination-root', className)}
       {...rest}
       aria-label={ariaLabel ?? 'Pager navigation'}
     >
-      <ul
-        className={cx(
-          'byline-pagination-items',
-          styles['pagination-items'],
-          styles[variant],
-          itemsClassName
-        )}
-      >
-        {children}
-      </ul>
+      <ul className={cx(paginationClasses.items({ variant }), itemsClassName)}>{children}</ul>
     </nav>
   )
 }

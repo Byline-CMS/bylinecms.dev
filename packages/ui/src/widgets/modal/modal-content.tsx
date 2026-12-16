@@ -4,7 +4,7 @@ import type * as React from 'react'
 
 import cx from 'clsx'
 
-import styles from './modal.module.css'
+import { modalClasses } from './modal.classes.js'
 
 type ModalContentIntrinsicProps = React.JSX.IntrinsicElements['div']
 export interface ModalContentProps extends ModalContentIntrinsicProps {
@@ -20,11 +20,7 @@ export const ModalContent = function ModalContent({
   ref?: React.RefObject<HTMLDivElement>
 }) {
   return (
-    <div
-      ref={ref}
-      {...rest}
-      className={cx('byline-modal-content', styles['modal-content'], className)}
-    >
+    <div ref={ref} {...rest} className={cx(modalClasses.content, className)}>
       {children}
     </div>
   )

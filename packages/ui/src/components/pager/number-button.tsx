@@ -6,7 +6,7 @@ import cx from 'clsx'
 
 import { useMediaQuery } from '../../hooks/use-media-query'
 import { usePager } from './pagination'
-import styles from './pagination.module.css'
+import { paginationClasses } from './pagination.classes.js'
 import type { PagerButtonProps, RefType } from './pagination'
 
 export type NumberButtonProps = PagerButtonProps & {
@@ -42,17 +42,17 @@ export const NumberButton = ({
 
   const sharedProps = {
     className: cx(
-      styles['number-button'],
-      [styles[variant]],
-      { [styles.active]: active === true, active: active === true },
-      {
-        [styles['rounded-left']]:
-          page === 1 && ((!(showFirstButton ?? false) && (hidePrevButton ?? false)) || mobile),
-      },
-      {
-        [styles['rounded-right']]:
-          page === count && ((!(showLastButton ?? false) && (hideNextButton ?? false)) || mobile),
-      },
+      paginationClasses.numberButton({
+        variant,
+        active,
+        roundedLeft:
+          page === 1 &&
+          ((!(showFirstButton ?? false) && (hidePrevButton ?? false)) || mobile === true),
+        roundedRight:
+          page === count &&
+          ((!(showLastButton ?? false) && (hideNextButton ?? false)) || mobile === true),
+      }),
+      { active },
       'pagination-number',
       className
     ),

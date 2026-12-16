@@ -4,7 +4,7 @@ import type * as React from 'react'
 
 import cx from 'clsx'
 
-import styles from './drawer.module.css'
+import { drawerClasses } from './drawer.classes.js'
 
 type DrawerContainerIntrinsicProps = React.JSX.IntrinsicElements['div']
 export interface DrawerContainerProps extends DrawerContainerIntrinsicProps {
@@ -20,11 +20,7 @@ export function DrawerContainer({
   ref?: React.RefObject<HTMLDivElement>
 }) {
   return (
-    <div
-      ref={ref}
-      className={cx('byline-drawer-container', styles['drawer-container'], className)}
-      {...rest}
-    >
+    <div ref={ref} className={cx(drawerClasses.container, className)} {...rest}>
       {children}
     </div>
   )

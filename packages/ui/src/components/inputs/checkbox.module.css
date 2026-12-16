@@ -100,6 +100,11 @@
     transform: scale(0.8);
   }
 
+  /*
+   * Indeterminate: some, not all, of the boxes a parent stands for are ticked.
+   * The box is filled as when checked and shows a dash, drawn here so that no
+   * second icon is needed in the markup. The check mark stays hidden.
+   */
   .indicator[data-indeterminate],
   :global(.byline-checkbox-indicator)[data-indeterminate] {
     position: relative;
@@ -148,7 +153,7 @@
 
   .sm ~ .label,
   :global(.byline-checkbox-sm) ~ :global(.byline-checkbox-label) {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
 
   .md,
@@ -165,7 +170,7 @@
 
   .md ~ .label,
   :global(.byline-checkbox-md) ~ :global(.byline-checkbox-label) {
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
 
   .lg,

@@ -45,8 +45,10 @@
     outline-color: var(--ring-color);
   }
 
+  .input[data-disabled],
   .input:disabled,
   .input[disabled],
+  :global(.byline-autocomplete-input)[data-disabled],
   :global(.byline-autocomplete-input):disabled,
   :global(.byline-autocomplete-input)[disabled] {
     pointer-events: none;
@@ -256,15 +258,18 @@
     max-width: var(--available-width);
   }
 
-  .popup-sm {
+  .popup-sm,
+  :global(.byline-autocomplete-popup-sm) {
     padding: 4px;
   }
 
-  .popup-md {
+  .popup-md,
+  :global(.byline-autocomplete-popup-md) {
     padding: 6px;
   }
 
-  .popup-lg {
+  .popup-lg,
+  :global(.byline-autocomplete-popup-lg) {
     padding: 8px;
   }
 
@@ -321,7 +326,8 @@
 
   /* ── Size-scoped items ── */
 
-  .popup-sm .autocomplete-item {
+  .popup-sm .autocomplete-item,
+  :global(.byline-autocomplete-popup-sm) :global(.byline-autocomplete-item) {
     font-size: 0.75rem;
     padding-block: 0.375rem;
     padding-left: 0.5rem;
@@ -329,11 +335,13 @@
     border-radius: 4px;
   }
 
-  .popup-md .autocomplete-item {
+  .popup-md .autocomplete-item,
+  :global(.byline-autocomplete-popup-md) :global(.byline-autocomplete-item) {
     font-size: 0.875rem;
   }
 
-  .popup-lg .autocomplete-item {
+  .popup-lg .autocomplete-item,
+  :global(.byline-autocomplete-popup-lg) :global(.byline-autocomplete-item) {
     font-size: 1.125rem;
     padding-block: 0.625rem;
     padding-left: 1rem;

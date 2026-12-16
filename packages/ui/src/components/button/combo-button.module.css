@@ -36,7 +36,9 @@
   }
 
   .combo-button-button:focus,
-  .combo-button-button:active {
+  .combo-button-button:active,
+  :global(.byline-combo-button-button):focus,
+  :global(.byline-combo-button-button):active {
     outline-color: transparent;
   }
 
@@ -47,7 +49,9 @@
   }
 
   .combo-button-trigger:focus,
-  .combo-button-trigger:active {
+  .combo-button-trigger:active,
+  :global(.byline-combo-button-trigger):focus,
+  :global(.byline-combo-button-trigger):active {
     outline-color: transparent;
   }
 

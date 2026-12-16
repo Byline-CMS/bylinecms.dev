@@ -2,7 +2,7 @@ import type React from 'react'
 
 import cx from 'clsx'
 
-import styles from './input-adornment.module.css'
+import { inputAdornmentClasses } from './input-adornment.classes.js'
 
 type InputAdornmentIntrinsicProps = React.JSX.IntrinsicElements['div']
 export interface InputAdornmentProps extends InputAdornmentIntrinsicProps {
@@ -20,17 +20,7 @@ export function InputAdornment({
   ...rest
 }: InputAdornmentProps): React.JSX.Element {
   return (
-    <div
-      className={cx(
-        'byline-input-adornment',
-        `byline-input-adornment-${position}`,
-        styles.adornment,
-        { [styles.start]: position === 'start' },
-        { [styles.end]: position === 'end' },
-        className
-      )}
-      {...rest}
-    >
+    <div className={cx(inputAdornmentClasses({ position }), className)} {...rest}>
       {children}
     </div>
   )

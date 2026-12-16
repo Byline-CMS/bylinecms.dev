@@ -6,7 +6,7 @@ import cx from 'clsx'
 
 import { ChevronRightIcon } from '../../icons/chevron-right-icon.js'
 import { usePager } from './pagination'
-import styles from './pagination.module.css'
+import { paginationClasses } from './pagination.classes.js'
 import type { PagerButtonProps, RefType } from './pagination'
 
 export type NextButtonProps = PagerButtonProps & {
@@ -28,9 +28,10 @@ export const NextButton = ({
 
   const sharedProps = {
     className: cx(
-      styles['next-button'],
-      [styles[variant]],
-      { [styles['rounded-right']]: showLastButton == null || showLastButton === false },
+      paginationClasses.nextButton({
+        variant,
+        roundedRight: showLastButton == null || showLastButton === false,
+      }),
       'pagination-next',
       className
     ),
@@ -42,7 +43,7 @@ export const NextButton = ({
   }
 
   return (
-    <li className={styles['mobile-toggle']}>
+    <li className={paginationClasses.mobileToggle}>
       {render ? (
         React.cloneElement(
           render,

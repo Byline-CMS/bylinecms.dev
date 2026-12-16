@@ -38,8 +38,10 @@
       outline-color var(--transition-normal);
   }
 
+  .chip[data-disabled],
   .chip:disabled,
   .chip[disabled],
+  :global(.byline-chip)[data-disabled],
   :global(.byline-chip):disabled,
   :global(.byline-chip)[disabled] {
     pointer-events: none;
@@ -148,8 +150,10 @@
     --ring-color: var(--chip-ring-color);
   }
 
+  .filled[data-disabled],
   .filled:disabled,
   .filled[disabled],
+  :global(.byline-chip-filled)[data-disabled],
   :global(.byline-chip-filled):disabled,
   :global(.byline-chip-filled)[disabled] {
     background-color: var(
@@ -183,8 +187,10 @@
     --ring-color: var(--chip-ring-color);
   }
 
+  .filled-weak[data-disabled],
   .filled-weak:disabled,
   .filled-weak[disabled],
+  :global(.byline-chip-filled-weak)[data-disabled],
   :global(.byline-chip-filled-weak):disabled,
   :global(.byline-chip-filled-weak)[disabled] {
     background-color: var(
@@ -207,8 +213,10 @@
     background-color: var(--chip-variant-outlined);
   }
 
+  .outlined[data-disabled],
   .outlined:disabled,
   .outlined[disabled],
+  :global(.byline-chip-outlined)[data-disabled],
   :global(.byline-chip-outlined):disabled,
   :global(.byline-chip-outlined)[disabled] {
     border-color: var(
@@ -239,8 +247,10 @@
     color: var(--chip-variant-text-foreground);
   }
 
+  .text[data-disabled],
   .text:disabled,
   .text[disabled],
+  :global(.byline-chip-text)[data-disabled],
   :global(.byline-chip-text):disabled,
   :global(.byline-chip-text)[disabled] {
     color: oklch(from var(--chip-variant-text-foreground) calc(l * 1.5) calc(c * 0.5) h);

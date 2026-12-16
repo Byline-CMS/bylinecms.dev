@@ -4,7 +4,7 @@ import type React from 'react'
 
 import cx from 'clsx'
 
-import styles from './control-buttons.module.css'
+import { controlButtonsClasses } from './control-buttons.classes.js'
 import type { Size } from './@types/button.js'
 
 type ButtonType = React.JSX.IntrinsicElements['button']
@@ -45,14 +45,17 @@ export const DirectionalButton = ({
         'byline-control-button',
         direction,
         size,
-        styles['directional-button'],
-        styles[direction],
-        styles[size],
+        controlButtonsClasses.directional({ size, direction }),
         className
       )}
     >
       <span>
-        <svg className="icon" focusable="false" aria-hidden="true" viewBox="0 0 51 32">
+        <svg
+          className={cx('icon', controlButtonsClasses.icon)}
+          focusable="false"
+          aria-hidden="true"
+          viewBox="0 0 51 32"
+        >
           <path
             fill="currentColor"
             d="M25.4,9.8L45.6,30l4.5-4.5L25.4,0.8L0.8,25.4L5.3,30L25.4,9.8z"
@@ -83,10 +86,21 @@ export const PlayButton = ({
       onClick={handleClick}
       type="button"
       aria-label="play"
-      className={cx('control-button', 'play', size, styles['play-button'], styles[size], className)}
+      className={cx(
+        'control-button',
+        'play',
+        size,
+        controlButtonsClasses.play({ size }),
+        className
+      )}
     >
       <span>
-        <svg className="icon" focusable="false" aria-hidden="true" viewBox="0 0 32 32">
+        <svg
+          className={cx('icon', controlButtonsClasses.icon)}
+          focusable="false"
+          aria-hidden="true"
+          viewBox="0 0 32 32"
+        >
           <path
             d="M12 8L26 16L12 24V8Z"
             fill="none"
@@ -120,10 +134,21 @@ export const StopButton = ({
       onClick={handleClick}
       type="button"
       aria-label="stop"
-      className={cx('control-button', 'stop', size, styles['stop-button'], styles[size], className)}
+      className={cx(
+        'control-button',
+        'stop',
+        size,
+        controlButtonsClasses.stop({ size }),
+        className
+      )}
     >
       <span>
-        <svg className="icon" focusable="false" aria-hidden="true" viewBox="0 0 32 32">
+        <svg
+          className={cx('icon', controlButtonsClasses.icon)}
+          focusable="false"
+          aria-hidden="true"
+          viewBox="0 0 32 32"
+        >
           <rect
             x="4"
             y="4"

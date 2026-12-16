@@ -4,9 +4,9 @@ import cx from 'clsx'
 
 import { ErrorText } from './error-text.jsx'
 import { HelpText } from './help-text.jsx'
-import inputStyles from './input.module.css'
+import { inputClasses } from './input.classes.js'
 import { Label } from './label.jsx'
-import styles from './text-area.module.css'
+import { textAreaClasses } from './text-area.classes.js'
 import type { Intent, Variant } from './@types/input.js'
 
 export interface TextAreaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -44,7 +44,7 @@ export const TextArea = function TextArea({
   ...rest
 }: TextAreaProps): React.JSX.Element {
   return (
-    <div className={cx('text-area-wrapper', inputStyles['input-wrapper'])}>
+    <div className={cx('text-area-wrapper', inputClasses.wrapper)}>
       {label != null && <Label id={id} htmlFor={id} required={required} label={label} />}
       <textarea
         ref={ref}
@@ -62,15 +62,10 @@ export const TextArea = function TextArea({
           error ? `error-for-${id}` : helpText.length > 0 ? `help-for-${id}` : undefined
         }
         className={cx(
-          'byline-text-area',
-          `byline-text-area-${variant}`,
+          textAreaClasses({ variant, intent, error }),
+          // The component's own hook, kept for hosts that target it. The intent
+          // itself is styled through the composed Input classes.
           `byline-text-area-${intent}`,
-          inputStyles.input,
-          inputStyles[variant],
-          inputStyles[intent],
-          styles['text-area'],
-          styles[variant],
-          { [inputStyles.error]: error },
           className
         )}
         {...rest}

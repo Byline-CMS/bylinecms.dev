@@ -27,7 +27,9 @@
   }
 
   .backdrop[data-starting-style],
-  .backdrop[data-ending-style] {
+  .backdrop[data-ending-style],
+  :global(.byline-drawer-backdrop)[data-starting-style],
+  :global(.byline-drawer-backdrop)[data-ending-style] {
     opacity: 0;
   }
 
@@ -64,16 +66,20 @@
     transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .drawer-wrapper[data-open] {
+  .drawer-wrapper[data-open],
+  :global(.byline-drawer-wrapper)[data-open] {
     transform: translateX(var(--drawer-swipe-movement-x, 0px));
   }
 
   .drawer-wrapper[data-closed],
-  .drawer-wrapper[data-starting-style] {
+  .drawer-wrapper[data-starting-style],
+  :global(.byline-drawer-wrapper)[data-closed],
+  :global(.byline-drawer-wrapper)[data-starting-style] {
     transform: translateX(100%);
   }
 
-  .drawer-wrapper[data-swiping] {
+  .drawer-wrapper[data-swiping],
+  :global(.byline-drawer-wrapper)[data-swiping] {
     transition: none;
   }
 
@@ -95,30 +101,39 @@
   /* Width variants: medium/wide at different depths */
 
   .drawer-depth-0.drawer-medium,
-  .drawer-depth-0.drawer-wide {
+  .drawer-depth-0.drawer-wide,
+  :global(.byline-drawer-depth-0.byline-drawer-medium),
+  :global(.byline-drawer-depth-0.byline-drawer-wide) {
     width: 90%;
   }
 
   .drawer-depth-1.drawer-medium,
-  .drawer-depth-1.drawer-wide {
+  .drawer-depth-1.drawer-wide,
+  :global(.byline-drawer-depth-1.byline-drawer-medium),
+  :global(.byline-drawer-depth-1.byline-drawer-wide) {
     width: 88%;
   }
 
   .drawer-depth-2.drawer-medium,
-  .drawer-depth-2.drawer-wide {
+  .drawer-depth-2.drawer-wide,
+  :global(.byline-drawer-depth-2.byline-drawer-medium),
+  :global(.byline-drawer-depth-2.byline-drawer-wide) {
     width: 86%;
   }
 
   @media (min-width: 48rem) {
-    .drawer-depth-0.drawer-medium {
+    .drawer-depth-0.drawer-medium,
+    :global(.byline-drawer-depth-0.byline-drawer-medium) {
       width: 600px;
     }
 
-    .drawer-depth-1.drawer-medium {
+    .drawer-depth-1.drawer-medium,
+    :global(.byline-drawer-depth-1.byline-drawer-medium) {
       width: 580px;
     }
 
-    .drawer-depth-2.drawer-medium {
+    .drawer-depth-2.drawer-medium,
+    :global(.byline-drawer-depth-2.byline-drawer-medium) {
       width: 560px;
     }
   }

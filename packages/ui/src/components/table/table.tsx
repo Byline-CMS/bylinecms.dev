@@ -2,7 +2,7 @@ import type * as React from 'react'
 
 import cx from 'clsx'
 
-import styles from './table.module.css'
+import { tableClasses } from './table.classes.js'
 
 export type TableProps = React.JSX.IntrinsicElements['table']
 
@@ -14,7 +14,7 @@ function Table({
 }: TableProps & {
   ref?: React.RefObject<HTMLTableElement>
 }): React.JSX.Element {
-  const classes = cx(styles.table, 'byline-table', className)
+  const classes = cx(tableClasses.root, className)
 
   return (
     <table ref={ref} className={classes} {...rest}>
@@ -33,10 +33,10 @@ function Container({
 }: TableContainerProps & {
   ref?: React.RefObject<HTMLDivElement>
 }) {
-  const classes = cx(styles['table-container'], 'byline-table-container', className)
+  const classes = cx(tableClasses.container, className)
   return (
     <div ref={ref} className={classes} {...rest}>
-      <div className={cx('byline-table-scroller', styles['table-scroller'])}>{children}</div>
+      <div className={tableClasses.scroller}>{children}</div>
     </div>
   )
 }
@@ -52,7 +52,7 @@ function Body({
   ref?: React.RefObject<HTMLTableSectionElement>
 }): React.JSX.Element {
   return (
-    <tbody ref={ref} className={cx('byline-table-body', className)} {...rest}>
+    <tbody ref={ref} className={cx(tableClasses.body, className)} {...rest}>
       {children}
     </tbody>
   )
@@ -68,7 +68,7 @@ function Header({
 }: TableHeaderProps & {
   ref?: React.RefObject<HTMLTableSectionElement>
 }): React.JSX.Element {
-  const classes = cx(styles['table-header'], 'byline-table-header', className)
+  const classes = cx(tableClasses.header, className)
 
   return (
     <thead ref={ref} className={classes} {...rest}>
@@ -87,7 +87,7 @@ function Row({
 }: TableRowProps & {
   ref?: React.RefObject<HTMLTableRowElement>
 }): React.JSX.Element {
-  const classes = cx(styles['table-row'], 'byline-table-row', className)
+  const classes = cx(tableClasses.row, className)
 
   return (
     <tr ref={ref} className={classes} {...rest}>
@@ -106,12 +106,7 @@ function HeadingCell({
 }: TableHeadingCellProps & {
   ref?: React.RefObject<HTMLTableCellElement>
 }): React.JSX.Element {
-  const classes = cx(
-    styles['table-heading-cell'],
-    'byline-table-heading-cell',
-    'not-prose',
-    className
-  )
+  const classes = cx(tableClasses.headingCell, 'not-prose', className)
   return (
     <th ref={ref} className={classes} {...rest}>
       {children}
@@ -129,7 +124,7 @@ function Cell({
 }: TableCellProps & {
   ref?: React.RefObject<HTMLTableCellElement>
 }): React.JSX.Element {
-  const classes = cx(styles['table-cell'], 'byline-table-cell', className)
+  const classes = cx(tableClasses.cell, className)
 
   return (
     <td ref={ref} className={classes} {...rest}>
@@ -149,6 +144,7 @@ function Footer({
   ref?: React.RefObject<HTMLTableSectionElement>
 }): React.JSX.Element {
   const classes = cx(
+    tableClasses.footer,
     'text-xs text-gray-700 uppercase bg-canvas-100 dark:bg-canvas-700 dark:text-gray-400',
     className
   )

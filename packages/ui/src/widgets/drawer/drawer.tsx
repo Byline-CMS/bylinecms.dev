@@ -6,18 +6,12 @@ import { useEffect } from 'react'
 import { Drawer as BaseDrawer } from '@base-ui/react/drawer'
 import cx from 'clsx'
 
-import styles from './drawer.module.css'
+import { drawerClasses } from './drawer.classes.js'
 import { DrawerContainer } from './drawer-container'
 import { DrawerContent } from './drawer-content'
 import { useDrawer } from './drawer-context'
 import { DrawerHeader } from './drawer-header'
 import { DrawerTopActions } from './drawer-top-actions'
-
-type Styles = {
-  [key: string]: string
-}
-
-const typedStyles: Styles = styles
 
 export interface DrawerProps {
   id: string
@@ -68,7 +62,7 @@ const Drawer = ({
     >
       <BaseDrawer.Portal>
         <BaseDrawer.Backdrop
-          className={cx('byline-drawer-backdrop', styles.backdrop)}
+          className={drawerClasses.backdrop}
           style={hasTopOffset ? { top: topOffset } : undefined}
         />
         {/* Base UI expects <Popup> to live inside a <Viewport> — the element
@@ -76,15 +70,9 @@ const Drawer = ({
             lives on the Popup itself, so the Viewport is a layout-neutral
             (`display: contents`) wrapper here: it satisfies the context and
             silences the warning without disturbing the Popup's fixed layout. */}
-        <BaseDrawer.Viewport className={cx('byline-drawer-viewport', styles.viewport)}>
+        <BaseDrawer.Viewport className={drawerClasses.viewport}>
           <BaseDrawer.Popup
-            className={cx(
-              'byline-drawer-wrapper',
-              styles['drawer-wrapper'],
-              typedStyles[`drawer-${width}`],
-              typedStyles[`drawer-depth-${depth.toString()}`],
-              className
-            )}
+            className={cx(drawerClasses.wrapper({ width, depth }), className)}
             style={hasTopOffset ? { top: topOffset } : undefined}
           >
             {children}

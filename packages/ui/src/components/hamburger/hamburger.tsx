@@ -5,7 +5,7 @@ import { useCallback, useEffect } from 'react'
 
 import cx from 'clsx'
 
-import styles from './hamburger.module.css'
+import { hamburgerClasses } from './hamburger.classes.js'
 
 type ColorScheme = 'auto' | 'onDark' | 'onLight'
 
@@ -52,23 +52,14 @@ export function Hamburger({
     <button
       type="button"
       onClick={handleClick}
-      className={cx(
-        'byline-hamburger',
-        styles.hamburger,
-        {
-          [styles.open]: open,
-          [styles.onDark]: colorScheme === 'onDark',
-          [styles.onLight]: colorScheme === 'onLight',
-        },
-        className
-      )}
+      className={cx(hamburgerClasses.root({ open, colorScheme }), className)}
       aria-label={ariaLabel}
       aria-controls={ariaControls}
       aria-expanded={open}
       {...other}
     >
-      <span className={cx('byline-hamburger-box', styles.box)} aria-hidden="true">
-        <span className={cx('byline-hamburger-inner', styles.inner)} />
+      <span className={hamburgerClasses.box} aria-hidden="true">
+        <span className={hamburgerClasses.inner} />
       </span>
     </button>
   )

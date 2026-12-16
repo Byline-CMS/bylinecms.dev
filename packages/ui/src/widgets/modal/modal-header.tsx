@@ -5,7 +5,7 @@ import { useContext } from 'react'
 
 import cx from 'clsx'
 
-import styles from './modal.module.css'
+import { modalClasses } from './modal.classes.js'
 import { ModalContext } from './modal-context.js'
 
 type ModalHeaderIntrinsicProps = React.JSX.IntrinsicElements['div']
@@ -46,7 +46,7 @@ export const ModalHeader = function ModalHeader({
   ref?: React.RefObject<HTMLDivElement>
 }) {
   const { headingId } = useContext(ModalContext)
-  const classes = cx('byline-modal-header', styles['modal-header'], 'prose', className)
+  const classes = cx(modalClasses.header, 'prose', className)
   return (
     <div style={{ overflowWrap: 'anywhere' }} ref={ref} {...rest} className={classes}>
       {headingId == null ? children : labelHeading(children, headingId)}

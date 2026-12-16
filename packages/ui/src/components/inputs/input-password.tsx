@@ -1,11 +1,9 @@
 import { useState } from 'react'
 
-import cx from 'clsx'
-
 import { EyeClosedIcon } from '../../icons/eye-closed-icon.jsx'
 import { EyeOpenIcon } from '../../icons/eye-open-icon.jsx'
 import { Input } from './input.jsx'
-import styles from './input-password.module.css'
+import { inputPasswordClasses } from './input-password.classes.js'
 import type { InputProps } from './input.jsx'
 
 /**
@@ -41,7 +39,7 @@ export function InputPassword({
       endAdornment={
         <button
           type="button"
-          className={cx('byline-input-password-toggle', styles.toggle)}
+          className={inputPasswordClasses.toggle}
           // A real button, not a div: the control has to be reachable by
           // keyboard and announced by a screen reader. The icons are
           // `aria-hidden`, so without a name here the control is silent.

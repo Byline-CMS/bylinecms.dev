@@ -22,7 +22,7 @@ import { InputAdornment } from '../../components/inputs/input-adornment.jsx'
 import { ScrollArea } from '../../components/scroll-area/scroll-area.js'
 import { CalendarIcon } from '../../icons/calendar-icon.js'
 import { CloseIcon } from '../../icons/close-icon.js'
-import styles from './datepicker.module.css'
+import { datePickerClasses } from './datepicker.classes.js'
 import type { Intent, Size, Variant } from '../../components/inputs/@types/input.js'
 
 /**
@@ -207,7 +207,7 @@ export function DatePicker({
   })
 
   return (
-    <div className={cx('byline-datepicker-container', styles.container, containerClassName)}>
+    <div className={cx(datePickerClasses.container, containerClassName)}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-8)' }}>
         <Input
           id={id}
@@ -219,12 +219,8 @@ export function DatePicker({
           intent={intent}
           inputSize={inputSize}
           ref={inputRef}
-          className={cx('byline-datepicker-input', styles.input, inputClassName)}
-          inputWrapperClassName={cx(
-            'byline-datepicker-input-wrapper',
-            styles['input-wrapper'],
-            inputWrapperClassName
-          )}
+          className={cx(datePickerClasses.input, inputClassName)}
+          inputWrapperClassName={cx(datePickerClasses.inputWrapper, inputWrapperClassName)}
           onKeyDown={handleOnKeyDown}
           onClick={(e) => {
             e.preventDefault()
@@ -276,16 +272,9 @@ export function DatePicker({
           <span className="sr-only">Select date</span>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Positioner
-            sideOffset={5}
-            className={cx('byline-datepicker-positioner', styles.positioner)}
-          >
-            <Popover.Popup
-              className={cx('byline-datepicker-content', styles.content, contentClassName)}
-            >
-              <div
-                className={cx('byline-datepicker-content-components', styles['content-components'])}
-              >
+          <Popover.Positioner sideOffset={5} className={cx(datePickerClasses.positioner)}>
+            <Popover.Popup className={cx(datePickerClasses.content, contentClassName)}>
+              <div className={cx(datePickerClasses.contentComponents)}>
                 <div ref={calendarRef}>
                   <Calendar
                     mode="single"
@@ -320,9 +309,9 @@ export function DatePicker({
                   />
                 </div>
                 {mode === 'datetime' && (
-                  <div className={styles['time-picker-container']}>
-                    <ScrollArea className={styles['time-picker-scroll-area']}>
-                      <div className={styles['time-picker']}>
+                  <div className={datePickerClasses.timePickerContainer}>
+                    <ScrollArea className={datePickerClasses.timePickerScrollArea}>
+                      <div className={datePickerClasses.timePicker}>
                         {Array.from({ length: 96 }).map((_, i) => {
                           const hour = Math.floor(i / 4)
                             .toString()
@@ -333,7 +322,7 @@ export function DatePicker({
                             <Button
                               key={i}
                               size="sm"
-                              className={styles['time-picker-button']}
+                              className={datePickerClasses.timePickerButton}
                               variant="outlined"
                               onClick={() => {
                                 setTime(timeValue)
@@ -362,21 +351,16 @@ export function DatePicker({
                   </div>
                 )}
               </div>
-              <div
-                className={cx('byline-datepicker-status-and-actions', styles['status-and-actions'])}
-              >
-                <div className={cx('byline-datepicker-content-status', styles['content-status'])}>
+              <div className={cx(datePickerClasses.statusAndActions)}>
+                <div className={cx(datePickerClasses.contentStatus)}>
                   {date ? format(date, mode === 'datetime' ? 'PPPp' : 'PPP') : 'No date selected'}
                 </div>
-                <div className={cx('byline-datepicker-content-actions', styles['content-actions'])}>
+                <div className={cx(datePickerClasses.contentActions)}>
                   <div>
                     <Button
                       variant="outlined"
                       size="sm"
-                      className={cx(
-                        'byline-datepicker-content-actions-button',
-                        styles['content-actions-button']
-                      )}
+                      className={cx(datePickerClasses.contentActionsButton)}
                       onClick={() => {
                         const today = new Date()
                         const clock = format(today, 'HH:mm')
@@ -396,10 +380,7 @@ export function DatePicker({
                     <Button
                       size="sm"
                       intent="noeffect"
-                      className={cx(
-                        'byline-datepicker-content-actions-button',
-                        styles['content-actions-button']
-                      )}
+                      className={cx(datePickerClasses.contentActionsButton)}
                       onClick={() => {
                         setIsOpen(false)
                       }}
@@ -409,10 +390,7 @@ export function DatePicker({
                     <Button
                       variant="outlined"
                       size="sm"
-                      className={cx(
-                        'byline-datepicker-content-actions-button',
-                        styles['content-actions-button']
-                      )}
+                      className={cx(datePickerClasses.contentActionsButton)}
                       onClick={() => {
                         setIsOpen(false)
                         handleOnDateChange(date)

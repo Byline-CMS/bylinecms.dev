@@ -10,7 +10,7 @@ import { ChevronDownIcon } from '../../icons/chevron-down-icon.jsx'
 import { ChevronUpIcon } from '../../icons/chevron-up-icon.jsx'
 import { Button } from '../button/button.jsx'
 import { HelpText } from './help-text.jsx'
-import styles from './select.module.css'
+import { selectClasses } from './select.classes.js'
 import type { Intent } from '../@types/shared.js'
 import type { Size, Variant } from '../button/@types/button.js'
 
@@ -56,7 +56,7 @@ export function Select<Value extends string | number = string>({
   ...rest
 }: SelectProps<Value>): React.JSX.Element {
   return (
-    <div className={cx('byline-select-container', containerClassName)}>
+    <div className={cx(selectClasses.container, containerClassName)}>
       <SelectPrimitive.Root<Value> items={items} {...rest}>
         <SelectPrimitive.Trigger
           aria-label={ariaLabel ?? 'Select'}
@@ -78,16 +78,14 @@ export function Select<Value extends string | number = string>({
 
         <SelectPrimitive.Portal>
           <SelectPrimitive.Positioner
-            className={styles.positioner}
+            className={selectClasses.positioner}
             alignItemWithTrigger={position !== 'popper'}
           >
-            <SelectPrimitive.ScrollUpArrow className={styles['scroll-arrow']}>
+            <SelectPrimitive.ScrollUpArrow className={selectClasses.scrollArrow}>
               <ChevronUpIcon />
             </SelectPrimitive.ScrollUpArrow>
-            <SelectPrimitive.Popup
-              className={cx(styles.popup, size != null && styles[`popup-${size}`])}
-            >
-              <SelectPrimitive.List className={styles.list}>
+            <SelectPrimitive.Popup className={selectClasses.popup({ size })}>
+              <SelectPrimitive.List className={selectClasses.list}>
                 {children ??
                   items?.map((item) => (
                     <SelectItem key={item.value} value={item.value} label={item.label}>
@@ -96,7 +94,7 @@ export function Select<Value extends string | number = string>({
                   ))}
               </SelectPrimitive.List>
             </SelectPrimitive.Popup>
-            <SelectPrimitive.ScrollDownArrow className={styles['scroll-arrow']}>
+            <SelectPrimitive.ScrollDownArrow className={selectClasses.scrollArrow}>
               <ChevronDownIcon />
             </SelectPrimitive.ScrollDownArrow>
           </SelectPrimitive.Positioner>
@@ -117,13 +115,11 @@ export const SelectItem = ({
 }) => {
   return (
     <SelectPrimitive.Item
-      className={cx('byline-select-item', styles['select-item'], className)}
+      className={cx(selectClasses.item, className)}
       {...props}
       ref={forwardedRef}
     >
-      <SelectPrimitive.ItemIndicator
-        className={cx('byline-select-item-indicator', styles['select-item-indicator'])}
-      >
+      <SelectPrimitive.ItemIndicator className={selectClasses.itemIndicator}>
         <CheckIcon />
       </SelectPrimitive.ItemIndicator>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

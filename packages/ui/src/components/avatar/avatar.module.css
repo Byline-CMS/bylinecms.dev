@@ -37,7 +37,11 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background-color: var(--surface-panel-elevated);
+    /*
+     * A step off the surface in both themes, so the circle shows on a panel as
+     * well as on the page: --surface-panel-elevated matched the Card surface.
+     */
+    background-color: var(--avatar-fallback-background, var(--surface-item-active));
   }
 
   .avatar-text,

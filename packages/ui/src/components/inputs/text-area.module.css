@@ -31,9 +31,11 @@
     outline: none;
   }
 
-  .outlined {
+  .outlined,
+  :global(.byline-text-area-outlined) {
   }
 
-  .filled {
+  .filled,
+  :global(.byline-text-area-filled) {
   }
 }

@@ -27,18 +27,18 @@
 
   .pagination-items.dashboard li,
   .pagination-items.default li,
-  :global(.byline-pagination-items.dashboard) li,
-  :global(.byline-pagination-items.default) li {
+  :global(.byline-pagination-items.byline-pagination-dashboard) li,
+  :global(.byline-pagination-items.byline-pagination-default) li {
     margin-right: -1px;
   }
 
   .pagination-items.classic li,
-  :global(.byline-pagination-items.classic) li {
+  :global(.byline-pagination-items.byline-pagination-classic) li {
     margin-right: 0;
   }
 
   .pagination-items.classic,
-  :global(.byline-pagination-items.classic) {
+  :global(.byline-pagination-items.byline-pagination-classic) {
     gap: 6px;
   }
 
@@ -51,7 +51,31 @@
   .last-button.dashboard.rounded-left,
   .last-button.default.rounded-left,
   .next-button.dashboard.rounded-left,
-  .next-button.default.rounded-left {
+  .next-button.default.rounded-left,
+  :global(
+    .byline-pagination-number-button.byline-pagination-dashboard.byline-pagination-rounded-left
+  ),
+  :global(
+    .byline-pagination-number-button.byline-pagination-default.byline-pagination-rounded-left
+  ),
+  :global(
+    .byline-pagination-first-button.byline-pagination-dashboard.byline-pagination-rounded-left
+  ),
+  :global(.byline-pagination-first-button.byline-pagination-default.byline-pagination-rounded-left),
+  :global(
+    .byline-pagination-previous-button.byline-pagination-dashboard.byline-pagination-rounded-left
+  ),
+  :global(
+    .byline-pagination-previous-button.byline-pagination-default.byline-pagination-rounded-left
+  ),
+  :global(
+    .byline-pagination-last-button.byline-pagination-dashboard.byline-pagination-rounded-left
+  ),
+  :global(.byline-pagination-last-button.byline-pagination-default.byline-pagination-rounded-left),
+  :global(
+    .byline-pagination-next-button.byline-pagination-dashboard.byline-pagination-rounded-left
+  ),
+  :global(.byline-pagination-next-button.byline-pagination-default.byline-pagination-rounded-left) {
     border-top-left-radius: var(--border-radius-sm);
     border-bottom-left-radius: var(--border-radius-sm);
   }
@@ -65,7 +89,35 @@
   .last-button.dashboard.rounded-right,
   .last-button.default.rounded-right,
   .next-button.dashboard.rounded-right,
-  .next-button.default.rounded-right {
+  .next-button.default.rounded-right,
+  :global(
+    .byline-pagination-number-button.byline-pagination-dashboard.byline-pagination-rounded-right
+  ),
+  :global(
+    .byline-pagination-number-button.byline-pagination-default.byline-pagination-rounded-right
+  ),
+  :global(
+    .byline-pagination-first-button.byline-pagination-dashboard.byline-pagination-rounded-right
+  ),
+  :global(
+    .byline-pagination-first-button.byline-pagination-default.byline-pagination-rounded-right
+  ),
+  :global(
+    .byline-pagination-previous-button.byline-pagination-dashboard.byline-pagination-rounded-right
+  ),
+  :global(
+    .byline-pagination-previous-button.byline-pagination-default.byline-pagination-rounded-right
+  ),
+  :global(
+    .byline-pagination-last-button.byline-pagination-dashboard.byline-pagination-rounded-right
+  ),
+  :global(.byline-pagination-last-button.byline-pagination-default.byline-pagination-rounded-right),
+  :global(
+    .byline-pagination-next-button.byline-pagination-dashboard.byline-pagination-rounded-right
+  ),
+  :global(
+    .byline-pagination-next-button.byline-pagination-default.byline-pagination-rounded-right
+  ) {
     border-top-right-radius: var(--border-radius-sm);
     border-bottom-right-radius: var(--border-radius-sm);
   }
@@ -75,7 +127,13 @@
   .next-button,
   .previous-button,
   .first-button,
-  .number-button {
+  .number-button,
+  :global(.byline-pagination-ellipses),
+  :global(.byline-pagination-last-button),
+  :global(.byline-pagination-next-button),
+  :global(.byline-pagination-previous-button),
+  :global(.byline-pagination-first-button),
+  :global(.byline-pagination-number-button) {
     margin-left: 0;
     display: flex;
     align-items: center;
@@ -91,12 +149,18 @@
   .previous-button,
   .last-button,
   .next-button,
-  .first-button {
+  .first-button,
+  :global(.byline-pagination-previous-button),
+  :global(.byline-pagination-last-button),
+  :global(.byline-pagination-next-button),
+  :global(.byline-pagination-first-button) {
     width: 38px;
   }
 
   .ellipses,
-  .number-button {
+  .number-button,
+  :global(.byline-pagination-ellipses),
+  :global(.byline-pagination-number-button) {
     min-width: 42px;
   }
 
@@ -104,36 +168,64 @@
   .next-button:hover,
   .number-button:hover,
   .previous-button:hover,
-  .first-button:hover {
+  .first-button:hover,
+  :global(.byline-pagination-last-button):hover,
+  :global(.byline-pagination-next-button):hover,
+  :global(.byline-pagination-number-button):hover,
+  :global(.byline-pagination-previous-button):hover,
+  :global(.byline-pagination-first-button):hover {
     color: var(--text-on-primary-strong);
     background-color: var(--fill-primary-strong);
   }
 
+  .last-button[data-disabled],
   .last-button:disabled,
   .last-button[disabled],
+  .next-button[data-disabled],
   .next-button:disabled,
   .next-button[disabled],
+  .number-button[data-disabled],
   .number-button:disabled,
   .number-button[disabled],
+  .previous-button[data-disabled],
   .previous-button:disabled,
   .previous-button[disabled],
+  .first-button[data-disabled],
   .first-button:disabled,
-  .first-button[disabled] {
+  .first-button[disabled],
+  :global(.byline-pagination-last-button)[data-disabled],
+  :global(.byline-pagination-last-button):disabled,
+  :global(.byline-pagination-last-button)[disabled],
+  :global(.byline-pagination-next-button)[data-disabled],
+  :global(.byline-pagination-next-button):disabled,
+  :global(.byline-pagination-next-button)[disabled],
+  :global(.byline-pagination-number-button)[data-disabled],
+  :global(.byline-pagination-number-button):disabled,
+  :global(.byline-pagination-number-button)[disabled],
+  :global(.byline-pagination-previous-button)[data-disabled],
+  :global(.byline-pagination-previous-button):disabled,
+  :global(.byline-pagination-previous-button)[disabled],
+  :global(.byline-pagination-first-button)[data-disabled],
+  :global(.byline-pagination-first-button):disabled,
+  :global(.byline-pagination-first-button)[disabled] {
     cursor: default;
   }
 
-  .number-button.active {
+  .number-button.active,
+  :global(.byline-pagination-number-button.byline-pagination-active) {
     color: var(--text-on-primary-strong);
     background-color: var(--fill-primary-strong);
   }
 
   /* Opinionated mobile */
-  .mobile-toggle {
+  .mobile-toggle,
+  :global(.byline-pagination-mobile-toggle) {
     display: none;
   }
 
   @media (min-width: 40rem) {
-    .mobile-toggle {
+    .mobile-toggle,
+    :global(.byline-pagination-mobile-toggle) {
       display: flex;
     }
   }
@@ -145,7 +237,13 @@
     .next-button,
     .last-button,
     .previous-button,
-    .first-button {
+    .first-button,
+    :global(.byline-pagination-ellipses),
+    :global(.byline-pagination-number-button),
+    :global(.byline-pagination-next-button),
+    :global(.byline-pagination-last-button),
+    :global(.byline-pagination-previous-button),
+    :global(.byline-pagination-first-button) {
       border-color: var(--border-color);
     }
   }

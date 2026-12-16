@@ -5,7 +5,7 @@ import type React from 'react'
 import { Menu } from '@base-ui/react/menu'
 import cx from 'clsx'
 
-import styles from './dropdown.module.css'
+import { dropdownClasses } from './dropdown.classes.js'
 
 function Root({ children, ...rest }: React.ComponentProps<typeof Menu.Root>): React.JSX.Element {
   return <Menu.Root {...rest}>{children}</Menu.Root>
@@ -20,7 +20,7 @@ const Trigger = ({
   ref?: React.RefObject<React.ComponentRef<'button'>>
 }): React.JSX.Element => {
   return (
-    <Menu.Trigger className={cx('byline-dropdown-trigger', className)} ref={ref} {...rest}>
+    <Menu.Trigger className={cx(dropdownClasses.trigger, className)} ref={ref} {...rest}>
       {children}
     </Menu.Trigger>
   )
@@ -72,11 +72,7 @@ const Content = ({
       collisionPadding={collisionPadding}
       anchor={anchor}
     >
-      <Menu.Popup
-        ref={ref}
-        className={cx('byline-dropdown-content', styles['dropdown-content'], className)}
-        {...rest}
-      >
+      <Menu.Popup ref={ref} className={cx(dropdownClasses.content, className)} {...rest}>
         {children}
       </Menu.Popup>
     </Menu.Positioner>
@@ -93,7 +89,7 @@ const Group = ({
   ref?: React.RefObject<React.ComponentRef<'div'>>
 }): React.JSX.Element => {
   return (
-    <Menu.Group ref={ref} className={cx('byline-dropdown-group', className)} {...rest}>
+    <Menu.Group ref={ref} className={cx(dropdownClasses.group, className)} {...rest}>
       {children}
     </Menu.Group>
   )
@@ -109,11 +105,7 @@ const Item = ({
   ref?: React.RefObject<React.ComponentRef<'div'>>
 }): React.JSX.Element => {
   return (
-    <Menu.Item
-      ref={ref}
-      className={cx('byline-dropdown-item', styles['dropdown-item'], className)}
-      {...rest}
-    >
+    <Menu.Item ref={ref} className={cx(dropdownClasses.item, className)} {...rest}>
       {children}
     </Menu.Item>
   )
@@ -129,7 +121,7 @@ const Label = ({
   ref?: React.RefObject<React.ComponentRef<'div'>>
 }): React.JSX.Element => {
   return (
-    <Menu.GroupLabel ref={ref} className={cx('byline-dropdown-label', className)} {...rest}>
+    <Menu.GroupLabel ref={ref} className={cx(dropdownClasses.label, className)} {...rest}>
       {children}
     </Menu.GroupLabel>
   )
@@ -144,11 +136,7 @@ const Separator = ({
   ref?: React.RefObject<React.ComponentRef<'div'>>
 }): React.JSX.Element => {
   return (
-    <Menu.Separator
-      ref={ref}
-      className={cx('byline-dropdown-separator', styles['dropdown-separator'], className)}
-      {...props}
-    />
+    <Menu.Separator ref={ref} className={cx(dropdownClasses.separator, className)} {...props} />
   )
 }
 Separator.displayName = 'Separator'
@@ -188,11 +176,7 @@ const SubContent = ({
       alignOffset={alignOffset}
       collisionPadding={collisionPadding}
     >
-      <Menu.Popup
-        ref={ref}
-        className={cx('byline-dropdown-subcontent', styles['dropdown-subcontent'], className)}
-        {...rest}
-      >
+      <Menu.Popup ref={ref} className={cx(dropdownClasses.subcontent, className)} {...rest}>
         {children}
       </Menu.Popup>
     </Menu.Positioner>
@@ -209,11 +193,7 @@ const SubTrigger = ({
   ref?: React.RefObject<React.ComponentRef<'div'>>
 }): React.JSX.Element => {
   return (
-    <Menu.SubmenuTrigger
-      ref={ref}
-      className={cx('byline-dropdown-subtrigger', className)}
-      {...rest}
-    >
+    <Menu.SubmenuTrigger ref={ref} className={cx(dropdownClasses.subtrigger, className)} {...rest}>
       {children}
     </Menu.SubmenuTrigger>
   )

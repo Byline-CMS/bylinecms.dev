@@ -133,16 +133,20 @@
   @media (min-width: 48rem) {
     .viewport.top-right .root[data-starting-style],
     .viewport.bottom-right .root[data-starting-style],
-    :global(.byline-toast-viewport.top-right .byline-toast-root[data-starting-style]),
-    :global(.byline-toast-viewport.bottom-right .byline-toast-root[data-starting-style]) {
+    :global(.byline-toast-viewport.byline-toast-top-right .byline-toast-root[data-starting-style]),
+    :global(
+      .byline-toast-viewport.byline-toast-bottom-right .byline-toast-root[data-starting-style]
+    ) {
       opacity: 0;
       transform: translateX(calc(100% + var(--viewport-padding)));
     }
 
     .viewport.top-left .root[data-starting-style],
     .viewport.bottom-left .root[data-starting-style],
-    :global(.byline-toast-viewport.top-left .byline-toast-root[data-starting-style]),
-    :global(.byline-toast-viewport.bottom-left .byline-toast-root[data-starting-style]) {
+    :global(.byline-toast-viewport.byline-toast-top-left .byline-toast-root[data-starting-style]),
+    :global(
+      .byline-toast-viewport.byline-toast-bottom-left .byline-toast-root[data-starting-style]
+    ) {
       opacity: 0;
       transform: translateX(calc(-100% - var(--viewport-padding)));
     }

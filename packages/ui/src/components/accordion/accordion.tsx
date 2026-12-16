@@ -11,7 +11,7 @@ import type React from 'react'
 import { Accordion as AccordionPrimitive } from '@base-ui/react/accordion'
 import cx from 'clsx'
 
-import styles from './accordion.module.css'
+import { accordionClasses } from './accordion.classes.js'
 
 export type AccordionRootElement = React.ComponentRef<'div'>
 
@@ -26,11 +26,7 @@ const Root = ({
   ref?: React.RefObject<AccordionRootElement>
 } & React.ComponentProps<typeof AccordionPrimitive.Root>) => {
   return (
-    <AccordionPrimitive.Root
-      ref={ref}
-      className={cx('byline-accordion-root', className)}
-      {...props}
-    >
+    <AccordionPrimitive.Root ref={ref} className={cx(accordionClasses.root, className)} {...props}>
       {children}
     </AccordionPrimitive.Root>
   )
@@ -46,11 +42,7 @@ const Item = function AccordionItem({
   ref?: React.RefObject<AccordionItemElement>
 }) {
   return (
-    <AccordionPrimitive.Item
-      className={cx('byline-accordion-item', className)}
-      {...props}
-      ref={ref}
-    >
+    <AccordionPrimitive.Item className={cx(accordionClasses.item, className)} {...props} ref={ref}>
       {children}
     </AccordionPrimitive.Item>
   )
@@ -67,7 +59,7 @@ const Header = function AccordionHeader({
 }) {
   return (
     <AccordionPrimitive.Header
-      className={cx('byline-accordion-header', className)}
+      className={cx(accordionClasses.header, className)}
       {...props}
       ref={ref}
     >
@@ -88,7 +80,7 @@ const Trigger = function AccordionTrigger({
   return (
     <AccordionPrimitive.Trigger
       ref={ref}
-      className={cx('byline-accordion-trigger', styles.trigger, className)}
+      className={cx(accordionClasses.trigger, className)}
       {...props}
     >
       {children}
@@ -107,7 +99,7 @@ const Panel = function AccordionPanel({
 }) {
   return (
     <AccordionPrimitive.Panel
-      className={cx('byline-accordion-content', styles.content, className)}
+      className={cx(accordionClasses.content, className)}
       {...props}
       ref={ref}
     >

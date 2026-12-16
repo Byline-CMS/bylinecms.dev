@@ -2,7 +2,7 @@ import type React from 'react'
 
 import cx from 'clsx'
 
-import styles from './shimmer.module.css'
+import { shimmerClasses } from './shimmer.classes.js'
 
 interface ShimmerProps {
   className?: string
@@ -40,17 +40,6 @@ export function Shimmer({
   children,
   ...other
 }: ShimmerProps): React.JSX.Element {
-  const getVariantClass = () => {
-    switch (variant) {
-      case 'text':
-        return styles.text
-      case 'circular':
-        return styles.circular
-      default:
-        return styles.rectangular
-    }
-  }
-
   if (variant === 'text' && lines > 1) {
     // `height` sizes the container; each line is sized by `lineHeight`
     // (undefined falls through to the `.text` class height). `height` is
@@ -58,14 +47,14 @@ export function Shimmer({
     const resolvedLineHeight = toCssSize(lineHeight)
     return (
       <div
-        className={cx(styles.shimmerContainer, className)}
+        className={cx(shimmerClasses.container, className)}
         style={{ width: toCssSize(width), height: toCssSize(height) }}
         {...other}
       >
         {Array.from({ length: lines }, (_, index) => (
           <div
             key={`shimmer-line-${index}`}
-            className={cx(styles.shimmer, styles.text)}
+            className={shimmerClasses.root({ variant: 'text' })}
             style={{
               width: index === lines - 1 ? '75%' : '100%',
               height: resolvedLineHeight,
@@ -86,7 +75,7 @@ export function Shimmer({
 
   return (
     <div
-      className={cx(styles.shimmer, getVariantClass(), className)}
+      className={cx(shimmerClasses.root({ variant }), className)}
       style={shimmerStyle}
       {...other}
     >

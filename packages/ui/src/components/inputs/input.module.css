@@ -49,16 +49,18 @@
     outline-color: var(--ring-color);
   }
 
+  .input[data-disabled],
   .input:disabled,
   .input[disabled],
+  :global(.byline-input)[data-disabled],
   :global(.byline-input):disabled,
   :global(.byline-input)[disabled] {
     pointer-events: none;
   }
 
+  /* Used with the Label classes, which set the size. See the contract. */
   .label,
   :global(.byline-input-label) {
-    font-size: 0.875rem;
     font-weight: 500;
     color: var(--label-color, var(--text));
   }
@@ -107,9 +109,9 @@
     right: 5px;
   }
 
+  /* Used with the HelpText classes, which set the size. See the contract. */
   .help-text,
   :global(.byline-input-help-text) {
-    font-size: 0.75rem;
     color: var(--help-text-color, var(--muted));
   }
 
@@ -142,19 +144,19 @@
 
   /* Sizes */
   .underlined.sm,
-  :global(.byline-input-underlined.input-sm) {
+  :global(.byline-input-underlined.byline-input-sm) {
     padding: 0.25rem 0.1rem;
     min-height: 26px;
   }
 
   .underlined.md,
-  :global(.byline-input-underlined.input-md) {
+  :global(.byline-input-underlined.byline-input-md) {
     padding: 0.25rem 0.1rem;
     min-height: 30px;
   }
 
   .underlined.lg,
-  :global(.byline-input-underlined.input-lg) {
+  :global(.byline-input-underlined.byline-input-lg) {
     padding: 0 0.1rem;
     min-height: 34px;
   }
@@ -197,25 +199,25 @@
 
   .underlined.start-adornment-padding,
   .start-adornment-padding,
-  :global(.byline-input-underlined.input-start-adornment-padding),
-  :global(.byline-input-start-adornment-padding) {
+  :global(.byline-input-start-adornment-padding),
+  :global(.byline-input-underlined.byline-input-start-adornment-padding) {
     padding-left: 2rem;
   }
 
   .underlined.end-adornment-padding,
   .end-adornment-padding,
-  :global(.byline-input-underlined.input-end-adornment-padding),
-  :global(.byline-input-end-adornment-padding) {
+  :global(.byline-input-end-adornment-padding),
+  :global(.byline-input-underlined.byline-input-end-adornment-padding) {
     padding-right: 2rem;
   }
 
   .underlined.start-adornment,
-  :global(.byline-input-underlined.input-start-adornment) {
+  :global(.byline-input-underlined.byline-input-start-adornment) {
     left: 0;
   }
 
   .underlined.end-adornment,
-  :global(.byline-input-underlined.input-end-adornment) {
+  :global(.byline-input-underlined.byline-input-end-adornment) {
     right: 0;
   }
 
