@@ -1,5 +1,30 @@
 # @byline/ui
 
+## 7.1.2
+
+### Patch Changes
+
+- fixed accordion, tabs, checkbox, dropdown and alert behaviour in **`@byline/ui`** and added internal css contracts and `byline-*` hooks across 42 ui modules
+- ef19ff9: Add an `indeterminate` prop to Checkbox for mixed selections. Fix Accordion closing,
+  hide outgoing Tabs panels, dim disabled Dropdown items and render neutral Alerts
+  without a status icon. Supply missing field colour fallbacks and Chip text colours.
+  
+  Hosts with custom CSS or markup should replace `.infonomic-alert` and
+  `.infonomic-alert-*` with `.byline-alert` and `.byline-alert-*`,
+  `.byline-dropdown-error-text` with `.byline-checkbox-error-text`, and
+  `.byline-text-area--underlined` with `.byline-text-area-underlined`.
+  The old selectors have no aliases.
+- dff87c5: Add consistent `byline-*` styling hooks across 42 UI modules. React components
+  now use internal CSS contracts and class helpers. Existing imports stay the same.
+  
+  Input, Autocomplete and Checkbox labels now follow field size. At the default
+  root size, small labels are 14px and medium and large labels are 16px.
+  Table footers receive their component styles, directional arrows are white
+  and disabled styles also apply to `data-disabled` controls.
+  
+  Initials-only avatars now stand out on cards in both themes. Set
+  `--avatar-fallback-background` to override the default `--surface-item-active`.
+
 ## 7.1.1
 
 ### Patch Changes

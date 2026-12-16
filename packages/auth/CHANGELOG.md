@@ -1,5 +1,11 @@
 # @byline/auth
 
+## 7.1.2
+
+### Patch Changes
+
+- fixed accordion, tabs, checkbox, dropdown and alert behaviour in **`@byline/ui`** and added internal css contracts and `byline-*` hooks across 42 ui modules
+
 ## 7.1.1
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @byline/i18n
 
+## 7.1.2
+
+### Patch Changes
+
+- fixed accordion, tabs, checkbox, dropdown and alert behaviour in **`@byline/ui`** and added internal css contracts and `byline-*` hooks across 42 ui modules
+- Updated dependencies
+- Updated dependencies [ef19ff9]
+- Updated dependencies [dff87c5]
+  - @byline/ui@7.1.2
+
 ## 7.1.1
 
 ### Patch Changes
