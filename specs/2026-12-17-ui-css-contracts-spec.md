@@ -17,8 +17,12 @@ Companions:
 ## 1. Scope and decision
 
 Use this specification to port the shared components from the sibling kit into
-`packages/ui`. The goal is to make a component’s React output, stable CSS hooks
-and stylesheet agree. A host can target the hooks in its overrides. With the
+`packages/ui`. A shared component architecture makes it easier to port fixes
+in either direction while the two packages keep independent releases. Within
+each kit, the guards check that React output, stable CSS hooks and stylesheets
+agree. Both kits can pass while their behaviour, modifiers or CSS values differ.
+
+A host can target the hooks in its overrides. With the
 component stylesheet loaded, the same hooks should also style plain markup that
 supplies the documented structure, states and variables.
 
@@ -214,6 +218,23 @@ colours. Leave the sizing changes for the relevant component batches.
   Byline’s lockstep release policy. Ship without waiting for the factory,
   scene recorder or new guards.
 
+**Phase 1 verification, 17 December 2026**
+
+- In Chrome Storybook before the changes, the Accordion closed and the Roles
+  tab replaced Details in the accessibility tree. After the changes, closing
+  and reopening restored the panel and switching both ways exposed only the
+  selected tab’s content. These observations establish the end states. The
+  animation timing and intermediate frames still need visual confirmation.
+- Clicking the disabled Dropdown item and pressing Enter while it had focus
+  left the menu open. Both parent Checkbox variants cycled from mixed to
+  checked, unchecked and back to mixed. Neutral Alerts rendered with and
+  without a title alongside the other intents in both theme examples.
+- The admin form regression test verified boolean values in submitted data
+  and patches for both toggle directions. Built CSS checks confirmed the
+  selector substitutions, five theme variable reads with fallbacks and all
+  seven Chip intent mappings. Computed colours under custom host overrides
+  still need browser verification.
+
 ### Phase 2. Establish the factory and guards
 
 Before migrating any components, build the accepted phase 1 revision and
@@ -291,9 +312,9 @@ parts, including portal content that server rendering cannot show.
 
 ### Phase 4. Review the package and release
 
-Keep the current package surface by default. Consider public exports separately
-when a consumer can specify the import paths, stylesheet loading, behaviour
-adapter and compatibility guarantees it needs.
+Keep the current package surface by default. If a consumer needs framework-neutral
+exports, evaluate packaging, stylesheet distribution, behaviour adapters,
+consumer tests and compatibility guarantees in a separate proposal.
 
 **Acceptance**
 
@@ -308,10 +329,6 @@ adapter and compatibility guarantees it needs.
   in `packages/ui/README.md`. Record the sibling comparison and target
   revisions, Byline’s phase 1 fixture revision and each remaining local
   difference with its reason and regression check. Update it on every sync.
-
-**Separate upstream follow-up.** Evaluate porting Modal stacking, Calendar’s
-`.select-content` fix (`b0ff30ed`) and the Drawer viewport to the sibling kit
-outside this project.
 
 ## 5. Verification commands
 
@@ -331,3 +348,20 @@ git diff --check
 Use `pnpm --filter @byline/ui storybook` for isolated states. Use the running
 host for admin and Lexical interactions. The source and build guards cannot
 verify animation timing, portal stacking or browser focus behaviour.
+
+## 6. Follow-up tasks outside the rollout
+
+Neither task blocks a release or adds a gate to the four phases.
+
+1. **Upstream convergence.** Check Modal stacking, Calendar’s `.select-content`
+   fix (`b0ff30ed`) and the Drawer viewport against the sibling kit. Port applicable
+   fixes with regression tests. Review ripple behaviour in both kits before
+   deciding whether to align the implementations. Record any remaining differences
+   and their reasons in the UI README.
+2. **Synchronisation tooling.** Build a read-only comparison script that reports
+   both revisions and differences by component. Normalise the known CSS hook
+   and layer prefixes. Identify Byline’s sublayers and Knip-driven export
+   differences separately so other changes in those files remain visible.
+   Classify drag-and-drop, the image lightbox and additional icons as Byline-owned.
+   Verify that a changed modifier, CSS value or React handler appears in the
+   report and that neither checkout changes.
