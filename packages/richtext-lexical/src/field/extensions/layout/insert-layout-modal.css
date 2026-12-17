@@ -13,22 +13,22 @@
 @layer byline-components.primitives, byline-components.cms;
 
 @layer byline-components.cms {
-  .insert-layout-modal-container {
+  .insert-layout-modal-container:where(.byline-lexical, .byline-lexical *) {
     min-width: 340px;
     max-width: 600px;
   }
 
-  .insert-layout-modal-select {
+  .insert-layout-modal-select:where(.byline-lexical, .byline-lexical *) {
     margin: 2rem 0 0;
   }
 
   @media screen and (min-width: 640px) {
-    .insert-layout-modal-select {
+    .insert-layout-modal-select:where(.byline-lexical, .byline-lexical *) {
       margin: 1rem 0 0.5rem;
       width: 100%;
     }
 
-    .insert-layout-modal-actions {
+    .insert-layout-modal-actions:where(.byline-lexical, .byline-lexical *) {
       margin: 0;
     }
   }

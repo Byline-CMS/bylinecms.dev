@@ -197,7 +197,7 @@ function EditorShell({
   // neither load nor clear the notice, and the only escape would be a
   // full remount.
   return (
-    <div className="editor-shell">
+    <div className="editor-shell byline-lexical">
       {status.kind === 'refused' ? (
         <UnsupportedContentNotice unsupportedTypes={status.unsupportedTypes} />
       ) : (

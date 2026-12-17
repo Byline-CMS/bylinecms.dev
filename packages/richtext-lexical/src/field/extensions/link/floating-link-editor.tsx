@@ -223,7 +223,7 @@ function FloatingLinkEditor({
   }
 
   return (
-    <div ref={editorRef} className="link-editor">
+    <div ref={editorRef} className="link-editor byline-lexical">
       {isLink && (
         <>
           <div className="link-input">

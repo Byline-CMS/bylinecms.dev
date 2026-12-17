@@ -69,7 +69,7 @@ function PortalImpl({
   }, [closeOnClickOutside, onClose])
 
   return (
-    <div className="Modal__overlay" role="dialog">
+    <div className="Modal__overlay byline-lexical" role="dialog">
       <div className="Modal__modal" tabIndex={-1} ref={modalRef}>
         <h2 className="Modal__title">{title}</h2>
         <button

@@ -22,7 +22,7 @@
  */
 
 @layer byline-components.cms {
-  .Placeholder__root {
+  .Placeholder__root:where(.byline-lexical, .byline-lexical *) {
     font-size: 15px;
     color: #999;
     overflow: hidden;
@@ -37,12 +37,12 @@
     pointer-events: none;
   }
 
-  .Placeholder__with_draggable_blocks {
+  .Placeholder__with_draggable_blocks:where(.byline-lexical, .byline-lexical *) {
     left: 22px;
   }
 
   @media (max-width: 1025px) {
-    .ContentEditable__root {
+    .ContentEditable__root:where(.byline-lexical, .byline-lexical *) {
       left: 2px;
     }
   }

@@ -13,7 +13,7 @@
 @layer byline-components.primitives, byline-components.cms;
 
 @layer byline-components.cms {
-  .link-editor {
+  .link-editor:where(.byline-lexical, .byline-lexical *) {
     position: absolute;
     top: 0;
     left: 0;
@@ -28,7 +28,7 @@
     will-change: transform;
   }
 
-  .link-editor .button {
+  .link-editor:where(.byline-lexical, .byline-lexical *) .button {
     width: 20px;
     height: 20px;
     display: inline-block;
@@ -38,15 +38,14 @@
     margin: 0 2px;
   }
 
-  .link-editor .button.hovered {
+  .link-editor:where(.byline-lexical, .byline-lexical *) .button.hovered {
     width: 20px;
     height: 20px;
     display: inline-block;
     background-color: #eee;
   }
 
-  .link-editor .button i,
-  .actions i {
+  .link-editor:where(.byline-lexical, .byline-lexical *) .button i {
     background-size: contain;
     display: inline-block;
     height: 20px;
@@ -54,12 +53,12 @@
     vertical-align: -0.25em;
   }
 
-  .link-editor .button.active,
-  .toolbar .button.active {
+  .link-editor:where(.byline-lexical, .byline-lexical *) .button.active,
+  .toolbar:where(.byline-lexical, .byline-lexical *) .button.active {
     background-color: rgb(223, 232, 250);
   }
 
-  .link-editor .link-input {
+  .link-editor:where(.byline-lexical, .byline-lexical *) .link-input {
     display: block;
     min-height: 26px;
     box-sizing: border-box;
@@ -75,13 +74,13 @@
     font-family: inherit;
   }
 
-  .link-editor .link-view a {
+  .link-editor:where(.byline-lexical, .byline-lexical *) .link-view a {
     display: block;
     word-break: break-word;
     width: calc(100% - 33px);
   }
 
-  .link-editor div.link-edit {
+  .link-editor:where(.byline-lexical, .byline-lexical *) div.link-edit {
     background-image: url(../../images/icons/pencil-fill.svg);
     background-size: 16px;
     background-position: center;
@@ -95,7 +94,7 @@
     cursor: pointer;
   }
 
-  .link-editor div.link-trash {
+  .link-editor:where(.byline-lexical, .byline-lexical *) div.link-trash {
     background-image: url(../../images/icons/trash.svg);
     background-size: 16px;
     background-position: center;
@@ -109,7 +108,7 @@
     cursor: pointer;
   }
 
-  .link-editor .link-input a {
+  .link-editor:where(.byline-lexical, .byline-lexical *) .link-input a {
     color: rgb(33, 111, 219);
     text-decoration: none;
     display: block;
@@ -119,17 +118,17 @@
     text-overflow: ellipsis;
   }
 
-  .link-editor .link-input a:hover {
+  .link-editor:where(.byline-lexical, .byline-lexical *) .link-input a:hover {
     text-decoration: underline;
   }
 
-  .link-editor .font-size-wrapper,
-  .link-editor .font-family-wrapper {
+  .link-editor:where(.byline-lexical, .byline-lexical *) .font-size-wrapper,
+  .link-editor:where(.byline-lexical, .byline-lexical *) .font-family-wrapper {
     display: flex;
     margin: 0 4px;
   }
 
-  .link-editor select {
+  .link-editor:where(.byline-lexical, .byline-lexical *) select {
     padding: 6px;
     border: none;
     background-color: rgba(0, 0, 0, 0.075);
@@ -137,7 +136,7 @@
   }
 
   .dark {
-    .link-editor {
+    .link-editor:where(.byline-lexical, .byline-lexical *) {
       background-color: var(--canvas-800);
     }
   }

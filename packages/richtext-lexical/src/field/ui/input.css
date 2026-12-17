@@ -22,18 +22,18 @@
  */
 
 @layer byline-components.cms {
-  .Input__wrapper {
+  .Input__wrapper:where(.byline-lexical, .byline-lexical *) {
     display: flex;
     flex-direction: row;
     align-items: center;
     margin-bottom: 10px;
   }
-  .Input__label {
+  .Input__label:where(.byline-lexical, .byline-lexical *) {
     display: flex;
     flex: 1;
     color: #666;
   }
-  .Input__input {
+  .Input__input:where(.byline-lexical, .byline-lexical *) {
     display: flex;
     flex: 2;
     border: 1px solid #999;

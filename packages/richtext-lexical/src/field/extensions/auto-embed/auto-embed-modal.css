@@ -13,17 +13,17 @@
 @layer byline-components.primitives, byline-components.cms;
 
 @layer byline-components.cms {
-  .auto-embed-modal-container {
+  .auto-embed-modal-container:where(.byline-lexical, .byline-lexical *) {
     min-width: 340px;
     max-width: 600px;
   }
 
-  .auto-embed-modal-header {
+  .auto-embed-modal-header:where(.byline-lexical, .byline-lexical *) {
     margin-bottom: 1rem;
   }
 
   @media screen and (min-width: 640px) {
-    .auto-embed-modal-container {
+    .auto-embed-modal-container:where(.byline-lexical, .byline-lexical *) {
       min-width: 340px;
       width: 500px;
     }

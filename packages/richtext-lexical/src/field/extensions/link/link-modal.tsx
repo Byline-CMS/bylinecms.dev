@@ -87,7 +87,7 @@ export const LinkModal: React.FC<LinkModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onDismiss={onClose} closeOnOverlayClick={false}>
-      <Modal.Container style={{ maxWidth: '480px', width: '100%' }}>
+      <Modal.Container className="byline-lexical" style={{ maxWidth: '480px', width: '100%' }}>
         <Modal.Header className="flex items-center justify-between pt-4 mb-4">
           <h3 className="m-0 text-xl">Edit link</h3>
           <IconButton aria-label="Close" size="xs" onClick={onClose}>

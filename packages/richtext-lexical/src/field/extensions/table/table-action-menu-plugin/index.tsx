@@ -519,7 +519,7 @@ function TableActionMenu({
 
   return createPortal(
     <div
-      className="dropdown"
+      className="dropdown byline-lexical"
       ref={dropDownRef}
       onClick={(e) => {
         e.stopPropagation()
@@ -757,7 +757,7 @@ function TableCellActionMenuContainer({
   }, [tableCellNode])
 
   return (
-    <div className="table-cell-action-button-container" ref={menuButtonRef}>
+    <div className="table-cell-action-button-container byline-lexical" ref={menuButtonRef}>
       {tableCellNode != null && (
         <>
           <button

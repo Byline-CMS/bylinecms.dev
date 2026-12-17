@@ -114,7 +114,7 @@ function DropDownItems({
   return (
     <DropDownContext.Provider value={contextValue}>
       <div
-        className="dropdown"
+        className="dropdown byline-lexical"
         ref={dropDownRef}
         onKeyDown={handleKeyDown}
         role="menu"

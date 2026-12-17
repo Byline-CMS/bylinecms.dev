@@ -188,7 +188,7 @@ function TextFormatFloatingToolbar({
   }, [editor, updateTextFormatFloatingToolbar])
 
   return (
-    <div ref={popupCharStylesEditorRef} className="floating-text-format-popup">
+    <div ref={popupCharStylesEditorRef} className="floating-text-format-popup byline-lexical">
       {editor.isEditable() && (
         <>
           <button

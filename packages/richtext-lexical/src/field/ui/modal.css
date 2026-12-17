@@ -22,7 +22,7 @@
  */
 
 @layer byline-components.cms {
-  .Modal__overlay {
+  .Modal__overlay:where(.byline-lexical, .byline-lexical *) {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -38,7 +38,7 @@
     z-index: 100;
   }
 
-  .Modal__modal {
+  .Modal__modal:where(.byline-lexical, .byline-lexical *) {
     padding: 20px;
     min-height: 100px;
     min-width: 300px;
@@ -51,7 +51,7 @@
     border-radius: 10px;
   }
 
-  .Modal__title {
+  .Modal__title:where(.byline-lexical, .byline-lexical *) {
     color: #444;
     margin: 0px;
     padding-bottom: 10px;
@@ -59,7 +59,7 @@
     border-bottom: 1px solid #ccc;
   }
 
-  .Modal__closeButton {
+  .Modal__closeButton:where(.byline-lexical, .byline-lexical *) {
     border: 0px;
     position: absolute;
     right: 20px;
@@ -74,27 +74,27 @@
     background-color: #eee;
   }
 
-  .Modal__closeButton:hover {
+  .Modal__closeButton:hover:where(.byline-lexical, .byline-lexical *) {
     background-color: #ddd;
   }
 
-  .Modal__content {
+  .Modal__content:where(.byline-lexical, .byline-lexical *) {
     padding-top: 20px;
   }
 
-  [data-theme="dark"] .Modal__modal {
+  [data-theme="dark"] .Modal__modal:where(.byline-lexical, .byline-lexical *) {
     background-color: #111111;
   }
 
-  [data-theme="dark"] .Modal__closeButton {
+  [data-theme="dark"] .Modal__closeButton:where(.byline-lexical, .byline-lexical *) {
     background-color: #222222;
   }
 
-  [data-theme="dark"] .Modal__closeButton:hover {
+  [data-theme="dark"] .Modal__closeButton:hover:where(.byline-lexical, .byline-lexical *) {
     background-color: #282828;
   }
 
-  [data-theme="dark"] .Modal__title {
+  [data-theme="dark"] .Modal__title:where(.byline-lexical, .byline-lexical *) {
     color: #ccc;
   }
 }

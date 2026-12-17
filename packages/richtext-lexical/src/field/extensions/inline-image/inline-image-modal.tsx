@@ -255,7 +255,7 @@ export const InlineImageModal: React.FC<InlineImageModalProps> = ({
   return (
     <>
       <Modal isOpen={isOpen} onDismiss={onClose} closeOnOverlayClick={false}>
-        <Modal.Container style={{ maxWidth: '520px', width: '100%' }}>
+        <Modal.Container className="byline-lexical" style={{ maxWidth: '520px', width: '100%' }}>
           <Modal.Header className="flex items-center justify-between pt-4 mb-2">
             <h3 className="m-0 text-xl">Inline image</h3>
             <IconButton aria-label="Close" size="xs" onClick={onClose}>

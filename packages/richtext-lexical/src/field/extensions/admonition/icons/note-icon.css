@@ -13,12 +13,12 @@
 @layer byline-components.primitives, byline-components.cms;
 
 @layer byline-components.cms {
-  .note-icon {
+  .note-icon:where(.byline-lexical, .byline-lexical *) {
     margin-right: 0.5rem;
     margin-top: 3px;
   }
 
-  .note-icon svg {
+  .note-icon:where(.byline-lexical, .byline-lexical *) svg {
     display: block;
     width: 25px;
     height: 25px;

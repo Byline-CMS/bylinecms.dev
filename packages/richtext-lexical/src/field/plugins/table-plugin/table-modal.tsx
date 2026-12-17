@@ -78,7 +78,7 @@ export function TableModal({
 
   return (
     <Modal isOpen={open} onDismiss={handleOnCancel} closeOnOverlayClick={false}>
-      <Modal.Container className="table-modal-container">
+      <Modal.Container className="table-modal-container byline-lexical">
         <Modal.Header className="table-modal-header">
           <h3>Insert Table</h3>
           <IconButton arial-label="Close" size="sm" onClick={handleOnCancel}>

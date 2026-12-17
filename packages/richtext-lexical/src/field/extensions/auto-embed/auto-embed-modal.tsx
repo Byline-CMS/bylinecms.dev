@@ -65,7 +65,7 @@ export function AutoEmbedModal({
 
   return (
     <Modal isOpen={open} onDismiss={handleOnClose} closeOnOverlayClick={false}>
-      <Modal.Container className="auto-embed-modal-container">
+      <Modal.Container className="auto-embed-modal-container byline-lexical">
         <Modal.Header className="auto-embed-modal-header">
           <h3>{embedConfig.contentName}</h3>
           <IconButton arial-label="Close" size="sm" onClick={handleOnClose}>

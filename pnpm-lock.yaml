@@ -1453,6 +1453,9 @@ importers:
       npm-run-all:
         specifier: ^4.1.5
         version: 4.1.5
+      postcss:
+        specifier: ^8.5.34
+        version: 8.5.34
       react:
         specifier: ^19.3.1
         version: 19.3.1

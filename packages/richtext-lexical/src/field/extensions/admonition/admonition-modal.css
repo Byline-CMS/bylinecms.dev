@@ -13,28 +13,28 @@
 @layer byline-components.primitives, byline-components.cms;
 
 @layer byline-components.cms {
-  .admonition-modal-container {
+  .admonition-modal-container:where(.byline-lexical, .byline-lexical *) {
     max-width: 650px;
   }
 
-  .admonition-modal-header h3 {
+  .admonition-modal-header:where(.byline-lexical, .byline-lexical *) h3 {
     margin: 0;
   }
 
-  .admonition-modal-header {
+  .admonition-modal-header:where(.byline-lexical, .byline-lexical *) {
     padding-bottom: 0.75rem;
   }
 
-  .admonition-modal-radio-group {
+  .admonition-modal-radio-group:where(.byline-lexical, .byline-lexical *) {
     flex-direction: column;
   }
 
   @media screen and (min-width: 640px) {
-    .admonition-modal-radio-group {
+    .admonition-modal-radio-group:where(.byline-lexical, .byline-lexical *) {
       flex-direction: row;
     }
 
-    .admonition-modal-actions {
+    .admonition-modal-actions:where(.byline-lexical, .byline-lexical *) {
       margin: 0.75rem 0 0;
     }
   }

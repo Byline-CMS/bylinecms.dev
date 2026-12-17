@@ -19,7 +19,7 @@
  *
  */
 @layer byline-components.cms {
-  .ContentEditable__root {
+  .ContentEditable__root:where(.byline-lexical, .byline-lexical *) {
     border: 0;
     font-size: 1.1rem;
     line-height: 1.5;
@@ -30,12 +30,12 @@
     padding: 8px 2px;
   }
 
-  .ContentEditable__with_draggable_blocks {
+  .ContentEditable__with_draggable_blocks:where(.byline-lexical, .byline-lexical *) {
     padding: 8px 2px 40px 22px;
   }
 
   @media (max-width: 1025px) {
-    .ContentEditable__root {
+    .ContentEditable__root:where(.byline-lexical, .byline-lexical *) {
       padding-left: 2px;
       padding-right: 2px;
     }

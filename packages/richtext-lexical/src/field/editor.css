@@ -21,7 +21,7 @@
  */
 
 @layer byline-components.cms {
-  .editor-shell {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) {
     margin: 0 auto;
     border-radius: 2px;
     color: #000;
@@ -33,23 +33,23 @@
       "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
   }
 
-  .editor-shell .editor-container {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) .editor-container {
     position: relative;
     display: block;
     border-bottom-left-radius: 10px;
     border-bottom-right-radius: 10px;
   }
 
-  .editor-shell .editor-container.tree-view {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) .editor-container.tree-view {
     border-radius: 0;
   }
 
-  .editor-shell .editor-container.plain-text {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) .editor-container.plain-text {
     border-top-left-radius: 10px;
     border-top-right-radius: 10px;
   }
 
-  .editor-scroller {
+  .editor-scroller:where(.byline-lexical, .byline-lexical *) {
     border: 0;
     display: flex;
     position: relative;
@@ -59,7 +59,7 @@
     resize: vertical;
   }
 
-  .editor {
+  .editor:where(.byline-lexical, .byline-lexical *) {
     flex: auto;
     position: relative;
     max-width: 100%;
@@ -72,12 +72,12 @@
     z-index: -1;
   }
 
-  .test-recorder-output {
+  .test-recorder-output:where(.byline-lexical, .byline-lexical *) {
     margin: 20px auto 20px auto;
     width: 100%;
   }
 
-  .editor-shell pre {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) pre {
     line-height: 1.1;
     background: #222;
     color: #fff;
@@ -88,7 +88,7 @@
     max-height: 400px;
   }
 
-  .tree-view-output {
+  .tree-view-output:where(.byline-lexical, .byline-lexical *) {
     display: block;
     background: #222;
     color: #fff;
@@ -101,16 +101,16 @@
     border-bottom-right-radius: 10px;
   }
 
-  .editor-shell pre::-webkit-scrollbar {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) pre::-webkit-scrollbar {
     background: transparent;
     width: 10px;
   }
 
-  .editor-shell pre::-webkit-scrollbar-thumb {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) pre::-webkit-scrollbar-thumb {
     background: #999;
   }
 
-  .editor-dev-button {
+  .editor-dev-button:where(.byline-lexical, .byline-lexical *) {
     position: relative;
     display: block;
     width: 40px;
@@ -124,7 +124,7 @@
     background-color: #444;
   }
 
-  .editor-dev-button::after {
+  .editor-dev-button:where(.byline-lexical, .byline-lexical *)::after {
     content: "";
     position: absolute;
     top: 10px;
@@ -136,19 +136,19 @@
     filter: invert(1);
   }
 
-  .editor-dev-button:hover {
+  .editor-dev-button:hover:where(.byline-lexical, .byline-lexical *) {
     background-color: #555;
   }
 
-  .editor-dev-button.active {
+  .editor-dev-button.active:where(.byline-lexical, .byline-lexical *) {
     background-color: rgb(233, 35, 35);
   }
 
-  .test-recorder-toolbar {
+  .test-recorder-toolbar:where(.byline-lexical, .byline-lexical *) {
     display: flex;
   }
 
-  .test-recorder-button {
+  .test-recorder-button:where(.byline-lexical, .byline-lexical *) {
     position: relative;
     display: block;
     width: 32px;
@@ -164,15 +164,15 @@
     transition: box-shadow 50ms ease-out;
   }
 
-  .test-recorder-button:active {
+  .test-recorder-button:active:where(.byline-lexical, .byline-lexical *) {
     box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.4);
   }
 
-  .test-recorder-button + .test-recorder-button {
+  .test-recorder-button:where(.byline-lexical, .byline-lexical *) + .test-recorder-button {
     margin-left: 4px;
   }
 
-  .test-recorder-button::after {
+  .test-recorder-button:where(.byline-lexical, .byline-lexical *)::after {
     content: "";
     position: absolute;
     top: 8px;
@@ -184,60 +184,60 @@
     filter: invert(1);
   }
 
-  #options-button {
+  #options-button:where(.byline-lexical, .byline-lexical *) {
     position: fixed;
     left: 100px;
     bottom: 20px;
   }
 
-  #test-recorder-button {
+  #test-recorder-button:where(.byline-lexical, .byline-lexical *) {
     position: fixed;
     left: 150px;
     bottom: 20px;
   }
 
-  #paste-log-button {
+  #paste-log-button:where(.byline-lexical, .byline-lexical *) {
     position: fixed;
     left: 200px;
     bottom: 20px;
   }
 
-  #options-button::after {
+  #options-button:where(.byline-lexical, .byline-lexical *)::after {
     background-image: url(images/icons/gear.svg);
   }
 
-  #test-recorder-button::after {
+  #test-recorder-button:where(.byline-lexical, .byline-lexical *)::after {
     background-image: url(images/icons/journal-code.svg);
   }
 
-  #paste-log-button::after {
+  #paste-log-button:where(.byline-lexical, .byline-lexical *)::after {
     background-image: url(images/icons/clipboard.svg);
   }
 
-  #test-recorder-button-snapshot {
+  #test-recorder-button-snapshot:where(.byline-lexical, .byline-lexical *) {
     margin-right: auto;
   }
 
-  #test-recorder-button-snapshot::after {
+  #test-recorder-button-snapshot:where(.byline-lexical, .byline-lexical *)::after {
     background-image: url(images/icons/camera.svg);
   }
 
-  #test-recorder-button-copy::after {
+  #test-recorder-button-copy:where(.byline-lexical, .byline-lexical *)::after {
     background-image: url(images/icons/clipboard.svg);
   }
 
-  #test-recorder-button-download::after {
+  #test-recorder-button-download:where(.byline-lexical, .byline-lexical *)::after {
     background-image: url(images/icons/download.svg);
   }
 
-  .typeahead-popover {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) {
     background: #fff;
     box-shadow: 0px 5px 10px rgba(0, 0, 0, 0.3);
     border-radius: 4px;
     margin-top: 25px;
   }
 
-  .typeahead-popover ul {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) ul {
     padding: 0;
     list-style: none;
     margin: 0;
@@ -246,16 +246,16 @@
     overflow-y: scroll;
   }
 
-  .typeahead-popover ul::-webkit-scrollbar {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) ul::-webkit-scrollbar {
     display: none;
   }
 
-  .typeahead-popover ul {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) ul {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
 
-  .typeahead-popover ul li {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) ul li {
     margin: 0;
     min-width: 180px;
     font-size: 14px;
@@ -264,11 +264,11 @@
     border-radius: 4px;
   }
 
-  .typeahead-popover ul li.selected {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) ul li.selected {
     background: #eee;
   }
 
-  .typeahead-popover li {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) li {
     margin: 0 8px 0 8px;
     padding: 8px;
     color: #050505;
@@ -284,33 +284,33 @@
     border: 0;
   }
 
-  .typeahead-popover li.active {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) li.active {
     display: flex;
     width: 20px;
     height: 20px;
     background-size: contain;
   }
 
-  .typeahead-popover li:first-child {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) li:first-child {
     border-radius: 8px 8px 0px 0px;
   }
 
-  .typeahead-popover li:last-child {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) li:last-child {
     border-radius: 0px 0px 8px 8px;
   }
 
-  .typeahead-popover li:hover {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) li:hover {
     background-color: #eee;
   }
 
-  .typeahead-popover li .text {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) li .text {
     display: flex;
     line-height: 20px;
     flex-grow: 1;
     min-width: 150px;
   }
 
-  .typeahead-popover li .icon {
+  .typeahead-popover:where(.byline-lexical, .byline-lexical *) li .icon {
     display: flex;
     width: 20px;
     height: 20px;
@@ -322,91 +322,91 @@
     background-position: center;
   }
 
-  .component-picker-menu {
+  .component-picker-menu:where(.byline-lexical, .byline-lexical *) {
     width: 200px;
   }
 
-  .auto-embed-menu {
+  .auto-embed-menu:where(.byline-lexical, .byline-lexical *) {
     width: 150px;
   }
 
-  i.palette {
+  i.palette:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/palette.svg);
   }
 
-  i.bucket {
+  i.bucket:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/paint-bucket.svg);
   }
 
-  i.bold {
+  i.bold:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-bold.svg);
   }
 
-  i.italic {
+  i.italic:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-italic.svg);
   }
 
-  i.clear {
+  i.clear:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/trash.svg);
   }
 
-  i.code {
+  i.code:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/code.svg);
   }
 
-  i.ai {
+  i.ai:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/ai.svg);
   }
 
-  i.underline {
+  i.underline:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-underline.svg);
   }
 
-  i.strikethrough {
+  i.strikethrough:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-strikethrough.svg);
   }
 
-  i.subscript {
+  i.subscript:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-subscript.svg);
   }
 
-  i.superscript {
+  i.superscript:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-superscript.svg);
   }
 
-  i.link {
+  i.link:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/link.svg);
   }
 
-  i.columns {
+  i.columns:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/3-columns.svg);
   }
 
-  .icon.plus {
+  .icon.plus:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/plus.svg);
   }
 
-  .icon.caret-right {
+  .icon.caret-right:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/caret-right-fill.svg);
   }
 
-  .icon.dropdown-more {
+  .icon.dropdown-more:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/dropdown-more.svg);
   }
 
-  .icon.font-color {
+  .icon.font-color:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/font-color.svg);
   }
 
-  .icon.font-family {
+  .icon.font-family:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/font-family.svg);
   }
 
-  .icon.bg-color {
+  .icon.bg-color:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/bg-color.svg);
   }
 
-  .icon.table {
+  .icon.table:where(.byline-lexical, .byline-lexical *) {
     background-color: #6c757d;
     mask-image: url(images/icons/table.svg);
     -webkit-mask-image: url(images/icons/table.svg);
@@ -416,115 +416,115 @@
     -webkit-mask-size: contain;
   }
 
-  i.horizontal-rule {
+  i.horizontal-rule:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/horizontal-rule.svg);
   }
 
-  i.image {
+  i.image:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/file-image.svg);
   }
 
-  i.admonition {
+  i.admonition:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/admonition.svg);
   }
 
-  i.youtube {
+  i.youtube:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/youtube.svg);
   }
 
-  i.vimeo {
+  i.vimeo:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/vimeo.svg);
   }
 
-  i.table {
+  i.table:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/table.svg);
     margin-bottom: unset;
     overflow: unset;
     max-width: unset;
   }
 
-  i.close {
+  i.close:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/close.svg);
   }
 
-  .icon.left-align,
-  i.left-align {
+  .icon.left-align:where(.byline-lexical, .byline-lexical *),
+  i.left-align:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/text-left.svg);
   }
 
-  i.center-align {
+  i.center-align:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/text-center.svg);
   }
 
-  i.right-align {
+  i.right-align:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/text-right.svg);
   }
 
-  i.justify-align {
+  i.justify-align:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/justify.svg);
   }
 
-  i.indent {
+  i.indent:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/indent.svg);
   }
 
-  i.markdown {
+  i.markdown:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/markdown.svg);
   }
 
-  i.outdent {
+  i.outdent:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/outdent.svg);
   }
 
-  i.undo {
+  i.undo:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/arrow-counterclockwise.svg);
   }
 
-  i.redo {
+  i.redo:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/arrow-clockwise.svg);
   }
 
-  i.mic {
+  i.mic:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/mic.svg);
   }
 
-  i.import {
+  i.import:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/upload.svg);
   }
 
-  i.export {
+  i.export:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/download.svg);
   }
 
-  i.diagram-2 {
+  i.diagram-2:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/diagram-2.svg);
   }
 
-  i.user {
+  i.user:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/user.svg);
   }
 
-  i.gif {
+  i.gif:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/filetype-gif.svg);
   }
 
-  i.copy {
+  i.copy:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/copy.svg);
   }
 
-  i.success {
+  i.success:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/success.svg);
   }
 
-  i.prettier {
+  i.prettier:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/prettier.svg);
   }
 
-  i.prettier-error {
+  i.prettier-error:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/prettier-error.svg);
   }
 
-  #block-controls {
+  #block-controls:where(.byline-lexical, .byline-lexical *) {
     display: block;
     position: absolute;
     right: 10px;
@@ -539,7 +539,7 @@
     overflow: hidden;
   }
 
-  #block-controls button {
+  #block-controls:where(.byline-lexical, .byline-lexical *) button {
     border: 1px solid white;
     background-color: #fff;
     display: block;
@@ -550,15 +550,15 @@
     padding: 3px;
   }
 
-  #block-controls button:hover {
+  #block-controls:where(.byline-lexical, .byline-lexical *) button:hover {
     background-color: #efefef;
   }
 
-  #block-controls button:focus-visible {
+  #block-controls:where(.byline-lexical, .byline-lexical *) button:focus-visible {
     border-color: blue;
   }
 
-  #block-controls span.block-type {
+  #block-controls:where(.byline-lexical, .byline-lexical *) span.block-type {
     background-size: contain;
     display: block;
     width: 18px;
@@ -566,35 +566,35 @@
     margin: 2px;
   }
 
-  #block-controls span.block-type.paragraph {
+  #block-controls:where(.byline-lexical, .byline-lexical *) span.block-type.paragraph {
     background-image: url(images/icons/text-paragraph.svg);
   }
 
-  #block-controls span.block-type.h1 {
+  #block-controls:where(.byline-lexical, .byline-lexical *) span.block-type.h1 {
     background-image: url(images/icons/type-h1.svg);
   }
 
-  #block-controls span.block-type.h2 {
+  #block-controls:where(.byline-lexical, .byline-lexical *) span.block-type.h2 {
     background-image: url(images/icons/type-h2.svg);
   }
 
-  #block-controls span.block-type.quote {
+  #block-controls:where(.byline-lexical, .byline-lexical *) span.block-type.quote {
     background-image: url(images/icons/chat-square-quote.svg);
   }
 
-  #block-controls span.block-type.ul {
+  #block-controls:where(.byline-lexical, .byline-lexical *) span.block-type.ul {
     background-image: url(images/icons/list-ul.svg);
   }
 
-  #block-controls span.block-type.ol {
+  #block-controls:where(.byline-lexical, .byline-lexical *) span.block-type.ol {
     background-image: url(images/icons/list-ol.svg);
   }
 
-  #block-controls span.block-type.code {
+  #block-controls:where(.byline-lexical, .byline-lexical *) span.block-type.code {
     background-image: url(images/icons/code.svg);
   }
 
-  .characters-limit {
+  .characters-limit:where(.byline-lexical, .byline-lexical *) {
     color: #888;
     font-size: 12px;
     text-align: right;
@@ -604,11 +604,11 @@
     bottom: 5px;
   }
 
-  .characters-limit.characters-limit-exceeded {
+  .characters-limit.characters-limit-exceeded:where(.byline-lexical, .byline-lexical *) {
     color: red;
   }
 
-  .dropdown {
+  .dropdown:where(.byline-lexical, .byline-lexical *) {
     z-index: 100;
     display: block;
     position: fixed;
@@ -621,7 +621,7 @@
     background-color: #fff;
   }
 
-  .dropdown .item {
+  .dropdown:where(.byline-lexical, .byline-lexical *) .item {
     margin: 0 8px 0 8px;
     padding: 8px;
     color: #050505;
@@ -640,38 +640,38 @@
     min-width: 100px;
   }
 
-  .dropdown .item.fontsize-item,
-  .dropdown .item.fontsize-item .text {
+  .dropdown:where(.byline-lexical, .byline-lexical *) .item.fontsize-item,
+  .dropdown:where(.byline-lexical, .byline-lexical *) .item.fontsize-item .text {
     min-width: unset;
   }
 
-  .dropdown .item .active {
+  .dropdown:where(.byline-lexical, .byline-lexical *) .item .active {
     display: flex;
     width: 20px;
     height: 20px;
     background-size: contain;
   }
 
-  .dropdown .item:first-child {
+  .dropdown:where(.byline-lexical, .byline-lexical *) .item:first-child {
     margin-top: 8px;
   }
 
-  .dropdown .item:last-child {
+  .dropdown:where(.byline-lexical, .byline-lexical *) .item:last-child {
     margin-bottom: 8px;
   }
 
-  .dropdown .item:hover {
+  .dropdown:where(.byline-lexical, .byline-lexical *) .item:hover {
     background-color: #eee;
   }
 
-  .dropdown .item .text {
+  .dropdown:where(.byline-lexical, .byline-lexical *) .item .text {
     display: flex;
     line-height: 20px;
     flex-grow: 1;
     min-width: 150px;
   }
 
-  .dropdown .item .icon {
+  .dropdown:where(.byline-lexical, .byline-lexical *) .item .icon {
     display: flex;
     width: 20px;
     height: 20px;
@@ -683,7 +683,7 @@
     background-repeat: no-repeat;
   }
 
-  .dropdown .divider {
+  .dropdown:where(.byline-lexical, .byline-lexical *) .divider {
     width: auto;
     background-color: var(--border-color);
     margin: 4px 8px;
@@ -691,87 +691,87 @@
   }
 
   @media screen and (max-width: 1100px) {
-    .dropdown-button-text {
+    .dropdown-button-text:where(.byline-lexical, .byline-lexical *) {
       display: none;
     }
 
-    .dialog-dropdown > .dropdown-button-text {
+    .dialog-dropdown:where(.byline-lexical, .byline-lexical *) > .dropdown-button-text {
       display: flex;
     }
 
-    .font-size .dropdown-button-text {
+    .font-size:where(.byline-lexical, .byline-lexical *) .dropdown-button-text {
       display: flex;
     }
 
-    .code-language .dropdown-button-text {
+    .code-language:where(.byline-lexical, .byline-lexical *) .dropdown-button-text {
       display: flex;
     }
   }
 
-  .icon.paragraph {
+  .icon.paragraph:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/text-paragraph.svg);
   }
 
-  .icon.h1 {
+  .icon.h1:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-h1.svg);
   }
 
-  .icon.h2 {
+  .icon.h2:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-h2.svg);
   }
 
-  .icon.h3 {
+  .icon.h3:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-h3.svg);
   }
 
-  .icon.h4 {
+  .icon.h4:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-h4.svg);
   }
 
-  .icon.h5 {
+  .icon.h5:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-h5.svg);
   }
 
-  .icon.h6 {
+  .icon.h6:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/type-h6.svg);
   }
 
-  .icon.bullet-list,
-  .icon.bullet {
+  .icon.bullet-list:where(.byline-lexical, .byline-lexical *),
+  .icon.bullet:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/list-ul.svg);
   }
 
-  .icon.check-list,
-  .icon.check {
+  .icon.check-list:where(.byline-lexical, .byline-lexical *),
+  .icon.check:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/square-check.svg);
   }
 
-  .icon.numbered-list,
-  .icon.number {
+  .icon.numbered-list:where(.byline-lexical, .byline-lexical *),
+  .icon.number:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/list-ol.svg);
   }
 
-  .icon.quote {
+  .icon.quote:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/chat-square-quote.svg);
   }
 
-  .icon.admonition {
+  .icon.admonition:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/admonition.svg);
   }
 
-  .icon.youtube {
+  .icon.youtube:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/youtube.svg);
   }
 
-  .icon.vimeo {
+  .icon.vimeo:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/vimeo.svg);
   }
 
-  .icon.code {
+  .icon.code:where(.byline-lexical, .byline-lexical *) {
     background-image: url(images/icons/code.svg);
   }
 
-  .switches {
+  .switches:where(.byline-lexical, .byline-lexical *) {
     background: #ffffff;
     border: 2px solid #cccccc;
     border-radius: 15px;
@@ -794,7 +794,7 @@
     }
   }
 
-  .switch {
+  .switch:where(.byline-lexical, .byline-lexical *) {
     display: block;
     color: #444;
     margin: 5px 0;
@@ -803,15 +803,15 @@
     border-radius: 10px;
   }
 
-  #rich-text-switch {
+  #rich-text-switch:where(.byline-lexical, .byline-lexical *) {
     right: 0;
   }
 
-  #character-count-switch {
+  #character-count-switch:where(.byline-lexical, .byline-lexical *) {
     right: 130px;
   }
 
-  .switch label {
+  .switch:where(.byline-lexical, .byline-lexical *) label {
     margin-right: 5px;
     line-height: 24px;
     width: 100px;
@@ -820,7 +820,7 @@
     vertical-align: middle;
   }
 
-  .switch button {
+  .switch:where(.byline-lexical, .byline-lexical *) button {
     background-color: rgb(206, 208, 212);
     height: 24px;
     box-sizing: border-box;
@@ -835,11 +835,11 @@
     border: 2px solid transparent;
   }
 
-  .switch button:focus-visible {
+  .switch:where(.byline-lexical, .byline-lexical *) button:focus-visible {
     border-color: blue;
   }
 
-  .switch button span {
+  .switch:where(.byline-lexical, .byline-lexical *) button span {
     top: 0px;
     left: 0px;
     display: block;
@@ -851,45 +851,50 @@
     transition: transform 0.2s;
   }
 
-  .switch button[aria-checked="true"] {
+  .switch:where(.byline-lexical, .byline-lexical *) button[aria-checked="true"] {
     background-color: rgb(24, 119, 242);
   }
 
-  .switch button[aria-checked="true"] span {
+  .switch:where(.byline-lexical, .byline-lexical *) button[aria-checked="true"] span {
     transform: translateX(20px);
   }
 
-  .editor-shell span.editor-image {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) span.editor-image {
     cursor: default;
     display: inline-block;
     position: relative;
     user-select: none;
   }
 
-  .editor-shell .editor-image img {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) .editor-image img {
     max-width: 100%;
     cursor: default;
   }
 
-  .editor-shell .editor-image img.focused {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) .editor-image img.focused {
     outline: 2px solid rgb(60, 132, 244);
     user-select: none;
   }
 
-  .editor-shell .editor-image img.focused.draggable {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) .editor-image img.focused.draggable {
     cursor: grab;
   }
 
-  .editor-shell .editor-image img.focused.draggable:active {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    img.focused.draggable:active {
     cursor: grabbing;
   }
 
-  .editor-shell .editor-image .image-caption-container .tree-view-output {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    .image-caption-container
+    .tree-view-output {
     margin: 0;
     border-radius: 0;
   }
 
-  .editor-shell .editor-image .image-caption-container {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) .editor-image .image-caption-container {
     min-height: 25px;
     display: block;
     position: relative;
@@ -899,7 +904,7 @@
     overflow: hidden;
   }
 
-  .editor-shell .editor-image .image-caption-button {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) .editor-image .image-caption-button {
     display: block;
     position: absolute;
     bottom: 20px;
@@ -917,11 +922,13 @@
     user-select: none;
   }
 
-  .editor-shell .editor-image .image-caption-button:hover {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    .image-caption-button:hover {
     background-color: rgba(60, 132, 244, 0.5);
   }
 
-  .editor-shell .editor-image .image-resizer {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) .editor-image .image-resizer {
     display: block;
     width: 7px;
     height: 7px;
@@ -930,128 +937,71 @@
     border: 1px solid #fff;
   }
 
-  .editor-shell .editor-image .image-resizer.image-resizer-n {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    .image-resizer.image-resizer-n {
     top: -6px;
     left: 48%;
     cursor: n-resize;
   }
 
-  .editor-shell .editor-image .image-resizer.image-resizer-ne {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    .image-resizer.image-resizer-ne {
     top: -6px;
     right: -6px;
     cursor: ne-resize;
   }
 
-  .editor-shell .editor-image .image-resizer.image-resizer-e {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    .image-resizer.image-resizer-e {
     bottom: 48%;
     right: -6px;
     cursor: e-resize;
   }
 
-  .editor-shell .editor-image .image-resizer.image-resizer-se {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    .image-resizer.image-resizer-se {
     bottom: -2px;
     right: -6px;
     cursor: nwse-resize;
   }
 
-  .editor-shell .editor-image .image-resizer.image-resizer-s {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    .image-resizer.image-resizer-s {
     bottom: -2px;
     left: 48%;
     cursor: s-resize;
   }
 
-  .editor-shell .editor-image .image-resizer.image-resizer-sw {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    .image-resizer.image-resizer-sw {
     bottom: -2px;
     left: -6px;
     cursor: sw-resize;
   }
 
-  .editor-shell .editor-image .image-resizer.image-resizer-w {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    .image-resizer.image-resizer-w {
     bottom: 48%;
     left: -6px;
     cursor: w-resize;
   }
 
-  .editor-shell .editor-image .image-resizer.image-resizer-nw {
+  .editor-shell:where(.byline-lexical, .byline-lexical *)
+    .editor-image
+    .image-resizer.image-resizer-nw {
     top: -6px;
     left: -6px;
     cursor: nw-resize;
   }
 
-  .actions {
-    position: absolute;
-    text-align: right;
-    margin: 10px;
-    bottom: 0;
-    right: 0;
-  }
-
-  .actions.tree-view {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-
-  .actions i {
-    background-size: contain;
-    display: inline-block;
-    height: 15px;
-    width: 15px;
-    vertical-align: -0.25em;
-  }
-
-  .actions i.indent {
-    background-image: url(images/icons/indent.svg);
-  }
-
-  .actions i.outdent {
-    background-image: url(images/icons/outdent.svg);
-  }
-
-  .actions i.lock {
-    background-image: url(images/icons/lock-fill.svg);
-  }
-
-  .actions i.image {
-    background-image: url(images/icons/file-image.svg);
-  }
-
-  .actions i.admonition {
-    background-image: url(images/icons/admonition.svg);
-  }
-
-  .actions i.table {
-    background-image: url(images/icons/table.svg);
-  }
-
-  .actions i.unlock {
-    background-image: url(images/icons/lock.svg);
-  }
-
-  .actions i.left-align {
-    background-image: url(images/icons/text-left.svg);
-  }
-
-  .actions i.center-align {
-    background-image: url(images/icons/text-center.svg);
-  }
-
-  .actions i.right-align {
-    background-image: url(images/icons/text-right.svg);
-  }
-
-  .actions i.justify-align {
-    background-image: url(images/icons/justify.svg);
-  }
-
-  .actions i.disconnect {
-    background-image: url(images/icons/plug.svg);
-  }
-
-  .actions i.connect {
-    background-image: url(images/icons/plug-fill.svg);
-  }
-
-  table.disable-selection {
+  table.disable-selection:where(.byline-lexical, .byline-lexical *) {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     -moz-user-select: none;
@@ -1059,22 +1009,22 @@
     user-select: none;
   }
 
-  table.disable-selection span::selection {
+  table.disable-selection:where(.byline-lexical, .byline-lexical *) span::selection {
     background-color: transparent;
   }
 
-  table.disable-selection br::selection {
+  table.disable-selection:where(.byline-lexical, .byline-lexical *) br::selection {
     background-color: transparent;
   }
 
-  .table-cell-action-button-container {
+  .table-cell-action-button-container:where(.byline-lexical, .byline-lexical *) {
     position: absolute;
     top: 0;
     left: 0;
     will-change: transform;
   }
 
-  .table-cell-action-button {
+  .table-cell-action-button:where(.byline-lexical, .byline-lexical *) {
     background-color: none;
     display: flex;
     justify-content: center;
@@ -1086,7 +1036,7 @@
     cursor: pointer;
   }
 
-  i.chevron-down {
+  i.chevron-down:where(.byline-lexical, .byline-lexical *) {
     background-color: transparent;
     background-size: contain;
     display: inline-block;
@@ -1095,7 +1045,7 @@
     background-image: url(images/icons/chevron-down.svg);
   }
 
-  .action-button {
+  .action-button:where(.byline-lexical, .byline-lexical *) {
     background-color: #eee;
     border: 0;
     padding: 8px 12px;
@@ -1107,16 +1057,16 @@
     cursor: pointer;
   }
 
-  .action-button:hover {
+  .action-button:hover:where(.byline-lexical, .byline-lexical *) {
     background-color: #ddd;
     color: #000;
   }
 
-  .action-button-mic.active {
+  .action-button-mic.active:where(.byline-lexical, .byline-lexical *) {
     animation: mic-pulsate-color 3s infinite;
   }
 
-  button.action-button:disabled {
+  button.action-button:disabled:where(.byline-lexical, .byline-lexical *) {
     opacity: 0.6;
     background: #eee;
     cursor: not-allowed;
@@ -1136,19 +1086,19 @@
     }
   }
 
-  .debug-timetravel-panel {
+  .debug-timetravel-panel:where(.byline-lexical, .byline-lexical *) {
     overflow: hidden;
     padding: 0 0 10px 0;
     margin: auto;
     display: flex;
   }
 
-  .debug-timetravel-panel-slider {
+  .debug-timetravel-panel-slider:where(.byline-lexical, .byline-lexical *) {
     padding: 0;
     flex: 8;
   }
 
-  .debug-timetravel-panel-button {
+  .debug-timetravel-panel-button:where(.byline-lexical, .byline-lexical *) {
     padding: 0;
     border: 0;
     background: none;
@@ -1157,11 +1107,11 @@
     font-size: 12px;
   }
 
-  .debug-timetravel-panel-button:hover {
+  .debug-timetravel-panel-button:hover:where(.byline-lexical, .byline-lexical *) {
     text-decoration: underline;
   }
 
-  .debug-timetravel-button {
+  .debug-timetravel-button:where(.byline-lexical, .byline-lexical *) {
     border: 0;
     padding: 0;
     font-size: 12px;
@@ -1172,11 +1122,11 @@
     color: #fff;
   }
 
-  .debug-timetravel-button:hover {
+  .debug-timetravel-button:hover:where(.byline-lexical, .byline-lexical *) {
     text-decoration: underline;
   }
 
-  .debug-treetype-button {
+  .debug-treetype-button:where(.byline-lexical, .byline-lexical *) {
     border: 0;
     padding: 0;
     font-size: 12px;
@@ -1187,11 +1137,11 @@
     color: #fff;
   }
 
-  .debug-treetype-button:hover {
+  .debug-treetype-button:hover:where(.byline-lexical, .byline-lexical *) {
     text-decoration: underline;
   }
 
-  .connecting {
+  .connecting:where(.byline-lexical, .byline-lexical *) {
     font-size: 15px;
     color: #999;
     overflow: hidden;
@@ -1205,15 +1155,15 @@
     pointer-events: none;
   }
 
-  .ltr {
+  .ltr:where(.byline-lexical, .byline-lexical *) {
     text-align: left;
   }
 
-  .rtl {
+  .rtl:where(.byline-lexical, .byline-lexical *) {
     text-align: right;
   }
 
-  .toolbar {
+  .toolbar:where(.byline-lexical, .byline-lexical *) {
     display: flex;
     flex-wrap: wrap;
     margin-bottom: 1rem;
@@ -1226,7 +1176,7 @@
     z-index: 9;
   }
 
-  button.toolbar-item {
+  button.toolbar-item:where(.byline-lexical, .byline-lexical *) {
     border: 0;
     display: flex;
     background: none;
@@ -1239,15 +1189,15 @@
     justify-content: space-between;
   }
 
-  button.toolbar-item:disabled {
+  button.toolbar-item:disabled:where(.byline-lexical, .byline-lexical *) {
     cursor: not-allowed;
   }
 
-  button.toolbar-item.spaced {
+  button.toolbar-item.spaced:where(.byline-lexical, .byline-lexical *) {
     margin-right: 2px;
   }
 
-  button.toolbar-item i.format {
+  button.toolbar-item:where(.byline-lexical, .byline-lexical *) i.format {
     background-size: contain;
     display: inline-block;
     height: 18px;
@@ -1256,26 +1206,26 @@
     opacity: 0.6;
   }
 
-  button.toolbar-item:disabled .icon,
-  button.toolbar-item:disabled .text,
-  button.toolbar-item:disabled i.format,
-  button.toolbar-item:disabled .chevron-down {
+  button.toolbar-item:disabled:where(.byline-lexical, .byline-lexical *) .icon,
+  button.toolbar-item:disabled:where(.byline-lexical, .byline-lexical *) .text,
+  button.toolbar-item:disabled:where(.byline-lexical, .byline-lexical *) i.format,
+  button.toolbar-item:disabled:where(.byline-lexical, .byline-lexical *) .chevron-down {
     opacity: 0.2;
   }
 
-  .toolbar-item:hover:not([disabled]) {
+  .toolbar-item:hover:not([disabled]):where(.byline-lexical, .byline-lexical *) {
     background-color: #dfdfdf;
   }
 
-  button.toolbar-item.active {
+  button.toolbar-item.active:where(.byline-lexical, .byline-lexical *) {
     background-color: #eee;
   }
 
-  button.toolbar-item.active i {
+  button.toolbar-item.active:where(.byline-lexical, .byline-lexical *) i {
     opacity: 1;
   }
 
-  button.toolbar-item .markdown-toggle-label {
+  button.toolbar-item:where(.byline-lexical, .byline-lexical *) .markdown-toggle-label {
     font-family: var(--font-mono, ui-monospace, monospace);
     font-size: 15px;
     font-weight: 700;
@@ -1289,24 +1239,24 @@
     color: #777;
   }
 
-  button.toolbar-item.active .markdown-toggle-label {
+  button.toolbar-item.active:where(.byline-lexical, .byline-lexical *) .markdown-toggle-label {
     color: #1a1a1a;
   }
 
-  button.toolbar-item:disabled .markdown-toggle-label {
+  button.toolbar-item:disabled:where(.byline-lexical, .byline-lexical *) .markdown-toggle-label {
     color: #bbb;
   }
 
-  .toolbar-item.font-family .text {
+  .toolbar-item.font-family:where(.byline-lexical, .byline-lexical *) .text {
     display: block;
     max-width: 40px;
   }
 
-  .toolbar .code-language {
+  .toolbar:where(.byline-lexical, .byline-lexical *) .code-language {
     width: 150px;
   }
 
-  .toolbar .toolbar-item .text {
+  .toolbar:where(.byline-lexical, .byline-lexical *) .toolbar-item .text {
     display: flex;
     line-height: 20px;
     vertical-align: middle;
@@ -1319,7 +1269,7 @@
     padding-right: 10px;
   }
 
-  .toolbar .toolbar-item .icon {
+  .toolbar:where(.byline-lexical, .byline-lexical *) .toolbar-item .icon {
     display: flex;
     width: 20px;
     height: 20px;
@@ -1329,7 +1279,7 @@
     background-size: contain;
   }
 
-  .toolbar i.chevron-down {
+  .toolbar:where(.byline-lexical, .byline-lexical *) i.chevron-down {
     margin-top: 3px;
     width: 16px;
     height: 16px;
@@ -1337,7 +1287,7 @@
     user-select: none;
   }
 
-  .toolbar i.chevron-down.inside {
+  .toolbar:where(.byline-lexical, .byline-lexical *) i.chevron-down.inside {
     width: 16px;
     height: 16px;
     display: flex;
@@ -1347,45 +1297,45 @@
     pointer-events: none;
   }
 
-  .toolbar .divider {
+  .toolbar:where(.byline-lexical, .byline-lexical *) .divider {
     width: 1px;
     background-color: #eee;
     margin: 0 4px;
   }
 
-  .spacer {
+  .spacer:where(.byline-lexical, .byline-lexical *) {
     letter-spacing: -2px;
   }
 
-  .editor-equation {
+  .editor-equation:where(.byline-lexical, .byline-lexical *) {
     cursor: default;
     user-select: none;
   }
 
-  .editor-equation.focused {
+  .editor-equation.focused:where(.byline-lexical, .byline-lexical *) {
     outline: 2px solid rgb(60, 132, 244);
   }
 
-  .editor-shell button.item i {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) button.item i {
     opacity: 0.6;
   }
 
-  button.item.dropdown-item-active {
+  button.item.dropdown-item-active:where(.byline-lexical, .byline-lexical *) {
     background-color: rgba(223, 232, 250, 0.3);
   }
 
-  button.item.dropdown-item-active i {
+  button.item.dropdown-item-active:where(.byline-lexical, .byline-lexical *) i {
     opacity: 1;
   }
 
-  .editor-shell hr {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) hr {
     padding: 2px 2px;
     border: none;
     margin: 1em 0;
     cursor: pointer;
   }
 
-  .editor-shell hr:after {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) hr:after {
     content: "";
     display: block;
     height: 2px;
@@ -1393,12 +1343,12 @@
     line-height: 2px;
   }
 
-  .editor-shell hr.selected {
+  .editor-shell:where(.byline-lexical, .byline-lexical *) hr.selected {
     outline: 2px solid rgb(60, 132, 244);
     user-select: none;
   }
 
-  .TableNode__contentEditable {
+  .TableNode__contentEditable:where(.byline-lexical, .byline-lexical *) {
     min-height: 20px;
     border: 0px;
     resize: none;
@@ -1437,7 +1387,7 @@
     }
   }
 
-  .dialog-dropdown {
+  .dialog-dropdown:where(.byline-lexical, .byline-lexical *) {
     background-color: #eee;
     margin-bottom: 10px;
     width: 100%;
@@ -1445,72 +1395,74 @@
 
   .dark,
   [data-theme="dark"] {
-    .toolbar i,
-    .toolbar span {
+    .toolbar:where(.byline-lexical, .byline-lexical *) i,
+    .toolbar:where(.byline-lexical, .byline-lexical *) span {
       filter: invert(1) brightness(1.2);
     }
 
-    .toolbar .toolbar-item:hover:not([disabled]),
-    .toolbar .divider {
+    .toolbar:where(.byline-lexical, .byline-lexical *) .toolbar-item:hover:not([disabled]),
+    .toolbar:where(.byline-lexical, .byline-lexical *) .divider {
       background-color: #1c1c1c;
     }
 
-    button.toolbar-item.active {
+    button.toolbar-item.active:where(.byline-lexical, .byline-lexical *) {
       background-color: #1e1e1e;
     }
 
-    .editor-shell {
+    .editor-shell:where(.byline-lexical, .byline-lexical *) {
       color: #fff;
     }
 
-    .dropdown {
+    .dropdown:where(.byline-lexical, .byline-lexical *) {
       border: 1px solid var(--border-color);
       background: var(--canvas-800);
       color: var(--canvas-800);
       box-shadow: none;
     }
 
-    .dropdown i {
+    .dropdown:where(.byline-lexical, .byline-lexical *) i {
       filter: invert(1);
     }
 
-    .dropdown .item {
+    .dropdown:where(.byline-lexical, .byline-lexical *) .item {
       color: #ccc;
       background-color: unset;
     }
 
-    .dropdown .item:hover {
+    .dropdown:where(.byline-lexical, .byline-lexical *) .item:hover {
       background-color: #1c1c1c;
     }
 
-    .action-button {
+    .action-button:where(.byline-lexical, .byline-lexical *) {
       background-color: #262626;
     }
 
-    .action-button:hover {
+    .action-button:hover:where(.byline-lexical, .byline-lexical *) {
       background-color: #383838;
       color: #fff;
     }
 
-    .action-button i {
+    .action-button:where(.byline-lexical, .byline-lexical *) i {
       filter: invert(1);
     }
 
-    .link-editor .link-input {
+    .link-editor:where(.byline-lexical, .byline-lexical *) .link-input {
       background-color: var(--canvas-700);
       color: #fff;
     }
 
-    .link-editor div.link-edit,
-    .link-editor div.link-trash {
+    .link-editor:where(.byline-lexical, .byline-lexical *) div.link-edit,
+    .link-editor:where(.byline-lexical, .byline-lexical *) div.link-trash {
       filter: invert(1);
     }
 
-    .link-editor .link-input a {
+    .link-editor:where(.byline-lexical, .byline-lexical *) .link-input a {
       color: rgb(102, 167, 255);
     }
 
-    .editor-shell .inline-editor-image .image-caption-container {
+    .editor-shell:where(.byline-lexical, .byline-lexical *)
+      .inline-editor-image
+      .image-caption-container {
       display: block;
       /* position: absolute; */
       background-color: #222222;
@@ -1519,7 +1471,7 @@
       overflow: hidden;
     }
 
-    .dialog-dropdown {
+    .dialog-dropdown:where(.byline-lexical, .byline-lexical *) {
       background-color: #222;
       margin-bottom: 10px;
       width: 100%;

@@ -57,7 +57,7 @@ export function InsertLayoutModal({
 
   return (
     <Modal isOpen={open} onDismiss={handleOnCancel} closeOnOverlayClick={false}>
-      <Modal.Container className="insert-layout-modal-container">
+      <Modal.Container className="insert-layout-modal-container byline-lexical">
         <Modal.Header>
           <h3>Insert Layout</h3>
           <IconButton arial-label="Close" size="sm" onClick={handleOnCancel}>

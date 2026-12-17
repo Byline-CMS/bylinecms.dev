@@ -13,12 +13,12 @@
 @layer byline-components.primitives, byline-components.cms;
 
 @layer byline-components.cms {
-  .tip-icon {
+  .tip-icon:where(.byline-lexical, .byline-lexical *) {
     margin-right: 0.5rem;
     margin-top: 3px;
   }
 
-  .tip-icon svg {
+  .tip-icon:where(.byline-lexical, .byline-lexical *) svg {
     display: block;
     width: 25px;
     height: 25px;

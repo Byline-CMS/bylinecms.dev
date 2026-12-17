@@ -300,7 +300,7 @@ export function AutoEmbedPlugin(): React.JSX.Element {
           anchorElementRef.current != null
             ? ReactDOM.createPortal(
                 <div
-                  className="typeahead-popover auto-embed-menu"
+                  className="typeahead-popover auto-embed-menu byline-lexical"
                   style={{
                     marginLeft: anchorElementRef.current.style.width,
                     width: 200,

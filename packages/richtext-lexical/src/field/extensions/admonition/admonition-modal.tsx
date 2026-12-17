@@ -98,7 +98,7 @@ export function AdmonitionModal({
 
   return (
     <Modal isOpen={open} onDismiss={handleOnCancel} closeOnOverlayClick={false}>
-      <Modal.Container className="admonition-modal-container">
+      <Modal.Container className="admonition-modal-container byline-lexical">
         <Modal.Header className="admonition-modal-header">
           <h3>Admonition</h3>
           <IconButton arial-label="Close" size="xs" onClick={handleOnCancel}>
