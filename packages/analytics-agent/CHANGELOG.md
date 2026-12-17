@@ -1,5 +1,11 @@
 # @byline/analytics-agent
 
+## 7.1.3
+
+### Patch Changes
+
+- scoped **`@byline/richtext-lexical`** editor css so it no longer leaks into host pages, and fixed committed-hook save warnings, translated default workflow verbs and reduced-motion button ripples
+
 ## 7.1.2
 
 ### Patch Changes

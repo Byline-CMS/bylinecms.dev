@@ -1,5 +1,15 @@
 # @byline/ui
 
+## 7.1.3
+
+### Patch Changes
+
+- scoped **`@byline/richtext-lexical`** editor css so it no longer leaks into host pages, and fixed committed-hook save warnings, translated default workflow verbs and reduced-motion button ripples
+- d396dc8: Button ripples respect reduced motion and preserve existing button positioning.
+  Disabled controls, secondary mouse buttons and both Search actions skip the
+  effect. Set `data-ripple="false"` on a button or its ancestor to opt out.
+  Ripple circles are removed when their animations finish or are cancelled.
+
 ## 7.1.2
 
 ### Patch Changes

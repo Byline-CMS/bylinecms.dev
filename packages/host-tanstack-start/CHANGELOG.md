@@ -1,5 +1,22 @@
 # @byline/host-tanstack-start
 
+## 7.1.3
+
+### Patch Changes
+
+- scoped **`@byline/richtext-lexical`** editor css so it no longer leaks into host pages, and fixed committed-hook save warnings, translated default workflow verbs and reduced-motion button ripples
+- Updated dependencies
+- Updated dependencies [d396dc8]
+  - @byline/admin@7.1.3
+  - @byline/ai@7.1.3
+  - @byline/analytics@7.1.3
+  - @byline/analytics-agent@7.1.3
+  - @byline/auth@7.1.3
+  - @byline/client@7.1.3
+  - @byline/core@7.1.3
+  - @byline/i18n@7.1.3
+  - @byline/ui@7.1.3
+
 ## 7.1.2
 
 ### Patch Changes
