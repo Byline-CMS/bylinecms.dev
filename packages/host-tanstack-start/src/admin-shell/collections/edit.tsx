@@ -527,6 +527,7 @@ export const EditView = ({
       })
       mutation.adopt(result)
       if (hasCommittedDocumentHookFailure(result)) {
+        mutation.reportCommitted(result)
         notifyCommittedHookFailure()
         notifyScheduleSuspended()
         action.record({ toLocale: targetLocale, expectedRevision: result.revision })
@@ -624,6 +625,7 @@ export const EditView = ({
       })
       mutation.adopt(result)
       if (hasCommittedDocumentHookFailure(result)) {
+        mutation.reportCommitted(result)
         notifyCommittedHookFailure()
         notifyScheduleSuspended()
         action.record({ toLocale: defaultContentLocale, expectedRevision: result.revision })
@@ -806,6 +808,12 @@ export const EditView = ({
       mutation.adopt(result)
       saveAttempt.expectRefresh(result)
       const hookFailed = hasCommittedDocumentHookFailure(result)
+      if (hookFailed) {
+        // Same inline warning, and the same focus on it after the refresh,
+        // as a thrown committed-hook error.
+        saveAttempt.markSaveWarning()
+        mutation.reportCommitted(result)
+      }
       if (
         (contentDirty || pathDirty || availableLocalesDirty) &&
         scheduledPublication?.state === 'armed'

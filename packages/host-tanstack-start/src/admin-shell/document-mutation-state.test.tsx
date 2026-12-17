@@ -10,6 +10,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { useDocumentMutationState } from './document-mutation-state.js'
+import type { CollectionDocumentCommittedHookFailureResponse } from '../server-fns/collections/save-outcome.js'
 
 type Observation = { id: string; versionId: string; revision?: number; fields: { title: string } }
 let state: ReturnType<typeof useDocumentMutationState<Observation>>
@@ -132,6 +133,31 @@ describe('editor observation ownership', () => {
     expect(state.issue).toBe('committed')
     expect(state.blocked).toBe(false)
     expect(state.expectedRevision()).toBe(8)
+  })
+  it('treats a returned committed-hook result exactly like the thrown error', () => {
+    const result: CollectionDocumentCommittedHookFailureResponse = {
+      status: 'committed-hook-failed',
+      documentId: 'doc',
+      documentVersionId: 'v2',
+      revision: 8,
+      sideEffectFailure: { phase: 'afterUpdate', code: 'ERR_UNHANDLED' },
+    }
+    act(() => {
+      expect(state.reportCommitted(result)).toBe('committed')
+    })
+    expect(state.issue).toBe('committed')
+    expect(state.blocked).toBe(false)
+    expect(state.expectedRevision()).toBe(8)
+  })
+  it('leaves a blocked editor blocked when a committed result arrives late', () => {
+    act(() => {
+      expect(state.report(stale)).toBe('blocked')
+    })
+    act(() => {
+      expect(state.reportCommitted({ documentId: 'doc', revision: 9 })).toBe('blocked')
+    })
+    expect(state.issue).toBe('stale')
+    expect(() => state.expectedRevision()).toThrow()
   })
   it('does not classify arbitrary conflicts or uncertain driver failures as safe rollback', () => {
     for (const error of [

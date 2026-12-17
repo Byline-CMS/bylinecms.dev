@@ -25,6 +25,8 @@ import { I18nProvider } from '@byline/i18n/react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { CollectionDocumentCommittedHookFailureResponse } from '../../server-fns/collections/save-outcome.js'
+
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   invalidate: vi.fn(async () => {}),
@@ -77,13 +79,13 @@ vi.mock('../../server-fns/singletons/index.js', () => ({
   copySingletonToLocale: mocks.copyToLocale,
 }))
 
-vi.mock('../../server-fns/collections/index.js', () => ({
-  hasCommittedDocumentHookFailure: (result: unknown) =>
-    typeof result === 'object' &&
-    result != null &&
-    'status' in result &&
-    result.status === 'committed-hook-failed',
-}))
+vi.mock('../../server-fns/collections/index.js', async () => {
+  // The real guard, so the tests exercise the wire shape the host returns.
+  const actualSaveOutcome = await vi.importActual<
+    typeof import('../../server-fns/collections/save-outcome.js')
+  >('../../server-fns/collections/save-outcome.js')
+  return { hasCommittedDocumentHookFailure: actualSaveOutcome.hasCommittedDocumentHookFailure }
+})
 
 vi.mock('../../server-fns/preview/index.js', () => ({
   enablePreviewModeFn: vi.fn(async () => {}),
@@ -547,6 +549,37 @@ describe('SingletonView: restoring the working target after a save', () => {
     const after = container.querySelector<HTMLInputElement>('input[name="title"]')
     expect(after).not.toBe(before)
     expect(document.activeElement).toBe(after)
+  })
+
+  it('returned committed-hook-failed result: the same inline warning has focus', async () => {
+    viewStateUnderTest = createEditorViewStateStore()
+    const result: CollectionDocumentCommittedHookFailureResponse = {
+      status: 'committed-hook-failed',
+      documentId: 'doc-settings',
+      documentVersionId: 'version-next',
+      revision: 8,
+      sideEffectFailure: { phase: 'afterSave', code: 'ERR_UNHANDLED' },
+    }
+    mocks.update.mockResolvedValueOnce(result)
+    mocks.invalidate.mockImplementationOnce(async () => {
+      root.render(view(savedDocument))
+    })
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    try {
+      render(loadedDocument)
+      typeIntoTitle('Saved')
+      await submit()
+
+      const warning = container.querySelector('.byline-document-concurrency')
+      expect(warning).not.toBeNull()
+      expect(document.activeElement).toBe(warning)
+      // The restoration chose the warning and made it visible.
+      expect(scrollIntoView.mock.contexts.at(-1)).toBe(warning)
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'instant' })
+    } finally {
+      delete (Element.prototype as any).scrollIntoView
+    }
   })
 
   it('thrown committed path: the warning has focus', async () => {

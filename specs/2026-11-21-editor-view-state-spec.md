@@ -15,7 +15,7 @@ Companions:
 - [Admin UI](../docs/09-admin-ui/index.md) — the form, field and layout components this work touches.
 - [Path grammar](../docs/03-architecture/04-path-grammar.md) — the instance-path syntax, including `[id=…]` item selectors, used to address remembered targets.
 
-Date: 2026-11-21. Revision 2 was approved on 2026-11-22 and shipped in [v6.15.0](https://github.com/Byline-CMS/bylinecms.dev/releases/tag/v6.15.0). Section 3 records the behaviour observed before that release. [Issue #113](https://github.com/Byline-CMS/bylinecms.dev/issues/113) tracks how the editor presents a hook error after a successful save.
+Date: 2026-11-21. Revision 2 was approved on 2026-11-22 and shipped in [v6.15.0](https://github.com/Byline-CMS/bylinecms.dev/releases/tag/v6.15.0). Section 3 records the behaviour observed before that release. [Issue #113](https://github.com/Byline-CMS/bylinecms.dev/issues/113) tracks how the editor presents a hook error after a successful save. **Update, 17 December 2026:** #113 is resolved. A returned `committed-hook-failed` result now shows the same inline warning as the thrown error, and save restoration focuses it, for collections and singletons. The rows below that treat the returned result as a plain success describe v6.15.0.
 
 ## 1. Purpose
 

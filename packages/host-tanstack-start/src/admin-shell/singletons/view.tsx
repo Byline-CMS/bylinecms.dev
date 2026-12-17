@@ -171,6 +171,10 @@ export function SingletonView({
       saveAttempt.expectRefresh(result)
       if (document != null) notifyScheduleSuspended()
       if (hasCommittedDocumentHookFailure(result)) {
+        // Same inline warning, and the same focus on it after the refresh,
+        // as a thrown committed-hook error.
+        saveAttempt.markSaveWarning()
+        mutation.reportCommitted(result)
         notifyCommittedHookFailure()
       } else {
         toast(
@@ -300,6 +304,7 @@ export function SingletonView({
       const targetLabel =
         contentLocales.find((entry) => entry.code === targetLocale)?.label ?? targetLocale
       if (hasCommittedDocumentHookFailure(result)) {
+        mutation.reportCommitted(result)
         notifyCommittedHookFailure()
       } else {
         toast(

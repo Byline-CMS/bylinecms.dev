@@ -65,15 +65,24 @@ export function useDocumentMutationState<
     const receipt = structuralReceipt(result)
     if (receipt) adopt(receipt)
   }
+  /**
+   * The write committed but a later document hook failed. A thrown
+   * committed-hook error and a returned `committed-hook-failed` result both
+   * land here, so the editor shows the same inline warning for either.
+   */
+  const reportCommitted = (
+    receipt?: { documentId: string; revision: number } | null
+  ): 'blocked' | 'committed' => {
+    if (blockedError.current !== undefined) return 'blocked'
+    if (receipt) adopt(receipt)
+    setIssue('committed')
+    return 'committed'
+  }
   const report = (error: unknown): 'blocked' | 'committed' | null => {
     const kind = documentMutationIssue(error)
     if (kind === null) return null
     if (kind === 'committed') {
-      if (blockedError.current !== undefined) return 'blocked'
-      const details = getDocumentHookCommittedDetails(error) ?? committedTreeReceipt(error)
-      if (details) adopt(details)
-      setIssue(kind)
-      return 'committed'
+      return reportCommitted(getDocumentHookCommittedDetails(error) ?? committedTreeReceipt(error))
     }
     blockedError.current = error
     setIssue(kind)
@@ -90,6 +99,7 @@ export function useDocumentMutationState<
     assertWritable,
     adopt,
     report,
+    reportCommitted,
     reportStructure,
   }
 }

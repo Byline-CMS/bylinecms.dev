@@ -25,6 +25,8 @@ import { I18nProvider } from '@byline/i18n/react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { CollectionDocumentCommittedHookFailureResponse } from '../../server-fns/collections/save-outcome.js'
+
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   toastAdd: vi.fn(),
@@ -69,21 +71,26 @@ vi.mock('../../routes/list-return-storage.js', () => ({
   clearListReturnState: vi.fn(),
 }))
 
-vi.mock('../../server-fns/collections/index.js', () => ({
-  cancelCollectionDocumentScheduledPublish: vi.fn(),
-  confirmCollectionDocumentScheduledPublish: vi.fn(),
-  copyDocumentToLocale: vi.fn(),
-  deleteDocument: vi.fn(),
-  deleteDocumentLocale: vi.fn(),
-  duplicateCollectionDocument: vi.fn(),
-  hasCommittedDocumentHookFailure: (result: { status: string }) =>
-    result.status === 'committed-hook-failed',
-  hasDeleteSideEffectFailures: () => false,
-  scheduleCollectionDocumentPublish: vi.fn(),
-  unpublishDocument: vi.fn(),
-  updateCollectionDocumentWithPatches: mocks.update,
-  updateDocumentStatus: vi.fn(),
-}))
+vi.mock('../../server-fns/collections/index.js', async () => {
+  // The real guard, so the test exercises the wire shape the host returns.
+  const actualSaveOutcome = await vi.importActual<
+    typeof import('../../server-fns/collections/save-outcome.js')
+  >('../../server-fns/collections/save-outcome.js')
+  return {
+    cancelCollectionDocumentScheduledPublish: vi.fn(),
+    confirmCollectionDocumentScheduledPublish: vi.fn(),
+    copyDocumentToLocale: vi.fn(),
+    deleteDocument: vi.fn(),
+    deleteDocumentLocale: vi.fn(),
+    duplicateCollectionDocument: vi.fn(),
+    hasCommittedDocumentHookFailure: actualSaveOutcome.hasCommittedDocumentHookFailure,
+    hasDeleteSideEffectFailures: () => false,
+    scheduleCollectionDocumentPublish: vi.fn(),
+    unpublishDocument: vi.fn(),
+    updateCollectionDocumentWithPatches: mocks.update,
+    updateDocumentStatus: vi.fn(),
+  }
+})
 
 vi.mock('../chrome/loose-router.js', () => ({
   useNavigate: () => mocks.navigate,
@@ -284,19 +291,25 @@ describe('collection edit view: restoring the working target after a save', () =
     expect(document.activeElement).toBe(title())
   })
 
-  it('a returned committed-hook-failed result restores like success', async () => {
-    mocks.update.mockResolvedValueOnce({
+  it('returned committed-hook-failed result: the same inline warning has focus and is visible', async () => {
+    const result: CollectionDocumentCommittedHookFailureResponse = {
       status: 'committed-hook-failed',
       documentId: 'doc-1',
       documentVersionId: 'v8',
       revision: 8,
       sideEffectFailure: { phase: 'afterUpdate', code: 'ERR_UNHANDLED' },
-    })
+    }
+    mocks.update.mockResolvedValueOnce(result)
     render(doc(7, 'v7'))
     typeInto(title(), 'Edited')
     await save()
+    expect(mocks.navigate).toHaveBeenCalled()
+
     render(doc(8, 'v8', { title: 'Edited' }))
-    expect(document.activeElement).toBe(title())
+    expect(warning()).not.toBeNull()
+    expect(document.activeElement).toBe(warning())
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'instant' })
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(warning())
   })
 
   it('path-only save restores focus to the path control exactly once, after confirmation, without a remount', async () => {
