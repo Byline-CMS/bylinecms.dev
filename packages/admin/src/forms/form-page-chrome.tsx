@@ -39,12 +39,12 @@ import {
   ScheduledPublicationNotice,
   type UseScheduledPublicationReturn,
 } from './scheduled-publication-control'
+import { type StatusTransitions, transitionVerb } from './status-transitions'
 import { TreePlacementWidget } from './tree-placement-widget'
 import { useEditorViewState } from './view-state/editor-view-state-context'
 import { noteActionLaunch } from './view-state/restore-session'
 import { documentActionMarker } from './view-state/target-markers'
 import type { PublishedVersionInfo } from './form-renderer'
-import type { StatusTransitions } from './status-transitions'
 
 export interface FormHeadingRowProps {
   heading: ReactNode
@@ -221,7 +221,7 @@ export const FormStatusBar = ({
               options={secondaryStatuses.map((s) => ({
                 label: isTerminal
                   ? t('forms.actions.revertTo', { label: s.label ?? s.name })
-                  : (s.verb ?? s.label ?? s.name),
+                  : transitionVerb(s, t),
                 value: s.name,
               }))}
               sideOffset={5}
@@ -236,7 +236,7 @@ export const FormStatusBar = ({
                 ? '...'
                 : isTerminal
                   ? (primaryStatus.label ?? primaryStatus.name)
-                  : (primaryStatus.verb ?? primaryStatus.label ?? primaryStatus.name)}
+                  : transitionVerb(primaryStatus, t)}
             </ComboButton>
           </div>
         )}

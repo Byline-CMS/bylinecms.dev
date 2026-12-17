@@ -10,6 +10,7 @@
   "common.actions.preview": "Aperçu",
   "common.actions.publish": "Publier",
   "common.actions.unpublish": "Dépublier",
+  "common.actions.archive": "Archiver",
   "common.actions.restore": "Restaurer",
   "common.actions.search": "Rechercher",
   "common.actions.select": "Sélectionner",

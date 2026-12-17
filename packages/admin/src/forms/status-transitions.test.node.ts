@@ -6,10 +6,13 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import type { WorkflowStatus } from '@byline/core'
+import { defineWorkflow, type WorkflowStatus } from '@byline/core'
+import { createFormatter } from '@byline/i18n'
+import { adminTranslations } from '@byline/i18n/admin'
+import type { UseTranslationReturn } from '@byline/i18n/react'
 import { describe, expect, it } from 'vitest'
 
-import { computeStatusTransitions } from './status-transitions'
+import { computeStatusTransitions, transitionVerb } from './status-transitions'
 
 const draft: WorkflowStatus = { name: 'draft', label: 'Draft' }
 const review: WorkflowStatus = { name: 'review', label: 'Review' }
@@ -83,5 +86,55 @@ describe('computeStatusTransitions', () => {
     expect(result.isTerminal).toBe(true)
     // Only reset-to-first (draft); no separate back-one-step since prev === first.
     expect(result.secondaryStatuses).toEqual([draft])
+  })
+})
+
+/** The admin namespace's real translator for one bundled locale. */
+const translator = (locale: string): UseTranslationReturn['t'] => {
+  const formatter = createFormatter({
+    bundle: adminTranslations({ locales: [locale, 'en'] }),
+    activeLocale: locale,
+    defaultLocale: 'en',
+  })
+  return ((key: string, values?: Record<string, string | number>) =>
+    formatter.t('byline-admin', key, values)) as UseTranslationReturn['t']
+}
+
+describe('transitionVerb', () => {
+  const en = translator('en')
+  const byName = (statuses: WorkflowStatus[], name: string) =>
+    statuses.find((s) => s.name === name) as WorkflowStatus
+
+  it('gives defineWorkflow({}) an action verb, not a status label, for every required status', () => {
+    const { statuses } = defineWorkflow({})
+    expect(transitionVerb(byName(statuses, 'published'), en)).toBe('Publish')
+    expect(transitionVerb(byName(statuses, 'archived'), en)).toBe('Archive')
+    expect(transitionVerb(byName(statuses, 'draft'), en)).toBe('Revert to Draft')
+  })
+
+  it('translates the default verbs', () => {
+    const { statuses } = defineWorkflow({})
+    const fr = translator('fr')
+    expect(transitionVerb(byName(statuses, 'published'), fr)).toBe('Publier')
+    expect(transitionVerb(byName(statuses, 'archived'), fr)).toBe('Archiver')
+    expect(transitionVerb(byName(statuses, 'draft'), fr)).toBe('Revenir à Draft')
+  })
+
+  it('keeps an explicit verb, including on a required status', () => {
+    const { statuses } = defineWorkflow({ published: { verb: 'Go live' } })
+    expect(transitionVerb(byName(statuses, 'published'), en)).toBe('Go live')
+  })
+
+  it('uses a renamed required label inside the translated draft verb', () => {
+    const { statuses } = defineWorkflow({ draft: { label: 'Working copy' } })
+    expect(transitionVerb(byName(statuses, 'draft'), en)).toBe('Revert to Working copy')
+  })
+
+  it('leaves custom statuses on the label, then name, fallback', () => {
+    expect(transitionVerb({ name: 'needs_review', label: 'Needs Review' }, en)).toBe('Needs Review')
+    expect(transitionVerb({ name: 'needs_review' }, en)).toBe('needs_review')
+    expect(transitionVerb({ name: 'needs_review', verb: 'Request review' }, en)).toBe(
+      'Request review'
+    )
   })
 })

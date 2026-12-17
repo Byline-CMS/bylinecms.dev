@@ -6,7 +6,13 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import type { WorkflowStatus } from '@byline/core'
+import {
+  WORKFLOW_STATUS_ARCHIVED,
+  WORKFLOW_STATUS_DRAFT,
+  WORKFLOW_STATUS_PUBLISHED,
+  type WorkflowStatus,
+} from '@byline/core'
+import type { UseTranslationReturn } from '@byline/i18n/react'
 
 export interface StatusTransitions {
   primaryStatus: WorkflowStatus | undefined
@@ -82,5 +88,26 @@ export function computeStatusTransitions(
     primaryStatus: nextStatus,
     secondaryStatuses: availableTargets.filter((s) => s.name !== nextStatus?.name),
     isTerminal: false,
+  }
+}
+
+/**
+ * The action label for moving a document to `status`. An explicit `verb`
+ * always wins. Otherwise the three required statuses get translated verbs, so
+ * `defineWorkflow({})` shows "Publish" rather than the target status's
+ * past-participle label. Custom statuses keep falling back to `label`, then
+ * `name`.
+ */
+export function transitionVerb(status: WorkflowStatus, t: UseTranslationReturn['t']): string {
+  if (status.verb != null) return status.verb
+  switch (status.name) {
+    case WORKFLOW_STATUS_PUBLISHED:
+      return t('common.actions.publish')
+    case WORKFLOW_STATUS_ARCHIVED:
+      return t('common.actions.archive')
+    case WORKFLOW_STATUS_DRAFT:
+      return t('forms.actions.revertTo', { label: status.label ?? status.name })
+    default:
+      return status.label ?? status.name
   }
 }

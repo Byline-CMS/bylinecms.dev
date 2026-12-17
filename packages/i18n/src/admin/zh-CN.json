@@ -10,6 +10,7 @@
   "common.actions.preview": "预览",
   "common.actions.publish": "发布",
   "common.actions.unpublish": "取消发布",
+  "common.actions.archive": "归档",
   "common.actions.restore": "恢复",
   "common.actions.search": "搜索",
   "common.actions.select": "选择",

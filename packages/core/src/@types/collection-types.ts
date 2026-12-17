@@ -239,7 +239,10 @@ export type RequiredWorkflowStatusName = (typeof REQUIRED_WORKFLOW_STATUSES)[num
  *
  * `name` is the value stored in the database (e.g. `'draft'`, `'needs_review'`).
  * `label` is an optional human-readable display label for the status indicator (defaults to `name`).
- * `verb` is an optional action label shown on the transition button (e.g. "Publish"). Defaults to `label` then `name`.
+ * `verb` is an optional action label shown on the transition button (e.g. "Publish").
+ * When it is omitted, the admin shows a translated default for the required
+ * statuses ("Publish", "Archive", "Revert to <label>") and falls back to
+ * `label`, then `name`, for custom statuses.
  */
 export interface WorkflowStatus {
   name: string

@@ -10,6 +10,7 @@
   "common.actions.preview": "미리보기",
   "common.actions.publish": "게시",
   "common.actions.unpublish": "게시 취소",
+  "common.actions.archive": "보관",
   "common.actions.restore": "복원",
   "common.actions.search": "검색",
   "common.actions.select": "선택",
