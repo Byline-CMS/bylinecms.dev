@@ -251,6 +251,13 @@ jobs:
       # Keep the full suites for auth expiry and revocation, scheduling,
       # field round-trips and analytics day boundaries. Scope TZ to Vitest
       # invocations via pnpm so Turbo's strict environment cannot drop it.
+      # Install MySQL core storage before any suite runs, as the root
+      # `test:integration` script does. Otherwise pnpm may start analytics-mysql
+      # first, and db-mysql's installer then refuses the occupied database.
+      - name: Prepare the MySQL test database
+        if: matrix.suite == 'kathmandu'
+        run: pnpm --filter @byline/db-mysql test:prepare
+
       - name: Adapter conformance under a non-UTC timezone
         if: matrix.suite == 'kathmandu'
         env:
