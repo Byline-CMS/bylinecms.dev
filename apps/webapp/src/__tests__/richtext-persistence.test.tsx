@@ -204,8 +204,13 @@ async function renderForm(
  * directly rather than slept through: a fixed delay would be guessing at
  * a sequence the test can simply perform.
  */
+// Generous on purpose: under CI load the lazy editor import alone has taken
+// longer than the previous 1.2s budget. A passing run exits on the first
+// poll that finds the editor, so the bound costs nothing when it is not hit.
+const EDITOR_MOUNT_ATTEMPTS = 250 // × 20ms ≈ 5s
+
 async function waitForEditor(): Promise<void> {
-  for (let attempt = 0; attempt < 60; attempt++) {
+  for (let attempt = 0; attempt < EDITOR_MOUNT_ATTEMPTS; attempt++) {
     if (container.querySelector('[contenteditable="true"]') != null) break
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20))
@@ -268,7 +273,9 @@ const submitForm = async () => {
 const bodyPatches = (payload: any) =>
   (payload?.patches ?? []).filter((patch: { path?: string }) => patch.path?.startsWith('body'))
 
-describe('persistence of adapted richtext content', () => {
+// Above the editor-mount bound, so a slow mount fails with waitForEditor's
+// message rather than a bare Vitest timeout.
+describe('persistence of adapted richtext content', { timeout: 15_000 }, () => {
   it('opening a document adapts it, submits no richtext patch, and stays clean', async () => {
     const onSubmit = vi.fn()
     await renderForm(onSubmit, SAVED_WITH_HEADING)
