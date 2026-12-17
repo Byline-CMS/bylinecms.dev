@@ -125,18 +125,18 @@ MySQL global setup calls its adapter installer on a designated `_test` database.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every pull request, on direct pushes to `develop`, and on manual dispatch (`gh workflow run ci.yml --ref <branch-or-tag>`). Pushes to `main` do not trigger it, because `main` only receives fast-forwards of commits that already ran on `develop`. Four jobs:
+`.github/workflows/ci.yml` runs on every pull request, on direct pushes to `develop`, and on manual dispatch (`gh workflow run ci.yml --ref <branch-or-tag>`). Pushes to `main` do not trigger it, because `main` only receives fast-forwards of commits that already ran on `develop`. The workflow runs these jobs:
 
 - **lint-and-typecheck** — `pnpm install --frozen-lockfile` → `pnpm byline:generate:check` → `pnpm docs:check` → `pnpm lint` → `pnpm typecheck` → `pnpm knip` → `pnpm knip:exports` → `pnpm test:scripts`.
-- **test-suite** — boots PostgreSQL 18 and MySQL 8.0 service containers with
-  `byline_test` pre-created, plus an S3-compatible object store, and builds the
-  workspace packages with `pnpm build:packages`. It runs the `@byline/ui` CSS
-  build check, checks the CLI templates and package artifact, and writes
-  `.env.test` files from the job-level env block. It then runs `pnpm test`, the
-  webapp's sign-in transport and built-server status checks,
-  `pnpm test:integration`, and the CLI's `check:storage-release`, and finally
-  repeats storage and analytics conformance with `TZ=Asia/Kathmandu` to verify
-  timezone-independent behavior.
+- **unit-tests** — builds the workspace packages, checks the UI CSS build and CLI
+  templates and package artifact, then runs `pnpm test` with the S3-compatible
+  object store and the webapp’s sign-in transport and built-server status checks.
+- **integration** — runs two jobs in parallel with the unit tests. Each job builds
+  the packages, starts its own PostgreSQL 18 and MySQL 8.0 containers and runs
+  database suites serially. The UTC job runs `pnpm test:integration` and the
+  CLI’s `check:storage-release`. The Kathmandu job runs both full storage and
+  analytics adapter suites with `TZ=Asia/Kathmandu` to check date handling,
+  authentication expiry, scheduling and analytics day boundaries.
 - **postgres-cutover-floor** — runs the CLI's PostgreSQL coexistence,
   inspection, operations, online-migration, and startup integration tests
   against PostgreSQL 15, the oldest server major the storage commands support.
