@@ -61,19 +61,27 @@ export function MainMenu({
       <ul className="flex list-none gap-1 m-0 p-0">
         {items.map((item) => {
           const active = getActive(pathname, item.to)
+          const label = t(item.labelKey)
           return (
             <li key={item.to}>
+              {/*
+               * Reserve the bold width up front: an invisible, zero-height
+               * font-medium copy of the label (from data-text) sets the link's
+               * width, so the hover and active weight never shift the menu.
+               */}
               <LangLink
                 to={item.to}
                 aria-current={active ? 'page' : undefined}
+                data-text={label}
                 className={cx(
-                  'block rounded px-3 py-2 text-[0.975rem] leading-none transition-colors duration-100',
+                  'inline-flex flex-col items-center rounded px-3 py-2 text-[0.975rem] leading-none transition-colors duration-100',
                   'no-underline outline-none hover:font-medium',
+                  'after:content-[attr(data-text)] after:font-medium after:h-0 after:invisible after:overflow-hidden after:select-none after:pointer-events-none',
                   active ? 'font-medium' : 'font-normal',
                   color
                 )}
               >
-                {t(item.labelKey)}
+                {label}
               </LangLink>
             </li>
           )
