@@ -210,7 +210,7 @@ Done:
 - **Dead code.** Removed `caretFromPoint.bak`, `core/src/utils/utils.general.ts` and eight `eslint-disable` comments on live code.
 - **Local testing.** The search and analytics MySQL test examples carry `allowPublicKeyRetrieval=true`.
 
-- **CLI template manifest.** `packages/cli/template-manifest.json` lists all 143 templates against the reference application: 66 `exact`, 7 `forked` with a reason, 59 `unreviewed` and 11 `template-only`. `packages/cli/src/lib/template-manifest.test.ts` fails on an unlisted template, on an `exact` template that drifts, on a `forked` entry with no reason, and if the `unreviewed` count rises. `unreviewed` means the file differs and nobody has recorded whether that is intended; the differences sampled were hand edits, so there is no `transformed` class. The 66 exact templates are now pinned, where four were before.
+- **CLI template manifest.** `packages/cli/template-manifest.json` lists all 143 templates against the reference application: 66 `exact`, 7 `forked` with a reason, 59 `unreviewed` and 11 `template-only`. `packages/cli/src/lib/template-manifest.test.ts` fails on an unlisted template, on an `exact` template that drifts, on a `forked` entry with no reason, and if the `unreviewed` count differs from the recorded number, so reviewing an entry lowers the number in the same change. The reference files are inputs of the CLI test task in `turbo.json`, so a change to one reruns the test instead of replaying a cached pass. `unreviewed` means the file differs and nobody has recorded whether that is intended; the differences sampled were hand edits, so there is no `transformed` class. The 66 exact templates are now pinned, where four were before.
 
 Not done:
 

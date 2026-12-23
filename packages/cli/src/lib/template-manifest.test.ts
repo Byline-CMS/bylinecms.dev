@@ -12,12 +12,18 @@ import { describe, expect, it } from 'vitest'
  *     application. A change to either side fails here until both match.
  *   - `forked`: differs from the named file on purpose; `reason` says why.
  *   - `unreviewed`: differs from the named file and nobody has recorded
- *     whether the difference is intended. This is a list of work to do, and
- *     its length may only go down.
+ *     whether the difference is intended. This is a list of work to do. Its
+ *     length is pinned, so reviewing an entry means lowering the number below
+ *     in the same change, and the list cannot grow back afterwards.
  *   - `template-only`: has no counterpart in the reference application.
  *
  * A template that is not listed fails, so a new file has to be classified
  * when it is added.
+ *
+ * The reference files are outside this package. `turbo.json` lists their
+ * directories as inputs of this package's test task, so a change to a
+ * reference file reruns these tests; a reference under a new directory has to
+ * be added there.
  */
 
 type Entry =
@@ -36,8 +42,8 @@ const manifest = JSON.parse(
 ) as { templates: Record<string, Entry> }
 const entries = Object.entries(manifest.templates)
 
-/** The number of `unreviewed` entries when the manifest was introduced. */
-const UNREVIEWED_CEILING = 59
+/** The exact number of `unreviewed` entries. Lower it as entries are reviewed. */
+const UNREVIEWED_COUNT = 59
 
 function listTemplates(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -54,6 +60,17 @@ const reference = (path: string) => readFileSync(resolve(repositoryRoot, path), 
 describe('CLI template manifest', () => {
   it('lists every template file and nothing else', () => {
     expect(Object.keys(manifest.templates).sort()).toEqual(listTemplates(templatesRoot).sort())
+  })
+
+  it('names references only under the directories the test task watches', () => {
+    const turbo = JSON.parse(readFileSync(resolve(repositoryRoot, 'turbo.json'), 'utf8'))
+    const watched = (turbo.tasks['@byline/cli#test'].inputs as string[])
+      .filter((input) => input.startsWith('$TURBO_ROOT$/'))
+      .map((input) => input.slice('$TURBO_ROOT$/'.length).replace(/\*\*$/, ''))
+    const unwatched = entries
+      .flatMap(([, entry]) => ('reference' in entry ? [entry.reference] : []))
+      .filter((file) => !watched.some((prefix) => file.startsWith(prefix)))
+    expect(unwatched).toEqual([])
   })
 
   it('uses only the four statuses', () => {
@@ -95,8 +112,8 @@ describe('CLI template manifest', () => {
     expect(wrong).toEqual([])
   })
 
-  it('does not add to the unreviewed differences', () => {
+  it('has exactly the recorded number of unreviewed differences', () => {
     const unreviewed = entries.filter(([, entry]) => entry.status === 'unreviewed')
-    expect(unreviewed.length).toBeLessThanOrEqual(UNREVIEWED_CEILING)
+    expect(unreviewed.length).toBe(UNREVIEWED_COUNT)
   })
 })

@@ -66,6 +66,18 @@
       "dependsOn": ["build"],
       "outputs": []
     },
+    "@byline/cli#test": {
+      "dependsOn": ["build"],
+      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/webapp/byline/**",
+        "$TURBO_ROOT$/apps/webapp/src/routes/_byline/**",
+        "$TURBO_ROOT$/apps/webapp/src/ui/byline/**",
+        "$TURBO_ROOT$/apps/webapp/src/ui/utils/**",
+        "$TURBO_ROOT$/apps/webapp/vite.config.ts"
+      ]
+    },
     "@byline/webapp#test": {
       "dependsOn": ["^build"],
       "outputs": []
