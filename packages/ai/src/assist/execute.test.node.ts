@@ -534,6 +534,188 @@ describe('runAiAssist', () => {
   })
 })
 
+describe('runAiAssist — failure causes', () => {
+  const SECRET_DETAIL = 'upstream said: invalid x-api-key sk-test-123 for "Original title text"'
+
+  class FakeSdkError extends Error {
+    status = 401
+    code = 'authentication_error'
+    requestID = 'req_123'
+    headers = { 'x-secret-header': 'HEADER-VALUE' }
+    constructor(message: string) {
+      super(message)
+      this.name = 'FakeSdkError'
+    }
+  }
+
+  it('logs the cause of a provider failure and returns only the generic message', async () => {
+    const { provider } = fakeProvider({
+      async writePlainFields() {
+        throw new FakeSdkError(SECRET_DETAIL)
+      },
+    })
+    const deps = makeDeps(provider)
+    const events = await collect(runAiAssist(request({ targets: ['title', 'summary'] }), deps))
+
+    expect(ofType(events, 'failed')).toEqual([
+      {
+        type: 'failed',
+        path: 'title',
+        code: 'provider-error',
+        message: 'The AI provider request failed.',
+      },
+      {
+        type: 'failed',
+        path: 'summary',
+        code: 'provider-error',
+        message: 'The AI provider request failed.',
+      },
+    ])
+    const sent = JSON.stringify(events)
+    for (const forbidden of ['upstream said', 'sk-test-123', 'FakeSdkError', 'req_123', '401']) {
+      expect(sent).not.toContain(forbidden)
+    }
+
+    expect(deps.errors).toEqual([
+      {
+        message: 'ai assist unit failed',
+        fields: {
+          collectionPath: 'pages',
+          provider: 'anthropic',
+          model: 'model-a',
+          unit: 1,
+          paths: ['title', 'summary'],
+          code: 'provider-error',
+          errorName: 'FakeSdkError',
+          errorMessage: SECRET_DETAIL,
+          status: 401,
+          errorCode: 'authentication_error',
+          requestId: 'req_123',
+        },
+      },
+    ])
+    // The run's own record is unchanged and still written once.
+    expect(deps.logs).toHaveLength(1)
+    expect(deps.logs[0]?.fields).toMatchObject({ results: 0, failed: 2 })
+  })
+
+  it('logs no prompt, API key, document content or SDK error fields with the cause', async () => {
+    const { provider } = fakeProvider({
+      async editTextNodes() {
+        throw new FakeSdkError('overloaded')
+      },
+    })
+    const deps = makeDeps(provider)
+    const instruction = 'SECRET-INSTRUCTION-TEXT rewrite'
+    await collect(runAiAssist(request({ instruction, targets: ['body'] }), deps))
+
+    expect(deps.errors).toHaveLength(1)
+    const text = JSON.stringify(deps.errors)
+    for (const forbidden of [
+      'SECRET-INSTRUCTION-TEXT',
+      'test-key',
+      'Body first',
+      'HEADER-VALUE',
+      'stack',
+    ]) {
+      expect(text).not.toContain(forbidden)
+    }
+  })
+
+  it('bounds the logged message', async () => {
+    const { provider } = fakeProvider({
+      async editTextNodes() {
+        throw new Error('x'.repeat(5000))
+      },
+    })
+    const deps = makeDeps(provider)
+    await collect(runAiAssist(request({ targets: ['body'] }), deps))
+    expect(deps.errors[0]?.fields.errorMessage).toHaveLength(500)
+  })
+
+  it('logs the cause when a rich-text create fails', async () => {
+    const { provider } = fakeProvider({
+      async createRichText() {
+        throw new Error('bad structure')
+      },
+    })
+    const deps = makeDeps(provider)
+    const events = await collect(runAiAssist(request({ mode: 'create', targets: ['body'] }), deps))
+    expect(ofType(events, 'failed')).toEqual([
+      {
+        type: 'failed',
+        path: 'body',
+        code: 'generation-failed',
+        message: 'The content could not be generated.',
+      },
+    ])
+    expect(deps.errors[0]?.fields).toMatchObject({
+      code: 'generation-failed',
+      paths: ['body'],
+      errorName: 'Error',
+      errorMessage: 'bad structure',
+    })
+  })
+
+  it('logs the cause when the over-length retry fails', async () => {
+    let attempt = 0
+    const { provider } = fakeProvider({
+      async writePlainFields(_call, input) {
+        attempt++
+        if (attempt > 1) throw new Error('retry refused')
+        return {
+          values: input.fields.map((f) => ({ alias: f.alias, text: 'x'.repeat(5000) })),
+          usage: { inputTokens: 1, outputTokens: 1 },
+        }
+      },
+    })
+    const deps = makeDeps(provider)
+    const events = await collect(runAiAssist(request({ targets: ['summary'] }), deps))
+    expect(ofType(events, 'failed').map((f) => [f.path, f.code])).toEqual([
+      ['summary', 'provider-error'],
+    ])
+    expect(deps.errors.map((e) => e.fields.errorMessage)).toEqual(['retry refused'])
+  })
+
+  it('does not log a cancelled run or a model response that fails its checks', async () => {
+    const controller = new AbortController()
+    const aborting = fakeProvider({
+      async editTextNodes() {
+        controller.abort()
+        throw new DOMException('The operation was aborted.', 'AbortError')
+      },
+    })
+    const aborted = makeDeps(aborting.provider, { signal: controller.signal })
+    await collect(runAiAssist(request({ targets: ['body'] }), aborted))
+    expect(aborted.errors).toEqual([])
+
+    const uncovered = fakeProvider({
+      async editTextNodes() {
+        return { edits: [], usage: { inputTokens: 1, outputTokens: 1 } }
+      },
+    })
+    const deps = makeDeps(uncovered.provider)
+    const events = await collect(runAiAssist(request({ targets: ['body'] }), deps))
+    expect(ofType(events, 'failed').map((f) => f.code)).toEqual(['coverage'])
+    expect(deps.errors).toEqual([])
+  })
+
+  it('records the cause through info when the logger has no error method', async () => {
+    const { provider } = fakeProvider({
+      async editTextNodes() {
+        throw new Error('stream ended unexpectedly')
+      },
+    })
+    const logs: Array<{ fields: Record<string, unknown>; message: string }> = []
+    const deps = makeDeps(provider, {
+      logger: { info: (fields, message) => logs.push({ fields, message }) },
+    })
+    await collect(runAiAssist(request({ targets: ['body'] }), deps))
+    expect(logs.map((entry) => entry.message)).toEqual(['ai assist unit failed', 'ai assist run'])
+    expect(logs[0]?.fields.errorMessage).toBe('stream ended unexpectedly')
+  })
+})
+
 describe('runAiAssist — editorial block labels', () => {
   it('sends nothing of a block label to the provider', async () => {
     const { provider, calls } = fakeProvider()

@@ -141,11 +141,14 @@ export function fakeProvider(overrides: Partial<AiAssistProvider> = {}) {
   return { provider, calls }
 }
 
+type LogEntry = { fields: Record<string, unknown>; message: string }
+
 export function makeDeps(
   provider: AiAssistProvider,
   overrides: Partial<RunAiAssistDeps> = {}
-): RunAiAssistDeps & { logs: Array<{ fields: Record<string, unknown>; message: string }> } {
-  const logs: Array<{ fields: Record<string, unknown>; message: string }> = []
+): RunAiAssistDeps & { logs: LogEntry[]; errors: LogEntry[] } {
+  const logs: LogEntry[] = []
+  const errors: LogEntry[] = []
   return {
     definition,
     policy: {
@@ -153,9 +156,13 @@ export function makeDeps(
       defaultModel: { provider: 'anthropic', model: 'model-a' },
     },
     apiKeys: { anthropic: 'test-key' },
-    logger: { info: (fields, message) => logs.push({ fields, message }) },
+    logger: {
+      info: (fields, message) => logs.push({ fields, message }),
+      error: (fields, message) => errors.push({ fields, message }),
+    },
     getProvider: () => provider,
     logs,
+    errors,
     ...overrides,
   }
 }

@@ -91,6 +91,59 @@ describe('resolveAiAssistModelChoice', () => {
   })
 })
 
+describe('resolveAiAssistPolicy — invalid AI_DEFAULT_PROVIDER', () => {
+  const env = { ANTHROPIC_API_KEY: 'key-a', OPENAI_API_KEY: 'key-o', AI_DEFAULT_PROVIDER: 'azure' }
+
+  it('offers no model and reports the configuration error', () => {
+    const policy = resolveAiAssistPolicy({}, env)
+    expect(policy.models).toEqual([])
+    expect(policy.defaultModel).toBeNull()
+    expect(policy.configError).toContain('AI_DEFAULT_PROVIDER')
+    expect(policy.configError).toContain('openai, google, anthropic')
+    // The value read is not repeated: it may be a secret pasted into the wrong variable.
+    expect(policy.configError).not.toContain('azure')
+  })
+
+  it('does not fall back to another provider, a configured list or a configured default', () => {
+    const policy = resolveAiAssistPolicy(
+      {
+        models: [{ provider: 'anthropic', model: 'a-1', label: 'A1' }],
+        defaultModel: { provider: 'anthropic', model: 'a-1' },
+      },
+      env
+    )
+    expect(policy.models).toEqual([])
+    expect(policy.defaultModel).toBeNull()
+  })
+
+  it('refuses every run without naming the cause to the editor', () => {
+    const policy = resolveAiAssistPolicy({}, env)
+    for (const requested of [undefined, { provider: 'anthropic' as const, model: 'a-1' }]) {
+      let thrown: unknown
+      try {
+        resolveAiAssistModelChoice(policy, requested)
+      } catch (error) {
+        thrown = error
+      }
+      expect(thrown).toBeInstanceOf(AiAssistRefusal)
+      expect((thrown as Error).message).toBe(
+        'The AI Assistant is not configured correctly on the server.'
+      )
+    }
+  })
+
+  it('treats an unset or empty value as the fallback provider, not as an error', () => {
+    for (const value of [undefined, '']) {
+      const policy = resolveAiAssistPolicy(
+        {},
+        { ANTHROPIC_API_KEY: 'key-a', OPENAI_API_KEY: 'key-o', AI_DEFAULT_PROVIDER: value }
+      )
+      expect(policy.configError).toBeUndefined()
+      expect(policy.defaultModel?.provider).toBe('openai')
+    }
+  })
+})
+
 describe('requiredAiAssistDocumentOperation', () => {
   const collection = { path: 'pages', fields: [] } as unknown as CollectionDefinition
   const singleton = {

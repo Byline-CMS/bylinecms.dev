@@ -9,13 +9,12 @@
 import { type CollectionDefinition, isSingleton } from '@byline/core'
 
 import {
+  AiConfigError,
   DEFAULT_MODELS,
-  DEFAULT_PROVIDER_ENV,
-  FALLBACK_DEFAULT_PROVIDER,
-  isProvider,
   PROVIDER_API_KEY_ENV,
   PROVIDER_MODELS,
   PROVIDERS,
+  readDefaultProvider,
 } from '../config/ai-config'
 import type { Provider } from '../@types'
 import type { AiAssistModelChoice, AiAssistModelOption } from './types'
@@ -25,6 +24,12 @@ import type { AiAssistModelChoice, AiAssistModelOption } from './types'
 export interface AiAssistPolicy {
   models: AiAssistModelOption[]
   defaultModel: AiAssistModelChoice | null
+  /**
+   * Set when the AI environment is misconfigured. `models` is then empty, so
+   * the assistant is not offered and a run is refused. Written for the
+   * server operator: log it, do not send it to the editor.
+   */
+  configError?: string
 }
 
 /**
@@ -56,11 +61,26 @@ const providerLabel = (provider: Provider) =>
  * configured one when usable, otherwise the default model of
  * `AI_DEFAULT_PROVIDER` when usable, otherwise the first usable model, or
  * `null` when none is usable.
+ *
+ * An `AI_DEFAULT_PROVIDER` value that is not a provider is a configuration
+ * error, the same one `getAiServerConfig()` throws. No model is offered and
+ * `configError` holds the reason, so the assistant is not offered for runs
+ * that the server configuration would then fail.
  */
 export function resolveAiAssistPolicy(
   config: { models?: AiAssistModelOption[]; defaultModel?: AiAssistModelChoice },
   env: NodeJS.ProcessEnv
 ): AiAssistPolicy {
+  let defaultProvider: Provider
+  try {
+    defaultProvider = readDefaultProvider(env)
+  } catch (error) {
+    if (error instanceof AiConfigError) {
+      return { models: [], defaultModel: null, configError: error.message }
+    }
+    throw error
+  }
+
   const configured =
     config.models ??
     PROVIDERS.flatMap(([provider]) =>
@@ -81,9 +101,6 @@ export function resolveAiAssistPolicy(
     return found ? { provider: found.provider, model: found.model } : null
   }
 
-  const envProvider = env[DEFAULT_PROVIDER_ENV]
-  const defaultProvider: Provider =
-    envProvider && isProvider(envProvider) ? envProvider : FALLBACK_DEFAULT_PROVIDER
   const first = models[0]
 
   const defaultModel =
@@ -103,6 +120,9 @@ export function resolveAiAssistModelChoice(
   policy: AiAssistPolicy,
   requested?: AiAssistModelChoice
 ): AiAssistModelChoice {
+  if (policy.configError != null) {
+    throw new AiAssistRefusal('The AI Assistant is not configured correctly on the server.')
+  }
   if (policy.models.length === 0) {
     throw new AiAssistRefusal('No AI model is available. Configure an API key for a provider.')
   }

@@ -50,13 +50,41 @@ export const PROVIDER_API_KEY_ENV: Record<Provider, string> = {
 }
 
 /** Environment variable naming the default provider. */
-export const DEFAULT_PROVIDER_ENV = 'AI_DEFAULT_PROVIDER'
+const DEFAULT_PROVIDER_ENV = 'AI_DEFAULT_PROVIDER'
 
 /** The provider used when `AI_DEFAULT_PROVIDER` is unset. */
-export const FALLBACK_DEFAULT_PROVIDER: Provider = 'openai'
+const FALLBACK_DEFAULT_PROVIDER: Provider = 'openai'
 
 export const isProvider = (value: string): value is Provider => {
   return value === 'openai' || value === 'google' || value === 'anthropic'
+}
+
+/**
+ * The AI environment is misconfigured. The message names the variable and
+ * the accepted values, never the value that was read.
+ */
+export class AiConfigError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AiConfigError'
+  }
+}
+
+/**
+ * Reads `AI_DEFAULT_PROVIDER`: the fallback when unset or empty, and an
+ * `AiConfigError` for any other value that is not a provider. The server
+ * configuration and the assistant's model policy both read it here, so they
+ * cannot disagree about a value.
+ */
+export const readDefaultProvider = (env: NodeJS.ProcessEnv): Provider => {
+  const value = env[DEFAULT_PROVIDER_ENV]
+  if (!value) return FALLBACK_DEFAULT_PROVIDER
+  if (isProvider(value)) return value
+  throw new AiConfigError(
+    `${DEFAULT_PROVIDER_ENV} is not a supported AI provider. Set it to one of: ${PROVIDERS.map(
+      ([provider]) => provider
+    ).join(', ')}, or leave it unset to use ${FALLBACK_DEFAULT_PROVIDER}.`
+  )
 }
 
 /**
@@ -88,7 +116,7 @@ type AiServerConfig = z.infer<typeof aiServerSchema>
 const initServerConfig = (): AiServerConfig =>
   aiServerSchema.parse({
     ai: {
-      defaultProvider: process.env[DEFAULT_PROVIDER_ENV] || FALLBACK_DEFAULT_PROVIDER,
+      defaultProvider: readDefaultProvider(process.env),
       openai: {
         apiKey: process.env[PROVIDER_API_KEY_ENV.openai] || '',
       },

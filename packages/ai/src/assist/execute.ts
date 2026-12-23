@@ -57,7 +57,15 @@ export interface RunAiAssistDeps {
   policy: AiAssistPolicy
   apiKeys: Partial<Record<Provider, string>>
   richTextToMarkdown?: RichTextToMarkdownFn
-  logger: { info(fields: Record<string, unknown>, message: string): void }
+  /**
+   * `info` records each run. `error` records the cause of a provider or
+   * unexpected failure, which the event stream never carries; without it the
+   * cause goes to `info`.
+   */
+  logger: {
+    info(fields: Record<string, unknown>, message: string): void
+    error?(fields: Record<string, unknown>, message: string): void
+  }
   signal?: AbortSignal
   /** Injected in tests. */
   getProvider?: typeof getAiAssistProvider
@@ -171,6 +179,8 @@ interface RunState {
   aliases: Map<string, string>
   usage: AiAssistUsage
   emit: (event: AiAssistEvent) => void
+  /** Records a failure's cause in the server log. */
+  logFailure: (fields: Record<string, unknown>) => void
 }
 
 class ProviderFailure extends Error {
@@ -224,6 +234,44 @@ function classify(
     return 'coverage'
   }
   return 'generation-failed'
+}
+
+const CAUSE_MESSAGE_CHARS = 500
+
+/**
+ * What the server log keeps of a thrown value: its name, a bounded message,
+ * and the status, code and request id a provider SDK error carries. The
+ * error object itself is not logged, because an SDK error also holds
+ * response headers and a response body.
+ */
+function describeCause(error: unknown): Record<string, unknown> {
+  const cause = error instanceof ProviderFailure ? error.cause : error
+  if (!(cause instanceof Error)) return { errorName: typeof cause }
+  const extra = cause as Error & { status?: unknown; code?: unknown; requestID?: unknown }
+  const out: Record<string, unknown> = {
+    errorName: cause.name,
+    errorMessage: cause.message.slice(0, CAUSE_MESSAGE_CHARS),
+  }
+  if (typeof extra.status === 'number') out.status = extra.status
+  if (typeof extra.code === 'string' || typeof extra.code === 'number') out.errorCode = extra.code
+  if (typeof extra.requestID === 'string') out.requestId = extra.requestID
+  return out
+}
+
+/**
+ * Logs the cause of a provider or unexpected failure. The `failed` event
+ * sent to the editor carries only the code and its fixed message. A
+ * cancelled run and a model response that fails its checks are expected
+ * outcomes and are not logged.
+ */
+function logFailure(
+  run: RunState,
+  scope: UnitScope,
+  error: unknown,
+  code: AiAssistFailureCode
+): void {
+  if (code === 'aborted' || error instanceof TextEditError) return
+  run.logFailure({ unit: scope.unit, paths: [...scope.pending], code, ...describeCause(error) })
 }
 
 /** One unit's view of the run: numbered events and its unfinished paths. */
@@ -310,7 +358,9 @@ async function retryOverLength(
     )
     values = res.values
   } catch (error) {
-    scope.fail(path, classify(run, error, 'provider-error'))
+    const code = classify(run, error, 'provider-error')
+    logFailure(run, scope, error, code)
+    scope.fail(path, code)
     return
   }
   const batch = checkPlainBatch([field.alias], values)
@@ -421,7 +471,9 @@ async function runUnit(run: RunState, unit: Unit, number: number): Promise<void>
   try {
     await unit.execute(scope)
   } catch (error) {
-    scope.failRemaining(classify(run, error, unit.providerCode))
+    const code = classify(run, error, unit.providerCode)
+    logFailure(run, scope, error, code)
+    scope.failRemaining(code)
   } finally {
     scope.failRemaining(isAborted(run) ? 'aborted' : 'generation-failed')
   }
@@ -578,6 +630,19 @@ async function* execute(
       else if (event.type === 'skipped') counts.skipped++
       else if (event.type === 'failed') counts.failed++
       queue.push(event)
+    },
+    logFailure: (fields) => {
+      const logger = deps.logger
+      const record = logger.error?.bind(logger) ?? logger.info.bind(logger)
+      record(
+        {
+          collectionPath: prepared.request.collectionPath,
+          provider: prepared.choice.provider,
+          model: prepared.choice.model,
+          ...fields,
+        },
+        'ai assist unit failed'
+      )
     },
   }
 

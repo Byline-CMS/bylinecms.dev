@@ -314,6 +314,7 @@
     "packages/ai/src/assistant/session.ts|type|AiAssistantRunInput",
     "packages/ai/src/assistant/session.ts|type|FieldRunCode",
     "packages/ai/src/assistant/session.ts|type|FieldRunStatus",
+    "packages/ai/src/config/ai-config.ts|export|isProvider",
     "packages/ai/src/i18n/index.ts|export|aiBundledLocales",
     "packages/ai/src/index.ts|export|DEFAULT_MODELS",
     "packages/ai/src/index.ts|export|PROVIDERS",
