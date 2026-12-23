@@ -188,6 +188,32 @@ describe('Byline dependency compatibility', () => {
     )
   })
 
+  it('writes its pinned nitro version only into a host that declares none', async () => {
+    const pinned = DEP_SPECS.find((spec) => spec.name === 'nitro')?.version
+    expect(pinned).toBeDefined()
+
+    const fresh = createTestContext({ examples: false })
+    contexts.push(fresh)
+    writeFileSync(fresh.resolve('package.json'), '{"dependencies":{}}\n')
+    const freshPlan = await depsPhase.plan(fresh)
+    expect(freshPlan.commands.flatMap((command) => command.args)).toContain(`nitro@${pinned}`)
+
+    // A host created by TanStack Start declares its own nitro. That spec is
+    // the host's choice and stays as it is.
+    for (const own of ['npm:nitro-nightly@latest', '3.0.1-alpha.2']) {
+      const ctx = createTestContext({ examples: false })
+      contexts.push(ctx)
+      writeFileSync(
+        ctx.resolve('package.json'),
+        `${JSON.stringify({ dependencies: { nitro: own } }, null, 2)}\n`
+      )
+      const plan = await depsPhase.plan(ctx)
+      const args = plan.commands.flatMap((command) => command.args)
+      expect(args.filter((arg) => arg.startsWith('nitro@'))).toEqual([])
+      expect(findMissingBylineDeps(ctx)?.map((spec) => spec.name)).not.toContain('nitro')
+    }
+  })
+
   it('plans only MySQL database packages for a MySQL example installation', async () => {
     const ctx = createTestContext({ dbAdapter: 'mysql', examples: true })
     contexts.push(ctx)

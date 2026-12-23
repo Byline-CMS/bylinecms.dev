@@ -75,7 +75,8 @@
         "$TURBO_ROOT$/apps/webapp/src/routes/_byline/**",
         "$TURBO_ROOT$/apps/webapp/src/ui/byline/**",
         "$TURBO_ROOT$/apps/webapp/src/ui/utils/**",
-        "$TURBO_ROOT$/apps/webapp/vite.config.ts"
+        "$TURBO_ROOT$/apps/webapp/vite.config.ts",
+        "$TURBO_ROOT$/apps/webapp/package.json"
       ]
     },
     "@byline/webapp#test": {

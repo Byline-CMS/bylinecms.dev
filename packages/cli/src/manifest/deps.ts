@@ -194,9 +194,9 @@ export const DEP_SPECS: readonly DepSpec[] = [
   },
   {
     name: 'nitro',
-    version: '3.0.261029-rc',
+    version: '3.0.26122300',
     group: 'runtime',
-    note: 'Nitro plugin that drives TanStack Start SSR builds (vite.config.ts plugin); pinned exactly to the release Byline is tested against, because Nitro release candidates change behaviour between builds. Applies only when the host declares no `nitro`: the deps phase keeps any spec the host already declares, so a host scaffolded by TanStack Start keeps its `nitro-nightly` alias. vite.config.ts disables srvx FastResponse through bylineNitroFeatures() (h3js/srvx#343)',
+    note: 'Nitro plugin that drives TanStack Start SSR builds (vite.config.ts plugin); pinned exactly to the version the reference application and its test suites run on, because Nitro 3 builds change behaviour between releases; manifest/nitro-pin.test.ts fails when the two differ. Applies only when the host declares no `nitro`: the deps phase keeps any spec the host already declares, so a host scaffolded by TanStack Start keeps its `nitro-nightly` alias. vite.config.ts disables srvx FastResponse through bylineNitroFeatures() (h3js/srvx#343)',
   },
 
   // ---- Dev ---------------------------------------------------------------
