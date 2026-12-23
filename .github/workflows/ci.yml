@@ -106,6 +106,10 @@ jobs:
       # Pack every publishable package without writing a tarball and fail if a
       # test or story file would be published. Needs the build output above.
       - run: pnpm check:package-contents
+      # Install each SQL storage adapter alone from packed tarballs, fail if the
+      # admin interface, React or an editor dependency arrives with it, and
+      # load its root and /admin entry points from the installed copy.
+      - run: pnpm check:adapter-install
       # Source guards and emitted CSS order, including the TS helper on Node 22.
       - run: pnpm --filter @byline/ui test:css-build
 

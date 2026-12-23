@@ -23,6 +23,7 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint --continue",
     "knip": "knip --no-config-hints",
+    "check:adapter-install": "node scripts/check-adapter-install.mjs",
     "check:package-contents": "node scripts/check-package-contents.mjs",
     "knip:exports": "node scripts/check-public-exports.mjs",
     "knip:exports:update": "node scripts/check-public-exports.mjs --update",
