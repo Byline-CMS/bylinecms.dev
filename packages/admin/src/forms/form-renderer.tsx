@@ -17,7 +17,7 @@ import cx from 'clsx'
 
 import { useBylineFieldServices } from '../fields/field-services-context'
 import { FormAssistantBoundary } from './form-assistant'
-import { FormProvider, useFieldValue, useFormContext } from './form-context'
+import { FormProvider, useFieldValue, useFormMeta } from './form-context'
 import { FormLayout } from './form-layout'
 import { NavigationGuardModal, SystemFieldsConfirmModal, UnsavedChangesModal } from './form-modals'
 import {
@@ -270,10 +270,12 @@ const FormContent = ({
 }) => {
   // Field state now reaches the submission hook and the layout walk directly;
   // FormContent keeps only what its own chrome needs.
-  const { hasChanges: hasChangesFn, subscribeMeta } = useFormContext()
   const { t } = useTranslation('byline-admin')
 
-  const [hasChanges, setHasChanges] = useState(hasChangesFn())
+  // Read through the store hook, not a state snapshot filled from an effect: a
+  // field that writes while mounting does so before this component's effects
+  // run, and a subscription made afterwards would have missed that change.
+  const { hasChanges } = useFormMeta()
   const [statusBusy, setStatusBusy] = useState(false)
   // Block-only "save first" guard. Set true when the editor triggers a
   // guarded action (status change, duplicate, copy-to-locale) while the form
@@ -377,10 +379,6 @@ const FormContent = ({
     workflowStatuses,
     nextStatus
   )
-
-  useEffect(() => {
-    return subscribeMeta(() => setHasChanges(hasChangesFn()))
-  }, [subscribeMeta, hasChangesFn])
 
   // One save at a time: validate -> upload -> (confirm) -> submit. Admission is
   // decided synchronously inside the hook, so two Saves in the same turn cannot
