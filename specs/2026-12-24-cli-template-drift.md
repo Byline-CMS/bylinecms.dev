@@ -1,6 +1,6 @@
 # CLI template drift
 
-Status: in progress. Plan for a coordinated run, 24 December 2026.
+Status: checkpoints 1 to 4 are implemented and reviewed. Checkpoint 5, the clean install, has not been run and waits for the owner's authorisation. Plan for a coordinated run, 24 December 2026.
 
 This document plans the CLI work that [the package review](./2026-12-23-package-review.md) left under phase 6: bring the files the CLI installs into a host back into line with the reference application, and make the remaining differences deliberate and recorded. It is to ship with the 7.2 release.
 
@@ -58,3 +58,22 @@ This needs a new scratch database and a network install, so it waits for the own
 - `pnpm --filter @byline/cli test`, `typecheck`, `knip`, `knip:exports`, `docs:check`.
 - `pnpm --filter @byline/cli test:integration` after checkpoint 4.
 - The clean install of checkpoint 5.
+
+## Outcome — 24 December 2026
+
+| Checkpoint | Commits | Result |
+| --- | --- | --- |
+| 1. Layer order in the Vite config | `16e2d794`, `34a96c3a`, `a3b4d80d` | Approved after two rounds of review. |
+| 2. The `nitro` version | `0e88cc6b` | Approved. The pin is `3.0.26122300` and a test ties it to the reference application's version. |
+| 3. The documentation importer | `a0bfe509`, `05d60f87` | Approved. Eleven files are byte-equal copies of the reference application's. |
+| 4. The remaining unreviewed templates | `4e35d8b0` | Approved. The manifest has 84 `exact`, 52 `forked` and 11 `template-only` entries, and none `unreviewed`. |
+| 5. Clean install | — | Not run. |
+
+The full gate set passed on `4e35d8b0`: build, `byline:generate:check`, `docs:check`, typecheck, knip, `knip:exports`, `test:scripts`, `check:package-contents`, `check:adapter-install`, `pnpm test` and `pnpm test:integration`.
+
+Findings that this work did not act on:
+
+- On `nitro` `3.0.26122300` the built-server status check passes without the workaround in `bylineNitroFeatures()`: `test:built-server-status --expect-regression` now fails. The workaround can probably be removed under issue #112. A host that keeps an older `nitro` still needs it.
+- The scaffolded `docs/hooks.ts` and `media/schema.ts` log document and upload payloads on every write, as worked examples. The reviewer recommends that a scaffolded host does not log them by default.
+- The scaffolded importer reads image files and fetches image URLs named in the Markdown it imports. The documentation does not yet say that import sources must be trusted.
+- Nothing checks that the two scaffolded `generated/collection-types.ts` files are current for the scaffolded schemas. The clean install should run `byline:generate:check` in the installed host.
