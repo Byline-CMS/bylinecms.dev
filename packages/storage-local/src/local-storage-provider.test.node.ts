@@ -444,3 +444,42 @@ describe('storage-local writes', () => {
     })
   })
 })
+
+describe('storage paths stay inside the upload directory', () => {
+  it.each(['../outside.txt', 'a/../../outside.txt', '..'])(
+    'refuses %j for every operation without touching the filesystem',
+    async (storagePath) => {
+      const { provider, uploadDir } = freshProvider()
+      const outside = path.resolve(uploadDir, storagePath)
+      const refusal = { code: ErrorCodes.STORAGE }
+
+      await expect(provider.delete(storagePath)).rejects.toMatchObject(refusal)
+      await expect(provider.download?.(storagePath)).rejects.toMatchObject(refusal)
+      await expect(provider.head?.(storagePath)).rejects.toMatchObject(refusal)
+      await expect(provider.exists?.(storagePath)).rejects.toMatchObject(refusal)
+      await expect(provider.move?.(storagePath, 'inside.txt')).rejects.toMatchObject(refusal)
+      await expect(
+        provider.upload(Buffer.from('x'), {
+          filename: 'x.txt',
+          mimeType: 'text/plain',
+          size: 1,
+          targetStoragePath: storagePath,
+        })
+      ).rejects.toMatchObject(refusal)
+      expect(fs.existsSync(outside) && fs.statSync(outside).isFile()).toBe(false)
+    }
+  )
+
+  it('still serves a nested path that mentions dots without climbing', async () => {
+    const { provider } = freshProvider()
+    const stored = await provider.upload(Buffer.from('ok'), {
+      filename: 'x.txt',
+      mimeType: 'text/plain',
+      size: 2,
+      targetStoragePath: 'a/b..c/./x.txt',
+    })
+    expect(await provider.exists?.(stored.storagePath)).toBe(true)
+    // A leading slash is still a key under the upload directory.
+    expect(await provider.exists?.('/a/b..c/x.txt')).toBe(true)
+  })
+})

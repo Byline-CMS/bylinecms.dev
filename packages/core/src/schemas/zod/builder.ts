@@ -3,6 +3,7 @@ import * as z from 'zod'
 import { REQUIRED_WORKFLOW_STATUSES } from '../../@types/index.js'
 import { getCollectionDefinition } from '../../config/config.js'
 import { CONTENT_HASH_PATTERN, STORAGE_VALIDATOR_LIMITS } from '../../storage/content-hash.js'
+import { isContainedStoragePath } from '../../storage/storage-path.js'
 import type {
   CodeField,
   CollectionDefinition,
@@ -14,6 +15,12 @@ import type {
 } from '../../@types/index.js'
 
 // Helper function to apply custom validation rules
+// A stored file's location is handed back to the storage provider on later
+// reads, so it must stay inside the provider's root.
+const storagePathSchema = z
+  .string()
+  .refine(isContainedStoragePath, { message: 'Storage path must not leave the storage root' })
+
 const applyValidationRules = (schema: z.ZodType, rules: ValidationRule[]): z.ZodType => {
   return rules.reduce((acc, rule) => {
     switch (rule.type) {
@@ -206,7 +213,7 @@ export const fieldToZodSchema = (field: Field, strict = true): z.ZodType => {
           mimeType: z.string(),
           fileSize: z.number(),
           storageProvider: z.string(),
-          storagePath: z.string(),
+          storagePath: storagePathSchema,
           storageUrl: z.string().nullable().optional(),
           // Content identity: absent when unknown, never an empty string.
           fileHash: z.string().regex(CONTENT_HASH_PATTERN).nullable().optional(),
@@ -222,6 +229,12 @@ export const fieldToZodSchema = (field: Field, strict = true): z.ZodType => {
           imageFormat: z.string().nullable().optional(),
           processingStatus: z.enum(['pending', 'processing', 'complete', 'failed']),
           thumbnailGenerated: z.boolean().optional(),
+          // Only the stored location is constrained here; the rest of a
+          // variant passes through as before.
+          variants: z
+            .array(z.object({ storagePath: storagePathSchema }).passthrough())
+            .nullable()
+            .optional(),
         })
         .passthrough()
       break

@@ -46,6 +46,38 @@ describe('collection Zod schemas', () => {
     expect(parsed.fields.download?.fileSize).toBe(4096)
   })
 
+  it.each(['../outside.pdf', 'assets/../../outside.pdf', 'assets\\..\\outside.pdf', 'a\0b'])(
+    'rejects a stored file location that leaves the storage root: %j',
+    (storagePath) => {
+      const fields = createCollectionSchemas(Assets).fields
+      expect(
+        fields.safeParse({ ...fieldsFixture, download: { ...fieldsFixture.download, storagePath } })
+          .success
+      ).toBe(false)
+      expect(
+        fields.safeParse({
+          ...fieldsFixture,
+          download: { ...fieldsFixture.download, variants: [{ name: 'thumb', storagePath }] },
+        }).success
+      ).toBe(false)
+    }
+  )
+
+  it.each(['assets/report.pdf', 'assets/2026/my report (v2)..final.pdf', '', '/leading/slash.pdf'])(
+    'accepts the stored file location %j',
+    (storagePath) => {
+      const result = createCollectionSchemas(Assets).fields.safeParse({
+        ...fieldsFixture,
+        download: {
+          ...fieldsFixture.download,
+          storagePath,
+          variants: [{ name: 'thumb', storagePath, width: 10 }],
+        },
+      })
+      expect(result.success).toBe(true)
+    }
+  )
+
   it('rejects null for a required single relation in the strict fields schema', () => {
     const result = createCollectionSchemas(Assets).fields.safeParse({
       ...fieldsFixture,

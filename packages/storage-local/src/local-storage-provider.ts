@@ -159,12 +159,33 @@ class LocalStorageProvider implements IStorageProvider {
     this.baseUrl = config.baseUrl.endsWith('/') ? config.baseUrl.slice(0, -1) : config.baseUrl
   }
 
+  /**
+   * Resolve a storage path to a file under the upload directory.
+   *
+   * A storage path arrives from a persisted document, so it is not trusted to
+   * be one this provider generated. A path that resolves outside the upload
+   * directory is refused before any filesystem call.
+   */
+  private absolutePath(storagePath: string): string {
+    const root = path.resolve(this.uploadDir)
+    // `join`, not `resolve`: a key with a leading slash stays under the root,
+    // as it always has, rather than being read as an absolute path.
+    const resolved = path.join(root, storagePath)
+    if (resolved !== root && !resolved.startsWith(root + path.sep)) {
+      throw ERR_STORAGE({
+        message: 'Storage path resolves outside the upload directory.',
+        details: { provider: 'local', reason: 'path-outside-root' },
+      })
+    }
+    return resolved
+  }
+
   async upload(
     stream: NodeJS.ReadableStream | Buffer,
     options: UploadFileOptions
   ): Promise<StoredFileLocation> {
     const storagePath = options.targetStoragePath ?? (await this.availableStoragePath(options))
-    const absolutePath = path.join(this.uploadDir, storagePath)
+    const absolutePath = this.absolutePath(storagePath)
 
     // Ensure the target directory exists.
     fs.mkdirSync(path.dirname(absolutePath), { recursive: true })
@@ -213,7 +234,7 @@ class LocalStorageProvider implements IStorageProvider {
   }
 
   async delete(storagePath: string): Promise<void> {
-    const absolutePath = path.join(this.uploadDir, storagePath)
+    const absolutePath = this.absolutePath(storagePath)
     try {
       await fs.promises.unlink(absolutePath)
     } catch (err: unknown) {
@@ -225,8 +246,8 @@ class LocalStorageProvider implements IStorageProvider {
   }
 
   async move(fromPath: string, toPath: string): Promise<StoredFileLocation> {
-    const fromAbsolute = path.join(this.uploadDir, fromPath)
-    const toAbsolute = path.join(this.uploadDir, toPath)
+    const fromAbsolute = this.absolutePath(fromPath)
+    const toAbsolute = this.absolutePath(toPath)
 
     // Ensure the target directory exists.
     fs.mkdirSync(path.dirname(toAbsolute), { recursive: true })
@@ -385,7 +406,7 @@ class LocalStorageProvider implements IStorageProvider {
     }
     options?.signal?.throwIfAborted()
 
-    const absolutePath = path.join(this.uploadDir, storagePath)
+    const absolutePath = this.absolutePath(storagePath)
     let handle: fs.promises.FileHandle
     try {
       handle = await fs.promises.open(absolutePath, 'r')
@@ -420,7 +441,7 @@ class LocalStorageProvider implements IStorageProvider {
   }
 
   async head(storagePath: string): Promise<StoredObjectHead | null> {
-    const absolutePath = path.join(this.uploadDir, storagePath)
+    const absolutePath = this.absolutePath(storagePath)
     try {
       const stats = await fs.promises.stat(absolutePath, { bigint: true })
       return { validator: statValidator(stats), size: Number(stats.size) }
@@ -431,7 +452,7 @@ class LocalStorageProvider implements IStorageProvider {
   }
 
   async exists(storagePath: string): Promise<boolean> {
-    const absolutePath = path.join(this.uploadDir, storagePath)
+    const absolutePath = this.absolutePath(storagePath)
     try {
       await fs.promises.access(absolutePath, fs.constants.F_OK)
       return true
