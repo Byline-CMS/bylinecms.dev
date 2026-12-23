@@ -43,7 +43,7 @@ const manifest = JSON.parse(
 const entries = Object.entries(manifest.templates)
 
 /** The exact number of `unreviewed` entries. Lower it as entries are reviewed. */
-const UNREVIEWED_COUNT = 51
+const UNREVIEWED_COUNT = 0
 
 function listTemplates(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

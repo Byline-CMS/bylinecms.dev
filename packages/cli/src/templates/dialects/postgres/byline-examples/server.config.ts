@@ -103,7 +103,7 @@ async function buildBylineCore(): Promise<BylineCore<AdminStore>> {
   const adminStore = createAdminStore(db.drizzle)
 
   // Built-in JWT session provider. Signing secret comes from the
-  // environment — see `.env.local.example`. Phase 5 uses HS256 with Byline's
+  // environment — see `.env.local.example`. It uses HS256 with Byline's
   // default TTLs (15-minute access, 30-day refresh). Alternative providers
   // (Lucia, better-auth, WorkOS, Clerk, institutional SSO) can be dropped
   // in here by implementing the `SessionProvider` interface from

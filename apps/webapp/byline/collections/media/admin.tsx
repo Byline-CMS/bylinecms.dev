@@ -114,14 +114,6 @@ export const MediaAdmin: CollectionAdminConfig = defineAdmin(Media, {
   listView: MediaListView,
 
   /**
-   * Group name for organising this collection in the admin sidebar navigation.
-   *
-   * @example
-   * group: 'Assets',
-   */
-  // group: undefined,
-
-  /**
    * Per-field rendering overrides, keyed by field name. Use to supply custom
    * UI component slots for a specific field without affecting placement.
    * Placement is controlled exclusively through the layout primitives below.

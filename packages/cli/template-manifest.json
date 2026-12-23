@@ -2,40 +2,45 @@
   "description": "Every file under src/templates, classified against the reference application. See src/lib/template-manifest.test.ts.",
   "templates": {
     "byline-examples/admin.config.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/admin.config.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/admin.config.ts",
+      "reason": "Registers only the scaffolded collections and no block admin configuration, defines one dashboard group, and registers the default rich-text editor site-wide."
     },
     "byline-examples/blocks/photo-block.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/blocks/photo-block.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/blocks/photo-block.ts",
+      "reason": "Omits the tailored caption editor, whose block admin configuration is not scaffolded."
     },
     "byline-examples/blocks/richtext-block.ts": {
       "status": "exact",
       "reference": "apps/webapp/byline/blocks/richtext-block.ts"
     },
     "byline-examples/collection-types.contract.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/collection-types.contract.ts"
     },
     "byline-examples/collections/docs/admin.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/docs/admin.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/docs/admin.tsx",
+      "reason": "Leaves the preview link as a commented example, because it depends on the host's public routes, which are not scaffolded."
     },
     "byline-examples/collections/docs/components/.gitkeep": {
       "status": "exact",
       "reference": "apps/webapp/byline/collections/docs/components/.gitkeep"
     },
     "byline-examples/collections/docs/hooks.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/docs/hooks.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/docs/hooks.ts",
+      "reason": "Keeps search indexing and logs each lifecycle event as a worked example; the reference application's hooks also invalidate its data cache, which is not scaffolded."
     },
     "byline-examples/collections/docs/index.ts": {
       "status": "exact",
       "reference": "apps/webapp/byline/collections/docs/index.ts"
     },
     "byline-examples/collections/docs/schema.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/docs/schema.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/docs/schema.ts",
+      "reason": "Comments name no database engine, because the same template serves PostgreSQL and MySQL hosts. The template offers only the two scaffolded blocks."
     },
     "byline-examples/collections/index.ts": {
       "status": "forked",
@@ -43,16 +48,18 @@
       "reason": "The reference application registers a Videos collection that is not scaffolded."
     },
     "byline-examples/collections/media/admin.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/media/admin.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/media/admin.tsx",
+      "reason": "Assigns no dashboard group, because the template does not define the one the reference application uses, and omits the picker sort example."
     },
     "byline-examples/collections/media/components/media-list-view.module.css": {
       "status": "exact",
       "reference": "apps/webapp/byline/collections/media/components/media-list-view.module.css"
     },
     "byline-examples/collections/media/components/media-list-view.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/media/components/media-list-view.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/media/components/media-list-view.tsx",
+      "reason": "Uses English strings in place of the media collection's own translation namespace, which is not scaffolded."
     },
     "byline-examples/collections/media/components/media-thumbnail.module.css": {
       "status": "exact",
@@ -70,8 +77,9 @@
       "reference": "apps/webapp/byline/collections/media/index.ts"
     },
     "byline-examples/collections/media/schema.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/media/schema.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/media/schema.ts",
+      "reason": "Comments name no database engine, because the same template serves PostgreSQL and MySQL hosts. The template keeps an inline upload-hook example that the reference application carries on a field the template omits."
     },
     "byline-examples/collections/news-categories/admin.tsx": {
       "status": "forked",
@@ -90,12 +98,14 @@
       "reference": "apps/webapp/byline/collections/news-categories/index.ts"
     },
     "byline-examples/collections/news-categories/schema.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/news-categories/schema.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/news-categories/schema.ts",
+      "reason": "Comments name no database engine, because the same template serves PostgreSQL and MySQL hosts."
     },
     "byline-examples/collections/news/admin.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/news/admin.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/news/admin.tsx",
+      "reason": "Leaves the preview link as a commented example, omits the attachment tab, and shows a per-field editor override that the reference application registers site-wide."
     },
     "byline-examples/collections/news/components/.gitkeep": {
       "status": "exact",
@@ -113,12 +123,14 @@
       "reference": "apps/webapp/byline/collections/news/index.ts"
     },
     "byline-examples/collections/news/schema.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/news/schema.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/news/schema.ts",
+      "reason": "Comments name no database engine, because the same template serves PostgreSQL and MySQL hosts. The template omits the attachment field."
     },
     "byline-examples/collections/pages/admin.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/pages/admin.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/pages/admin.tsx",
+      "reason": "Builds the preview locale prefix inline, because the reference application's public routing helper is not scaffolded, and omits the feature-image column."
     },
     "byline-examples/collections/pages/components/.gitkeep": {
       "status": "exact",
@@ -132,12 +144,14 @@
       "reference": "apps/webapp/byline/collections/pages/index.ts"
     },
     "byline-examples/collections/pages/schema.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/pages/schema.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/pages/schema.ts",
+      "reason": "Comments name no database engine, because the same template serves PostgreSQL and MySQL hosts. The template offers only the two scaffolded blocks and builds the document path inline."
     },
     "byline-examples/collections/server-hooks.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/server-hooks.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/server-hooks.ts",
+      "reason": "Registers hooks only for docs. The reference application's other collection hooks invalidate its data cache, which is not scaffolded."
     },
     "byline-examples/components/length-indicator.tsx": {
       "status": "exact",
@@ -152,7 +166,7 @@
       "reference": "apps/webapp/byline/components/summary-length.module.css"
     },
     "byline-examples/components/summary-length.tsx": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/components/summary-length.tsx"
     },
     "byline-examples/fields/lexical-richtext-compact-admin.tsx": {
@@ -169,24 +183,29 @@
       "reference": "apps/webapp/byline/fields/published-on-field.ts"
     },
     "byline-examples/generated/collection-types.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/generated/collection-types.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/generated/collection-types.ts",
+      "reason": "Generated from the scaffolded collections, which are a subset of the reference application's."
     },
     "byline-examples/i18n.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/i18n.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/i18n.ts",
+      "reason": "Omits the media collection's own translation namespace, which is not scaffolded."
     },
     "byline-examples/locales.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/locales.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/locales.ts",
+      "reason": "Lists the scaffold's starting locales, which are fewer than the reference application's, and omits comments about its public site."
     },
     "byline-examples/public.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/public.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/public.ts",
+      "reason": "Exports only what scaffolded code consumes; the reference application also exports values for its public site."
     },
     "byline-examples/routes.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/routes.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/routes.ts",
+      "reason": "Comments omit the reference application's analytics ingress, which is not scaffolded."
     },
     "byline-examples/scripts/generate-types.ts": {
       "status": "exact",
@@ -258,8 +277,9 @@
       "reason": "The template also seeds the site settings singleton."
     },
     "byline-examples/seeds/docs.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/seeds/docs.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/seeds/docs.ts",
+      "reason": "Seeds only the two scaffolded block types."
     },
     "byline-examples/seeds/news-categories.ts": {
       "status": "exact",
@@ -282,55 +302,63 @@
       "reference": "apps/webapp/byline/singletons/site-settings/schema.ts"
     },
     "byline/admin.config.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/admin.config.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/admin.config.ts",
+      "reason": "The minimal scaffold registers no example collections, blocks or hooks. It registers the default rich-text editor."
     },
     "byline/async-hooks.browser.ts": {
       "status": "exact",
       "reference": "apps/webapp/byline/async-hooks.browser.ts"
     },
     "byline/collection-types.contract.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/collection-types.contract.ts"
     },
     "byline/collections/index.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/index.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/index.ts",
+      "reason": "The minimal scaffold registers no example collections, blocks or hooks."
     },
     "byline/collections/server-hooks.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/collections/server-hooks.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/server-hooks.ts",
+      "reason": "The minimal scaffold registers no example collections, blocks or hooks."
     },
     "byline/generated/collection-types.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/generated/collection-types.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/generated/collection-types.ts",
+      "reason": "Generated from the minimal scaffold, which registers no collections."
     },
     "byline/i18n.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/i18n.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/i18n.ts",
+      "reason": "Omits the media collection's own translation namespace, which is not scaffolded."
     },
     "byline/load-env.ts": {
       "status": "exact",
       "reference": "apps/webapp/byline/load-env.ts"
     },
     "byline/locales.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/locales.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/locales.ts",
+      "reason": "Lists the scaffold's starting locales, which are fewer than the reference application's, and omits comments about its public site."
     },
     "byline/public.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/public.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/public.ts",
+      "reason": "Exports only what scaffolded code consumes; the reference application also exports values for its public site."
     },
     "byline/routes.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/routes.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/routes.ts",
+      "reason": "Comments omit the reference application's analytics ingress, which is not scaffolded."
     },
     "byline/scripts/generate-types.ts": {
       "status": "exact",
       "reference": "apps/webapp/byline/scripts/generate-types.ts"
     },
     "byline/seed-admin.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/seed-admin.ts"
     },
     "byline/seeds/admin.ts": {
@@ -338,12 +366,14 @@
       "reference": "apps/webapp/byline/seeds/admin.ts"
     },
     "dialects/mysql/byline-examples/server.config.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/server.config.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/server.config.ts",
+      "reason": "A scaffolded host has no analytics or scheduled publication, and uses the MySQL adapter and search provider where the reference application uses PostgreSQL."
     },
     "dialects/mysql/byline/server.config.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/server.config.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/server.config.ts",
+      "reason": "A scaffolded host has no analytics or scheduled publication, and uses the MySQL adapter and search provider where the reference application uses PostgreSQL. The minimal scaffold registers no search provider."
     },
     "dialects/postgres/byline-examples/scripts/backfill-version-locales.ts": {
       "status": "forked",
@@ -355,12 +385,14 @@
       "reference": "apps/webapp/byline/scripts/re-anchor.ts"
     },
     "dialects/postgres/byline-examples/server.config.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/server.config.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/server.config.ts",
+      "reason": "A scaffolded host has no analytics or scheduled publication, carries no comments for switching database engine, and leaves PostgreSQL pool tuning commented out."
     },
     "dialects/postgres/byline/server.config.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/byline/server.config.ts"
+      "status": "forked",
+      "reference": "apps/webapp/byline/server.config.ts",
+      "reason": "A scaffolded host has no analytics or scheduled publication, carries no comments for switching database engine, and leaves PostgreSQL pool tuning commented out. The minimal scaffold registers no search provider."
     },
     "host/vite.config.ts": {
       "status": "forked",
@@ -432,11 +464,12 @@
       "reference": "apps/webapp/src/routes/_byline/admin/users/index.tsx"
     },
     "routes/_byline/route.lazy.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/routes/_byline/route.lazy.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/routes/_byline/route.lazy.tsx",
+      "reason": "The template imports the Byline UI stylesheets here, because a scaffolded host has no global stylesheet that imports them as the reference application does."
     },
     "routes/_byline/route.tsx": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/src/routes/_byline/route.tsx"
     },
     "routes/_byline/sign-in.tsx": {
@@ -445,8 +478,9 @@
       "reason": "The reference application passes its public server URL as the Home link; the template uses the default."
     },
     "ui-byline/blocks/photo-block/index.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/blocks/photo-block/index.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/blocks/photo-block/index.tsx",
+      "reason": "The reference application imports the locale and content types from its own `src/i18n`, `src/lib` or `src/ui/utils`, which are not scaffolded; the template imports the equivalents under `src/ui/byline`. The template omits the full-bleed class, whose stylesheet is not scaffolded."
     },
     "ui-byline/blocks/richtext-block/index.tsx": {
       "status": "forked",
@@ -454,8 +488,9 @@
       "reason": "Imports the Locale type from the template's own types module and sets its own background classes."
     },
     "ui-byline/components/admonition/index.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/components/admonition/index.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/components/admonition/index.tsx",
+      "reason": "The reference application imports the locale type from its own `src/i18n`, `src/lib` or `src/ui/utils`, which are not scaffolded; the template imports the equivalents under `src/ui/byline`. Comments are shorter."
     },
     "ui-byline/components/code/code-serializer.tsx": {
       "status": "exact",
@@ -466,7 +501,7 @@
       "reference": "apps/webapp/src/ui/byline/components/code/code.module.css"
     },
     "ui-byline/components/code/code.tsx": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/src/ui/byline/components/code/code.tsx"
     },
     "ui-byline/components/code/index.module.scss": {
@@ -489,20 +524,22 @@
       "reference": "apps/webapp/src/ui/byline/components/code/utils.ts"
     },
     "ui-byline/components/heading-anchor/heading-anchor.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/components/heading-anchor/heading-anchor.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/components/heading-anchor/heading-anchor.tsx",
+      "reason": "The template styles the anchor with utility classes; the reference application styles it from its own stylesheets, which are not scaffolded."
     },
     "ui-byline/components/heading-anchor/index.ts": {
       "status": "exact",
       "reference": "apps/webapp/src/ui/byline/components/heading-anchor/index.ts"
     },
     "ui-byline/components/heading-anchor/utils.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/src/ui/byline/components/heading-anchor/utils.ts"
     },
     "ui-byline/components/inline-image/index.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/components/inline-image/index.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/components/inline-image/index.tsx",
+      "reason": "The reference application imports the locale type and the locale-aware link from its own `src/i18n`, `src/lib` or `src/ui/utils`, which are not scaffolded; the template imports the equivalents under `src/ui/byline`."
     },
     "ui-byline/components/layout/index.tsx": {
       "status": "forked",
@@ -513,12 +550,14 @@
       "status": "template-only"
     },
     "ui-byline/components/link/link-field.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/components/link/link-field.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/components/link/link-field.tsx",
+      "reason": "The reference application imports the locale type and the locale-aware link from its own `src/i18n`, `src/lib` or `src/ui/utils`, which are not scaffolded; the template imports the equivalents under `src/ui/byline`. The template also skips URL normalisation for a relative href, which the reference application handles by catching the error."
     },
     "ui-byline/components/link/link-lexical.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/components/link/link-lexical.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/components/link/link-lexical.tsx",
+      "reason": "The reference application imports the locale type and the locale-aware link from its own `src/i18n`, `src/lib` or `src/ui/utils`, which are not scaffolded; the template imports the equivalents under `src/ui/byline`. Comments are shorter."
     },
     "ui-byline/components/list/index.ts": {
       "status": "exact",
@@ -533,16 +572,19 @@
       "reference": "apps/webapp/src/ui/byline/components/list/list.tsx"
     },
     "ui-byline/components/responsive-image/index.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/components/responsive-image/index.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/components/responsive-image/index.tsx",
+      "reason": "The reference application imports the image-source helpers from its own `src/i18n`, `src/lib` or `src/ui/utils`, which are not scaffolded; the template imports the equivalents under `src/ui/byline`."
     },
     "ui-byline/components/richtext-lexical/index.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/components/richtext-lexical/index.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/components/richtext-lexical/index.tsx",
+      "reason": "The reference application imports the locale type from its own `src/i18n`, `src/lib` or `src/ui/utils`, which are not scaffolded; the template imports the equivalents under `src/ui/byline`."
     },
     "ui-byline/components/richtext-lexical/serialize/index.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/components/richtext-lexical/serialize/index.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/components/richtext-lexical/serialize/index.tsx",
+      "reason": "The reference application imports the locale type from its own `src/i18n`, `src/lib` or `src/ui/utils`, which are not scaffolded; the template imports the equivalents under `src/ui/byline`."
     },
     "ui-byline/components/richtext-lexical/serialize/richtext-node-formats.ts": {
       "status": "exact",
@@ -557,8 +599,9 @@
       "reference": "apps/webapp/src/ui/byline/components/richtext-lexical/serialize/utils.ts"
     },
     "ui-byline/components/table-cell/index.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/components/table-cell/index.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/components/table-cell/index.tsx",
+      "reason": "The reference application imports the locale type from its own `src/i18n`, `src/lib` or `src/ui/utils`, which are not scaffolded; the template imports the equivalents under `src/ui/byline`."
     },
     "ui-byline/components/vimeo/index.tsx": {
       "status": "exact",
@@ -569,8 +612,9 @@
       "reference": "apps/webapp/src/ui/byline/components/youtube/index.tsx"
     },
     "ui-byline/render-blocks.tsx": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/src/ui/byline/render-blocks.tsx"
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/render-blocks.tsx",
+      "reason": "The reference application imports the locale and content types from its own `src/i18n`, `src/lib` or `src/ui/utils`, which are not scaffolded; the template imports the equivalents under `src/ui/byline`. The template renders only the two scaffolded blocks and omits the block-rhythm class, whose stylesheet is not scaffolded."
     },
     "ui-byline/types/content.ts": {
       "status": "template-only"

@@ -30,8 +30,6 @@ import type {
   InferSingletonRegistry,
   InferSingletonRegistryAllLocales,
 } from '@byline/core'
-
-import type { collections } from './collections/index.js'
 import type {
   CollectionFieldsAllLocalesByPath,
   CollectionFieldsByPath,
@@ -39,23 +37,24 @@ import type {
   SingletonFieldsByPath,
 } from '@byline/generated-types'
 
+import type { collections } from './collections/index.js'
+
 type InferredFieldsByPath = InferCollectionRegistry<typeof collections>
 type InferredFieldsAllLocalesByPath = InferCollectionRegistryAllLocales<typeof collections>
 type InferredSingletonFieldsByPath = InferSingletonRegistry<typeof collections>
 type InferredSingletonFieldsAllLocalesByPath = InferSingletonRegistryAllLocales<typeof collections>
 
 type IsAny<Value> = 0 extends 1 & Value ? true : false
-type Exact<Left, Right> = IsAny<Left> extends true
-  ? IsAny<Right>
-  : IsAny<Right> extends true
-    ? false
-    : (<Value>() => Value extends Left ? 1 : 2) extends <Value>() =>
-          Value extends Right ? 1 : 2
-      ? (<Value>() => Value extends Right ? 1 : 2) extends <Value>() =>
-          Value extends Left ? 1 : 2
-        ? true
+type Exact<Left, Right> =
+  IsAny<Left> extends true
+    ? IsAny<Right>
+    : IsAny<Right> extends true
+      ? false
+      : (<Value>() => Value extends Left ? 1 : 2) extends <Value>() => Value extends Right ? 1 : 2
+        ? (<Value>() => Value extends Right ? 1 : 2) extends <Value>() => Value extends Left ? 1 : 2
+          ? true
+          : false
         : false
-      : false
 type Assert<Value extends true> = Value
 
 type GeneratedKeysMatchRuntimeRegistry = Assert<
@@ -77,10 +76,7 @@ type GeneratedSingletonFieldsMatchRuntimeRegistry = Assert<
   Exact<SingletonFieldsByPath, InferredSingletonFieldsByPath>
 >
 type GeneratedSingletonAllLocalesKeysMatchRuntimeRegistry = Assert<
-  Exact<
-    keyof SingletonFieldsAllLocalesByPath,
-    keyof InferredSingletonFieldsAllLocalesByPath
-  >
+  Exact<keyof SingletonFieldsAllLocalesByPath, keyof InferredSingletonFieldsAllLocalesByPath>
 >
 type GeneratedSingletonAllLocalesFieldsMatchRuntimeRegistry = Assert<
   Exact<SingletonFieldsAllLocalesByPath, InferredSingletonFieldsAllLocalesByPath>

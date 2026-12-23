@@ -26,8 +26,8 @@ async function run() {
 //     `maxIdle` equal to `connectionLimit` — and mysql2's idle-sweep timer is
 //     not unref'd, so the script looks frozen even though the work is done.
 //
-// The `.catch` also matters: `run()` called bare surfaces a rejected seed as an
-// unhandled rejection rather than a non-zero exit.
+// The `.catch` also matters: `run()` was previously called bare, so a rejected
+// seed surfaced as an unhandled rejection rather than a non-zero exit.
 run()
   .then(() => process.exit(0))
   .catch((err) => {

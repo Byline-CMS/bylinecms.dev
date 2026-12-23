@@ -17,7 +17,9 @@ interface CodeProps extends CodeIntrinsicProps {
 }
 
 export function Code({ code, className, language }: CodeProps): React.JSX.Element {
-  // Prism calls `.toLowerCase()` on this value, so null and empty legacy values need a fallback.
+  // Prism calls `.toLowerCase()` on the language prop, so any null/empty
+  // value (e.g. legacy nodes without a `language` field) would crash the
+  // tree. Default to TypeScript — matches the importer default.
   const resolvedLanguage = language != null && language.length > 0 ? language : 'typescript'
   return (
     <Highlight theme={codeTheme} code={code} language={resolvedLanguage}>
@@ -25,7 +27,7 @@ export function Code({ code, className, language }: CodeProps): React.JSX.Elemen
         <div
           className={cx(
             styles.root,
-            'code group min-w-0 overflow-hidden rounded border relative mb-4'
+            'code group min-w-0 overflow-hidden rounded border relative mb-4 mt-4'
           )}
         >
           <CopyButton

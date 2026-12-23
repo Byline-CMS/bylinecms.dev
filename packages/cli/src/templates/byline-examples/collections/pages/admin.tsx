@@ -98,10 +98,13 @@ export const PagesAdmin: CollectionAdminConfig = defineAdmin(Pages, {
   // listView: undefined,
 
   /**
-   * Group name for organising this collection in the admin sidebar navigation.
+   * Dashboard group for this collection. The name must be one declared in
+   * `collectionGroups` in `byline/admin.config.ts`: an undeclared name stops
+   * the application at startup. A collection with no group is listed above
+   * the grouped ones.
    *
    * @example
-   * group: 'Editorial',
+   * group: 'settings',
    */
   // group: undefined,
 

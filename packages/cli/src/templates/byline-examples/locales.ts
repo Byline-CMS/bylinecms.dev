@@ -35,7 +35,8 @@ export const defaultContentLocale = 'en'
 // Every code listed here must have a matching bundle in `@byline/i18n/admin`
 // (or a third-party plugin merged in via `mergeTranslations(...)`).
 // `adminTranslations({ locales })` in `byline/i18n.ts` throws at boot if a
-// requested code is not bundled — `@byline/i18n/admin` ships English and French.
+// requested code is not bundled — `@byline/i18n/admin` ships `en`, `fr`, `es`,
+// `de`, `it`, `zh-CN`, `ko` and `th`.
 export const adminLocales = [
   { code: 'en', nativeName: 'English' },
   { code: 'fr', nativeName: 'Français' },
