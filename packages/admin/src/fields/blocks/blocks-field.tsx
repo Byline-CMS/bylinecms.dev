@@ -464,7 +464,16 @@ export const BlocksField = ({
                 <Card
                   key={b.blockType}
                   hover
+                  // The card is the control: give it a role, a tab stop and the
+                  // keys a button answers to, so the picker works without a mouse.
+                  role="button"
+                  tabIndex={0}
                   onClick={() => void handleAddItem(b.blockType, pendingInsertIndex ?? undefined)}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return
+                    event.preventDefault()
+                    void handleAddItem(b.blockType, pendingInsertIndex ?? undefined)
+                  }}
                   className={cx('byline-field-blocks-card', styles.card)}
                 >
                   <Card.Header>

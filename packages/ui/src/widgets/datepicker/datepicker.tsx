@@ -145,6 +145,10 @@ export function DatePicker({
   const [time, setTime] = useState<string>(() => (date != null ? format(date, 'HH:mm') : '08:00'))
   const [month, setMonth] = useState<Date | null>(date)
   const calendarRef = useRef<HTMLDivElement | null>(null)
+  // The value held when the popover opened, so Cancel has something to return
+  // to. Picks are reported as they happen, which callers rely on, so Cancel
+  // reports the earlier value again rather than merely closing.
+  const openedWith = useRef<{ date: Date | null; time: string } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const hasInitialized = useRef(false)
 
@@ -184,10 +188,37 @@ export function DatePicker({
     ...(maxDate == null ? [] : [{ after: maxDate }]),
   ]
 
+  const openPicker = (): void => {
+    if (!isOpen) openedWith.current = { date, time }
+    setIsOpen(true)
+  }
+
+  const handleOpenChange = (open: boolean): void => {
+    if (open && !isOpen) openedWith.current = { date, time }
+    setIsOpen(open)
+  }
+
+  const handleCancel = (): void => {
+    const before = openedWith.current
+    setIsOpen(false)
+    if (before == null) return
+    // A form may pass the initial value as a date string at runtime, so the
+    // two are compared as instants rather than through `Date` methods.
+    const instant = (value: Date | null): number | null =>
+      value == null ? null : new Date(value).getTime()
+    const unchanged = before.time === time && instant(before.date) === instant(date)
+    if (unchanged) return
+    setDate(before.date)
+    setTime(before.time)
+    setMonth(before.date)
+    handleOnDateChange(before.date)
+    emitWallTime(before.date, before.time)
+  }
+
   const handleOnKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setIsOpen(true)
+      openPicker()
     }
   }
 
@@ -228,13 +259,14 @@ export function DatePicker({
           onClick={(e) => {
             e.preventDefault()
             e.stopPropagation()
-            setIsOpen(true)
+            openPicker()
           }}
           value={date ? format(date, mode === 'datetime' ? 'PP HH:mm' : 'PP') : ''}
           placeHolder={placeHolderText}
           helpText={helpText}
           disabled={false}
-          error={false}
+          error={errorText != null && errorText !== ''}
+          errorText={errorText}
           endAdornment={
             <InputAdornment position="end">
               <IconButton
@@ -256,7 +288,7 @@ export function DatePicker({
                 aria-label={ariaLabelForOpen}
                 size="xs"
                 onClick={() => {
-                  setIsOpen(true)
+                  openPicker()
                 }}
               >
                 <CalendarIcon width="18px" height="18px" />
@@ -267,7 +299,7 @@ export function DatePicker({
         />
       </div>
 
-      <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
+      <Popover.Root open={isOpen} onOpenChange={handleOpenChange}>
         <Popover.Trigger
           nativeButton={false}
           render={<div style={{ position: 'relative', height: '1px' }} />}
@@ -384,9 +416,7 @@ export function DatePicker({
                       size="sm"
                       intent="noeffect"
                       className={cx(datePickerClasses.contentActionsButton)}
-                      onClick={() => {
-                        setIsOpen(false)
-                      }}
+                      onClick={handleCancel}
                     >
                       Cancel
                     </Button>
