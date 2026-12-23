@@ -9,20 +9,18 @@
 /**
  * Disable front-end preview mode by clearing the `byline_preview` cookie.
  *
- * No auth check: clearing your own preview cookie is always safe, and
- * letting an anonymous browser drop a stale cookie is the recovery path
- * when an admin's session has already lapsed.
+ * No session is required, and the function carries no session middleware:
+ * clearing your own preview cookie is always safe, and letting an anonymous
+ * browser drop a stale cookie is the recovery path when an admin's session
+ * has already lapsed. The call is idempotent. The cookie alone grants
+ * nothing; reading unpublished content still needs a valid admin session.
  */
 
 import { createServerFn } from '@tanstack/react-start'
 
 import { clearPreviewCookie } from '@byline/client/server'
 
-import { adminSessionMiddleware } from '../../integrations/session-middleware.js'
-
-export const disablePreviewModeFn = createServerFn({ method: 'POST' })
-  .middleware([adminSessionMiddleware])
-  .handler(async () => {
-    clearPreviewCookie()
-    return { status: 'ok' as const, preview: false as const }
-  })
+export const disablePreviewModeFn = createServerFn({ method: 'POST' }).handler(async () => {
+  clearPreviewCookie()
+  return { status: 'ok' as const, preview: false as const }
+})
