@@ -412,3 +412,18 @@ describe('resolveDeclarationPath — agreement with the admin fields{} validator
     })
   }
 })
+
+describe('reserved keys', () => {
+  it.each(['__proto__', 'constructor', 'prototype'])('refuses %j as a segment', (key) => {
+    const reserved = { ok: false, reason: 'reserved' }
+    expect(parseDeclarationPath(key)).toEqual(reserved)
+    expect(parseDeclarationPath(`a.${key}.b`)).toEqual(reserved)
+    expect(parseInstancePath(key)).toEqual(reserved)
+    expect(parseInstancePath(`a[0].${key}`)).toEqual(reserved)
+    expect(parseInstancePath(`${key}[0].a`)).toEqual(reserved)
+  })
+
+  it('keeps ordinary names that merely contain a reserved word', () => {
+    expect(parseInstancePath('constructorName.prototypes').ok).toBe(true)
+  })
+})

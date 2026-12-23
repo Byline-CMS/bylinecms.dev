@@ -53,6 +53,8 @@ export type PathParseFailure =
   | 'index'
   /** Bracket syntax present but unparseable (`a[`, `a[]`, `a[x]`). */
   | 'malformed'
+  /** A segment names a key no field may use (see `isReservedPathKey`). */
+  | 'reserved'
 
 export type PathParseResult =
   | { readonly ok: true; readonly segments: readonly PathSegment[] }

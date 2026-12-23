@@ -118,6 +118,109 @@ export function resolveFieldForPath(
   return current ?? null
 }
 
+/**
+ * What a patch path addresses once it is followed through the schema.
+ *
+ * - `field`: a declared field, at any depth.
+ * - `item`: one item of an array or blocks field. `fields` is the field set
+ *   that item carries: the array's own, or the block's, chosen by its `_type`.
+ */
+type PatchTarget =
+  | { kind: 'field'; field: Field }
+  | { kind: 'item'; list: Field; fields: readonly Field[] }
+
+function ownValue(container: unknown, key: string | number): unknown {
+  return container != null && typeof container === 'object' && Object.hasOwn(container, key)
+    ? (container as Record<string | number, unknown>)[key]
+    : undefined
+}
+
+/**
+ * Follow a patch path through the schema, beside the document it addresses.
+ *
+ * The document is needed because a block's child fields depend on the `_type`
+ * of the item the path selects. The walk is exact: a path that names an
+ * undeclared field, steps below a value field, or selects an item of something
+ * that is not a list does not resolve, and the patch is rejected. It creates
+ * nothing in the document.
+ */
+function resolvePatchTarget(
+  rootFields: readonly Field[],
+  doc: unknown,
+  segments: readonly PathSegment[]
+): PatchTarget | null {
+  let fields: readonly Field[] = rootFields
+  let field: Field | undefined
+  let item: { list: Field; fields: readonly Field[] } | undefined
+  let data: unknown = doc
+
+  for (const segment of segments) {
+    if (segment.kind === 'field') {
+      // Only a group has named children. A field segment directly after a list
+      // would skip the item selector; after a value field it addresses nothing.
+      if (field && field.type !== 'group') return null
+      const next = fields.find((candidate) => candidate.name === segment.key)
+      if (!next) return null
+      field = next
+      item = undefined
+      data = ownValue(data, segment.key)
+      if (field.type === 'group') fields = field.fields
+      continue
+    }
+
+    if (!field) return null
+    const selected = Array.isArray(data)
+      ? segment.kind === 'index'
+        ? data[segment.index]
+        : data.find((candidate) => candidate && candidate._id === segment.id)
+      : undefined
+
+    let itemFields: readonly Field[] | undefined
+    if (field.type === 'array') itemFields = field.fields
+    else if (field.type === 'blocks') {
+      const blockType = ownValue(selected, '_type')
+      itemFields = field.blocks.find((block) => block.blockType === blockType)?.fields
+    }
+    if (!itemFields) return null
+
+    item = { list: field, fields: itemFields }
+    fields = itemFields
+    field = undefined
+    data = selected
+  }
+
+  if (field) return { kind: 'field', field }
+  if (item) return { kind: 'item', ...item }
+  return null
+}
+
+function describePath(path: PatchPath): string {
+  return JSON.stringify(String(path ?? ''))
+}
+
+/** Parse a patch path, refusing an empty or unparseable one. */
+function requireSegments(path: PatchPath): PathSegment[] {
+  const segments = parsePatchPath(path)
+  if (segments.length === 0) {
+    // Covers both an empty path and one that did not parse.
+    throw new Error(`Empty or unparseable path for patch: ${describePath(path)}`)
+  }
+  return segments
+}
+
+function requireTarget(
+  fields: readonly Field[],
+  doc: unknown,
+  path: PatchPath,
+  segments: readonly PathSegment[]
+): PatchTarget {
+  const target = resolvePatchTarget(fields, doc, segments)
+  if (!target) {
+    throw new Error(`Patch path does not resolve against the schema: ${describePath(path)}`)
+  }
+  return target
+}
+
 function getBySegments(
   root: any,
   segments: PathSegment[]
@@ -134,7 +237,7 @@ function getBySegments(
 
     if (segment.kind === 'field') {
       key = segment.key
-      current = parent[key]
+      current = ownValue(parent, key)
     } else if (segment.kind === 'index') {
       if (!Array.isArray(parent)) {
         throw new Error(`Expected array when resolving index segment in path`)
@@ -176,15 +279,18 @@ function ensurePath(
 
     if (segment.kind === 'field') {
       key = segment.key
-      if (parent == null) {
-        throw new Error('ensurePath encountered null/undefined parent before field segment')
+      if (parent == null || typeof parent !== 'object') {
+        throw new Error('ensurePath encountered a non-object parent before field segment')
       }
 
       // If this field is followed by an index/id segment, it represents
       // an array-like field (e.g. "content[0]", "reviews[id=...]"),
       // so initialise it as [] when missing. Otherwise initialise as {}.
+      // Only the document's own keys count as present: an inherited member of
+      // the same name is not document data.
       const isArrayLikeNext = next && (next.kind === 'index' || next.kind === 'id')
-      if (parent[key] === undefined || parent[key] === null) {
+      const existing = ownValue(parent, key)
+      if (existing === undefined || existing === null) {
         parent[key] = isArrayLikeNext ? [] : {}
       }
       current = parent[key]
@@ -220,14 +326,10 @@ function ensurePath(
   return { parent, key }
 }
 
-function applyFieldPatch(doc: any, patch: FieldPatch) {
-  const segments = parsePatchPath(patch.path)
-  if (segments.length === 0) {
-    // Covers both an empty path and one that did not parse.
-    throw new Error(
-      `Empty or unparseable path for field patch: ${JSON.stringify(patch.path ?? '')}`
-    )
-  }
+function applyFieldPatch(fields: readonly Field[], doc: any, patch: FieldPatch) {
+  const segments = requireSegments(patch.path)
+  // A field patch may address a declared field or one item of a list.
+  requireTarget(fields, doc, patch.path, segments)
 
   if (patch.kind === 'field.set') {
     const { parent, key } = ensurePath(doc, segments)
@@ -245,16 +347,70 @@ function applyFieldPatch(doc: any, patch: FieldPatch) {
   }
 }
 
-function resolveArrayAtPath(doc: any, path: PatchPath): any[] {
-  const segments = parsePatchPath(path)
-  const { parent, key } = ensurePath(doc, segments)
-  if (key === null) {
+/**
+ * Resolve the list a structural patch addresses.
+ *
+ * Path resolution and operation compatibility are separate checks. A path can
+ * name a perfectly good text field and still be the wrong target for
+ * `array.insert`, so the resolved field's type is checked against the patch
+ * family: array operations apply to array and blocks fields (blocks are lists
+ * of items with stable ids, and the editor reorders them with array patches),
+ * block operations to blocks fields only.
+ */
+function resolveListAtPath(
+  fields: readonly Field[],
+  doc: any,
+  patch: ArrayPatch | BlockPatch
+): { array: any[]; list: Field } {
+  const segments = requireSegments(patch.path)
+  const target = requireTarget(fields, doc, patch.path, segments)
+  const family = patch.kind.startsWith('block.') ? 'block' : 'array'
+  const compatible =
+    target.kind === 'field' &&
+    (target.field.type === 'blocks' || (family === 'array' && target.field.type === 'array'))
+  if (!compatible) {
+    throw new Error(
+      `${patch.kind}: path ${describePath(patch.path)} is not ${
+        family === 'block' ? 'a blocks field' : 'an array or blocks field'
+      }`
+    )
+  }
+
+  // The target is a declared field, so the last segment names it. Create the
+  // containers above it, then read the field itself without creating a value:
+  // a missing list starts empty, and anything else stored there is left alone.
+  const last = segments[segments.length - 1]!
+  if (last.kind !== 'field') {
     throw new Error('Array path must point to an array field')
   }
-  if (!Array.isArray(parent[key])) {
-    parent[key] = []
+  let parent: any = doc
+  if (segments.length > 1) {
+    const above = ensurePath(doc, segments.slice(0, -1))
+    parent = above.parent[above.key as string | number]
   }
-  return parent[key]
+  const key = last.key
+  const existing = ownValue(parent, key)
+  if (existing === undefined || existing === null) {
+    parent[key] = []
+  } else if (!Array.isArray(existing)) {
+    throw new Error(`${patch.kind}: value at ${describePath(patch.path)} is not a list`)
+  }
+  return { array: parent[key], list: target.field }
+}
+
+/** The field set one item of `list` carries, or null for an unknown block type. */
+function itemFieldsOf(list: Field, item: unknown): readonly Field[] | null {
+  if (list.type === 'array') return list.fields
+  if (list.type === 'blocks') {
+    const blockType = ownValue(item, '_type')
+    return list.blocks.find((block) => block.blockType === blockType)?.fields ?? null
+  }
+  return null
+}
+
+function clampIndex(index: number | undefined, length: number): number {
+  if (index === undefined || !Number.isFinite(index)) return length
+  return Math.max(0, Math.min(Math.trunc(index), length))
 }
 
 /**
@@ -278,12 +434,11 @@ function resolveItemIndex(array: any[], itemId: string): number {
   return -1
 }
 
-function applyArrayPatch(doc: any, patch: ArrayPatch, definition: CollectionDefinition) {
-  const array = resolveArrayAtPath(doc, patch.path)
+function applyArrayPatch(fields: readonly Field[], doc: any, patch: ArrayPatch) {
+  const { array, list } = resolveListAtPath(fields, doc, patch)
 
   if (patch.kind === 'array.insert') {
-    const index = patch.index ?? array.length
-    array.splice(index, 0, patch.item)
+    array.splice(clampIndex(patch.index, array.length), 0, patch.item)
   } else if (patch.kind === 'array.move') {
     const index = resolveItemIndex(array, patch.itemId)
 
@@ -292,8 +447,7 @@ function applyArrayPatch(doc: any, patch: ArrayPatch, definition: CollectionDefi
     }
 
     const [moved] = array.splice(index, 1)
-    const toIndex = patch.toIndex ?? array.length
-    array.splice(toIndex, 0, moved)
+    array.splice(clampIndex(patch.toIndex, array.length), 0, moved)
   } else if (patch.kind === 'array.remove') {
     const index = resolveItemIndex(array, patch.itemId)
     if (index === -1) {
@@ -311,7 +465,13 @@ function applyArrayPatch(doc: any, patch: ArrayPatch, definition: CollectionDefi
       throw new Error(`array.updateItem: item with id=${patch.itemId} not found`)
     }
     const current = array[index]
-    const { doc: updated, errors } = applyPatches(definition, current, patch.patches)
+    // Nested patch paths are relative to the item, so they resolve against the
+    // item's own fields rather than the collection's.
+    const itemFields = itemFieldsOf(list, current)
+    if (!itemFields) {
+      throw new Error(`array.updateItem: item with id=${patch.itemId} has an unknown block type`)
+    }
+    const { doc: updated, errors } = applyPatchList(itemFields, current, patch.patches)
     if (errors.length > 0) {
       throw new Error(
         `array.updateItem produced nested errors: ${errors.map((e) => e.message).join('; ')}`
@@ -321,60 +481,18 @@ function applyArrayPatch(doc: any, patch: ArrayPatch, definition: CollectionDefi
   }
 }
 
-/**
- * Whether `path` addresses a schema-declared blocks field in this document.
- *
- * The walk follows the document beside the schema, because a block's child
- * fields depend on the `_type` of the item the path selects. It is exact where
- * `resolveFieldForPath` is best-effort, and it creates nothing in the document.
- */
-function isBlocksFieldAtPath(definition: CollectionDefinition, doc: any, path: PatchPath): boolean {
-  let fields: readonly Field[] | undefined = definition.fields
-  let field: Field | undefined
-  let data: any = doc
-
-  for (const segment of parsePatchPath(path)) {
-    if (segment.kind === 'field') {
-      // A field segment directly after a list would skip the item selector.
-      if (field && field.type !== 'group') return false
-      field = fields?.find((candidate) => candidate.name === segment.key)
-      if (!field) return false
-      data = data?.[segment.key]
-      if (field.type === 'group') fields = field.fields
-      continue
-    }
-    if (!field || !Array.isArray(data)) return false
-    const item =
-      segment.kind === 'index'
-        ? data[segment.index]
-        : data.find((candidate) => candidate && candidate._id === segment.id)
-    if (field.type === 'array') fields = field.fields
-    else if (field.type === 'blocks')
-      fields = field.blocks.find((block) => block.blockType === item?._type)?.fields
-    else return false
-    if (!fields) return false
-    field = undefined
-    data = item
-  }
-
-  return field?.type === 'blocks'
-}
-
-function applyBlockPatch(doc: any, patch: BlockPatch, definition: CollectionDefinition) {
+function applyBlockPatch(fields: readonly Field[], doc: any, patch: BlockPatch) {
   if (patch.kind === 'block.setLabel') {
-    // The label is a property of a block. An array item may declare authored
-    // fields named `_label` or `_type`, so the item's shape cannot stand in
-    // for the schema: the path itself must be a declared blocks field.
-    if (!isBlocksFieldAtPath(definition, doc, patch.path)) {
-      throw new Error(`block.setLabel: path "${patch.path}" is not a blocks field`)
-    }
     if (patch.label !== null && typeof patch.label !== 'string') {
       throw new Error('block.setLabel: label must be text or null')
     }
   }
 
-  // Blocks are just arrays of objects with stable ids under the hood.
-  const array = resolveArrayAtPath(doc, patch.path)
+  // Blocks are just arrays of objects with stable ids under the hood. An array
+  // item may declare authored fields named `_label` or `_type`, so the item's
+  // shape cannot stand in for the schema: `resolveListAtPath` requires the
+  // path itself to be a declared blocks field.
+  const { array, list } = resolveListAtPath(fields, doc, patch)
 
   if (patch.kind === 'block.add') {
     const _id = crypto.randomUUID()
@@ -382,16 +500,14 @@ function applyBlockPatch(doc: any, patch: BlockPatch, definition: CollectionDefi
     if (patch.initialValue && typeof patch.initialValue === 'object') {
       Object.assign(base, patch.initialValue)
     }
-    const index = patch.index ?? array.length
-    array.splice(index, 0, base)
+    array.splice(clampIndex(patch.index, array.length), 0, base)
   } else if (patch.kind === 'block.move') {
     const index = array.findIndex((item) => item && item._id === patch.blockId)
     if (index === -1) {
       throw new Error(`block.move: block with id=${patch.blockId} not found`)
     }
     const [item] = array.splice(index, 1)
-    const toIndex = Math.max(0, Math.min(patch.toIndex, array.length))
-    array.splice(toIndex, 0, item)
+    array.splice(clampIndex(patch.toIndex, array.length), 0, item)
   } else if (patch.kind === 'block.remove') {
     const index = array.findIndex((item) => item && item._id === patch.blockId)
     if (index === -1) {
@@ -404,12 +520,16 @@ function applyBlockPatch(doc: any, patch: BlockPatch, definition: CollectionDefi
       throw new Error(`block.updateField: block with id=${patch.blockId} not found`)
     }
     const block = array[index]
+    const blockFields = itemFieldsOf(list, block)
+    if (!blockFields) {
+      throw new Error(`block.updateField: block with id=${patch.blockId} has an unknown block type`)
+    }
     const fieldPatch: FieldSetPatch = {
       kind: 'field.set',
       path: patch.fieldPath,
       value: patch.value,
     }
-    const { doc: updated, errors } = applyPatches(definition, block, [fieldPatch])
+    const { doc: updated, errors } = applyPatchList(blockFields, block, [fieldPatch])
     if (errors.length > 0) {
       throw new Error(
         `block.updateField produced nested errors: ${errors.map((e) => e.message).join('; ')}`
@@ -429,41 +549,33 @@ function applyBlockPatch(doc: any, patch: BlockPatch, definition: CollectionDefi
   }
 }
 
-// Main entry point: apply all patches against a cloned document.
-export function applyPatches(
-  definition: CollectionDefinition,
+/**
+ * Apply patches against a cloned value whose shape `fields` describes: a
+ * document's field data, or one array or block item for nested patches.
+ *
+ * Every patch path must resolve through `fields`, and the patch family must
+ * suit the field it resolves to. A patch that fails either check is reported
+ * in `errors` and changes nothing.
+ */
+function applyPatchList(
+  fields: readonly Field[],
   doc: Record<string, any>,
   patches: DocumentPatch[]
 ): ApplyPatchesResult {
   const working = structuredClone(doc)
   const errors: ApplyPatchesResult['errors'] = []
-  const warnings: ApplyPatchesResult['warnings'] = []
 
   patches.forEach((patch, index) => {
     try {
-      // Best-effort schema-aware validation: warn (but don't reject) patches
-      // whose paths do not resolve against the collection definition. This is
-      // intentionally conservative — the resolver only understands a subset of
-      // the path grammar, so a null result does not necessarily mean the path
-      // is invalid.
-      const resolvedField = resolveFieldForPath(definition, patch.path)
-      if (!resolvedField) {
-        warnings.push({
-          index,
-          message: `Patch path could not be resolved against schema: ${String(patch.path ?? '')}`,
-          patch,
-        })
-      }
-
       if (patch.kind === 'field.set' || patch.kind === 'field.clear') {
-        applyFieldPatch(working, patch)
+        applyFieldPatch(fields, working, patch)
       } else if (
         patch.kind === 'array.insert' ||
         patch.kind === 'array.move' ||
         patch.kind === 'array.remove' ||
         patch.kind === 'array.updateItem'
       ) {
-        applyArrayPatch(working, patch, definition)
+        applyArrayPatch(fields, working, patch)
       } else if (
         patch.kind === 'block.add' ||
         patch.kind === 'block.move' ||
@@ -471,7 +583,7 @@ export function applyPatches(
         patch.kind === 'block.updateField' ||
         patch.kind === 'block.setLabel'
       ) {
-        applyBlockPatch(working, patch, definition)
+        applyBlockPatch(fields, working, patch)
       } else {
         errors.push({
           index,
@@ -488,5 +600,16 @@ export function applyPatches(
     }
   })
 
-  return { doc: working, errors, warnings }
+  // `warnings` stays in the result for compatibility. An unresolved path used
+  // to be a warning; it is now an error, so nothing produces one.
+  return { doc: working, errors, warnings: [] }
+}
+
+// Main entry point: apply all patches against a cloned document.
+export function applyPatches(
+  definition: CollectionDefinition,
+  doc: Record<string, any>,
+  patches: DocumentPatch[]
+): ApplyPatchesResult {
+  return applyPatchList(definition.fields, doc, patches)
 }

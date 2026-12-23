@@ -533,12 +533,20 @@ describe('block.setLabel', () => {
       expect((result.doc as typeof nested).items[0]?._label).toBe('Authored')
     })
 
-    it.each(['title', 'layout', 'missing', 'layout.sections[id=s1].missing'])(
-      'refuses the path %j without creating anything there',
+    it.each(['title', 'layout'])('refuses the path %j without creating anything there', (path) => {
+      const result = applyPatches(Nested, nested, [at(path, 'x')])
+      expect(result.errors.map((error) => error.message)).toEqual([
+        `block.setLabel: path "${path}" is not a blocks field`,
+      ])
+      expect(result.doc).toEqual(nested)
+    })
+
+    it.each(['missing', 'layout.sections[id=s1].missing'])(
+      'refuses the undeclared path %j without creating anything there',
       (path) => {
         const result = applyPatches(Nested, nested, [at(path, 'x')])
         expect(result.errors.map((error) => error.message)).toEqual([
-          `block.setLabel: path "${path}" is not a blocks field`,
+          `Patch path does not resolve against the schema: "${path}"`,
         ])
         expect(result.doc).toEqual(nested)
       }
@@ -557,6 +565,235 @@ describe('block.setLabel', () => {
       expect(out.layout.sections[0].inner[0]._label).toBe('Editorial')
       expect(out.items[0].cells[0]._label).toBe('Editorial')
       expect(out.items[0]._label).toBe('Authored')
+    })
+  })
+})
+
+describe('patch paths follow the schema', () => {
+  const doc = {
+    title: 'Doc',
+    content: [{ _id: 'b1', _type: 'photoBlock', alt: 'Alt' }],
+    reviews: [{ _id: 'r1', reviewItem: { rating: 3 } }],
+    links: [{ _id: 'l1', link: 'a' }],
+  }
+  const messages = (patches: DocumentPatch[], value: Record<string, any> = doc) =>
+    applyPatches(DocsDefinition, value, patches).errors.map((error) => error.message)
+  const unresolved = (path: string) => `Patch path does not resolve against the schema: "${path}"`
+
+  it.each([
+    'undeclared',
+    'title.inner',
+    'title[0]',
+    'reviews.reviewItem',
+    'reviews[id=r1].undeclared',
+    'content[id=b1].richText',
+    'content[id=missing].alt',
+    'content[5].alt',
+  ])('rejects field.set at %j and leaves the document unchanged', (path) => {
+    const result = applyPatches(DocsDefinition, doc, [{ kind: 'field.set', path, value: 'x' }])
+    expect(result.errors.map((error) => error.message)).toEqual([unresolved(path)])
+    expect(result.doc).toEqual(doc)
+  })
+
+  it.each(['__proto__.polluted', 'constructor.prototype.polluted', 'title.__proto__'])(
+    'rejects the reserved key in %j',
+    (path) => {
+      const result = applyPatches(DocsDefinition, doc, [{ kind: 'field.set', path, value: 'x' }])
+      expect(result.errors).toHaveLength(1)
+      expect(result.doc).toEqual(doc)
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    }
+  )
+
+  it('accepts field.set on a declared field at every depth and on a list item', () => {
+    const result = applyPatches(DocsDefinition, doc, [
+      { kind: 'field.set', path: 'title', value: 'New' },
+      { kind: 'field.set', path: 'reviews[id=r1].reviewItem.rating', value: 5 },
+      { kind: 'field.set', path: 'content[0].alt', value: 'Changed' },
+      { kind: 'field.set', path: 'links[0]', value: { _id: 'l1', link: 'b' } },
+      // An array's item fields are static, so an item that does not exist yet
+      // can still be addressed.
+      { kind: 'field.set', path: 'links[id=l2].link', value: 'c' },
+    ])
+    expect(result.errors).toHaveLength(0)
+    const out = result.doc as any
+    expect(out.title).toBe('New')
+    expect(out.reviews[0].reviewItem.rating).toBe(5)
+    expect(out.content[0].alt).toBe('Changed')
+    expect(out.links).toEqual([
+      { _id: 'l1', link: 'b' },
+      { _id: 'l2', link: 'c' },
+    ])
+  })
+
+  it('treats an inherited object member as absent data, not as a container', () => {
+    const Inherited: CollectionDefinition = {
+      path: 'inherited',
+      labels: { singular: 'I', plural: 'Is' },
+      fields: [
+        {
+          name: 'toString',
+          type: 'group',
+          fields: [{ name: 'inner', type: 'text', optional: true }],
+        },
+      ],
+    }
+    const result = applyPatches(Inherited, {}, [
+      { kind: 'field.set', path: 'toString.inner', value: 'x' },
+    ])
+    expect(result.errors).toHaveLength(0)
+    expect(result.doc).toEqual({ toString: { inner: 'x' } })
+    expect((Object.prototype.toString as unknown as Record<string, unknown>).inner).toBeUndefined()
+  })
+
+  describe('operation and field-type compatibility', () => {
+    it.each(['title', 'publishedOn'])('rejects array operations on the value field %j', (path) => {
+      const result = applyPatches(DocsDefinition, doc, [
+        { kind: 'array.insert', path, item: { t: 'x' } },
+        { kind: 'array.remove', path, itemId: '0' },
+        { kind: 'array.move', path, itemId: '0', toIndex: 0 },
+      ])
+      expect(result.errors.map((error) => error.message)).toEqual([
+        `array.insert: path "${path}" is not an array or blocks field`,
+        `array.remove: path "${path}" is not an array or blocks field`,
+        `array.move: path "${path}" is not an array or blocks field`,
+      ])
+      expect(result.doc).toEqual(doc)
+    })
+
+    it('rejects array operations on an undeclared path without creating a list', () => {
+      const result = applyPatches(DocsDefinition, doc, [
+        { kind: 'array.remove', path: 'nonexistent', itemId: 'zz' },
+      ])
+      expect(result.errors.map((error) => error.message)).toEqual([unresolved('nonexistent')])
+      expect(result.doc).toEqual(doc)
+    })
+
+    it('rejects block operations on an array field', () => {
+      expect(messages([{ kind: 'block.add', path: 'links', blockType: 'photoBlock' }])).toEqual([
+        'block.add: path "links" is not a blocks field',
+      ])
+    })
+
+    it('accepts array operations on a blocks field, as the editor emits them', () => {
+      const result = applyPatches(DocsDefinition, doc, [
+        {
+          kind: 'array.insert',
+          path: 'content',
+          index: 0,
+          item: { _id: 'b2', _type: 'photoBlock' },
+        },
+        { kind: 'array.move', path: 'content', itemId: 'b2', toIndex: 1 },
+        { kind: 'array.remove', path: 'content', itemId: 'b1' },
+      ])
+      expect(result.errors).toHaveLength(0)
+      expect((result.doc as any).content.map((item: any) => item._id)).toEqual(['b2'])
+    })
+
+    it('creates a declared list that has no value yet', () => {
+      const result = applyPatches(DocsDefinition, { title: 'Doc' }, [
+        { kind: 'array.insert', path: 'links', item: { _id: 'l1', link: 'a' } },
+      ])
+      expect(result.errors).toHaveLength(0)
+      expect((result.doc as any).links).toEqual([{ _id: 'l1', link: 'a' }])
+    })
+
+    it('refuses to replace a non-list value stored at a list field', () => {
+      const damaged = { links: 'not a list' }
+      const result = applyPatches(DocsDefinition, damaged, [
+        { kind: 'array.insert', path: 'links', item: { _id: 'l1', link: 'a' } },
+      ])
+      expect(result.errors.map((error) => error.message)).toEqual([
+        'array.insert: value at "links" is not a list',
+      ])
+      expect(result.doc).toEqual(damaged)
+    })
+  })
+
+  describe('nested patches resolve against the item', () => {
+    it('array.updateItem applies item-relative paths', () => {
+      const result = applyPatches(DocsDefinition, doc, [
+        {
+          kind: 'array.updateItem',
+          path: 'reviews',
+          itemId: 'r1',
+          patches: [{ kind: 'field.set', path: 'reviewItem.rating', value: 1 }],
+        },
+        {
+          kind: 'array.updateItem',
+          path: 'content',
+          itemId: 'b1',
+          patches: [{ kind: 'field.set', path: 'alt', value: 'Nested' }],
+        },
+      ])
+      expect(result.errors).toHaveLength(0)
+      expect((result.doc as any).reviews[0].reviewItem.rating).toBe(1)
+      expect((result.doc as any).content[0].alt).toBe('Nested')
+    })
+
+    it('rejects a nested path the item does not declare', () => {
+      expect(
+        messages([
+          {
+            kind: 'array.updateItem',
+            path: 'reviews',
+            itemId: 'r1',
+            // A collection-level field, not an item field.
+            patches: [{ kind: 'field.set', path: 'title', value: 'x' }],
+          },
+          {
+            kind: 'block.updateField',
+            path: 'content',
+            blockId: 'b1',
+            fieldPath: 'richText',
+            value: 'x',
+          },
+        ])
+      ).toEqual([
+        `array.updateItem produced nested errors: ${unresolved('title')}`,
+        `block.updateField produced nested errors: ${unresolved('richText')}`,
+      ])
+    })
+  })
+
+  describe('insertion and move indices are clamped to the list', () => {
+    const ids = (patches: DocumentPatch[]) =>
+      (
+        applyPatches(
+          DocsDefinition,
+          {
+            links: [
+              { _id: 'a', link: 'a' },
+              { _id: 'b', link: 'b' },
+            ],
+          },
+          patches
+        ).doc as any
+      ).links.map((item: any) => item._id)
+
+    it('array.insert', () => {
+      const item = { _id: 'c', link: 'c' }
+      expect(ids([{ kind: 'array.insert', path: 'links', index: -1, item }])).toEqual([
+        'c',
+        'a',
+        'b',
+      ])
+      expect(ids([{ kind: 'array.insert', path: 'links', index: 99, item }])).toEqual([
+        'a',
+        'b',
+        'c',
+      ])
+    })
+
+    it('array.move', () => {
+      expect(ids([{ kind: 'array.move', path: 'links', itemId: 'b', toIndex: -5 }])).toEqual([
+        'b',
+        'a',
+      ])
+      expect(ids([{ kind: 'array.move', path: 'links', itemId: 'a', toIndex: 99 }])).toEqual([
+        'b',
+        'a',
+      ])
     })
   })
 })

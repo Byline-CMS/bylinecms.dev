@@ -21,6 +21,16 @@ import type { PathParseResult, PathSegment } from './path-types.js'
 const INDEX_TOKEN = /^\[(\d+)\]$/
 const ID_TOKEN = /^\[id=(.+)\]$/
 
+// Keys that resolve to shared object machinery on a plain JavaScript object.
+// A path is walked over document data key by key, so these can never be field
+// names: they are refused by the grammar, and by boot validation for schemas.
+const RESERVED_PATH_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
+
+/** Whether `key` is one no field may be named and no path segment may address. */
+export function isReservedPathKey(key: string): boolean {
+  return RESERVED_PATH_KEYS.has(key)
+}
+
 /**
  * Parse a declaration path: dotted, index-free, block types written as plain
  * segments (`content.photoBlock.gallery.alt`).
@@ -41,6 +51,7 @@ export function parseDeclarationPath(path: string): PathParseResult {
   const segments: PathSegment[] = []
   for (const part of path.split('.')) {
     if (part === '') return { ok: false, reason: 'emptySegment' }
+    if (isReservedPathKey(part)) return { ok: false, reason: 'reserved' }
     segments.push({ kind: 'field', name: part })
   }
   return { ok: true, segments }
@@ -64,12 +75,14 @@ export function parseInstancePath(path: string): PathParseResult {
     const bracket = part.indexOf('[')
     if (bracket === -1) {
       if (part.includes(']')) return { ok: false, reason: 'malformed' }
+      if (isReservedPathKey(part)) return { ok: false, reason: 'reserved' }
       segments.push({ kind: 'field', name: part })
       continue
     }
 
     const name = part.slice(0, bracket)
     if (name === '') return { ok: false, reason: 'emptySegment' }
+    if (isReservedPathKey(name)) return { ok: false, reason: 'reserved' }
     segments.push({ kind: 'field', name })
 
     // One segment may carry several selectors (`items[0][1]` is not produced

@@ -25,6 +25,25 @@ describe('document write request shapes', () => {
     [{ kind: 'field.set', path: 'title[' }],
     [{ kind: 'array.move', path: 'items', itemId: 'a', toIndex: -1 }],
     [{ kind: 'unknown', path: 'title' }],
+    [{ kind: 'field.set', path: 'constructor.prototype.x', value: 1 }],
+    [{ kind: 'field.set', path: 'title.prototype', value: 1 }],
+    [
+      {
+        kind: 'array.updateItem',
+        path: 'items',
+        itemId: 'a',
+        patches: [{ kind: 'field.set', path: 'constructor.x', value: 1 }],
+      },
+    ],
+    [
+      {
+        kind: 'block.updateField',
+        path: 'content',
+        blockId: 'a',
+        fieldPath: 'prototype',
+        value: 1,
+      },
+    ],
   ])('rejects malformed patches: %j', (patches) => {
     expect(() =>
       validateDocumentWriteInput({ collection: 'pages', id: 'doc', patches }, 'patch')

@@ -16,6 +16,7 @@
 export {
   formatDeclarationPath,
   formatInstancePath,
+  isReservedPathKey,
   parseDeclarationPath,
   parseInstancePath,
   toDeclarationSegments,

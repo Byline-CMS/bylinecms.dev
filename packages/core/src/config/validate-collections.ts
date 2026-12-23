@@ -8,7 +8,7 @@
 
 import { isSingleton } from '../@types/collection-types.js'
 import { checkBlocksDefault } from '../defaults/default-values.js'
-import { formatDeclarationPath, walkFieldDeclarations } from '../paths/index.js'
+import { formatDeclarationPath, isReservedPathKey, walkFieldDeclarations } from '../paths/index.js'
 import { fieldTypeToStore } from '../storage/field-store-map.js'
 import type {
   CollectionDefinition,
@@ -354,6 +354,11 @@ export function validateCollections(collections: readonly CollectionDefinition[]
     validateReservedBlockFieldNames(collection)
 
     walkFields(collection.fields, (field) => {
+      if ('name' in field && isReservedPathKey(field.name)) {
+        throw new Error(
+          `Collection "${collection.path}" declares a field named "${field.name}". That name is a built-in member of every JavaScript object and cannot be a field name. Rename the field.`
+        )
+      }
       if ('name' in field && RESERVED_FIELD_NAMES.has(field.name)) {
         const hint = RESERVED_FIELD_HINTS[field.name] ?? ''
         throw new Error(
