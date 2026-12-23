@@ -65,7 +65,7 @@ function TextFormatFloatingToolbar({
       editorState.read(() => {
         const selection = $getSelection()
         if ($isRangeSelection(selection)) {
-          if (selection.focus.offset !== selection.anchor.offset) {
+          if (!selection.isCollapsed()) {
             const linkAttributes: LinkAttributes = {
               linkType: 'custom',
               url: 'https://',

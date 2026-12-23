@@ -23,6 +23,8 @@ import { Button, CloseIcon, IconButton, Input, Modal } from '@byline/ui/react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { INSERT_TABLE_COMMAND } from '@lexical/table'
 
+import { isValidTableDimension, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from './table-dimensions'
+
 import './table-modal.css'
 
 export function TableModal({
@@ -40,16 +42,19 @@ export function TableModal({
   const [isDisabled, setIsDisabled] = useState(true)
 
   useEffect(() => {
-    const row = Number(rows)
-    const column = Number(columns)
-    if (row !== 0 && row > 0 && row <= 500 && column !== 0 && column > 0 && column <= 50) {
-      setIsDisabled(false)
-    } else {
-      setIsDisabled(true)
-    }
+    setIsDisabled(
+      !isValidTableDimension(rows, MAX_TABLE_ROWS) ||
+        !isValidTableDimension(columns, MAX_TABLE_COLUMNS)
+    )
   }, [rows, columns])
 
   const handleOnSubmit = (): void => {
+    if (
+      !isValidTableDimension(rows, MAX_TABLE_ROWS) ||
+      !isValidTableDimension(columns, MAX_TABLE_COLUMNS)
+    ) {
+      return
+    }
     activeEditor.dispatchCommand(INSERT_TABLE_COMMAND, {
       columns,
       rows,

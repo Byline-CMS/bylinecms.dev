@@ -101,7 +101,6 @@ import { canUseMarkdownSourceMode, useMarkdownToggle } from '../../hooks/use-mar
 import { useIsApplePlatform } from '../../hooks/use-platform-modifier'
 import { DropDown, DropDownItem } from '../../ui/dropdown'
 import { getSelectedNode } from '../../utils/getSelectedNode'
-import { sanitizeUrl } from '../../utils/url'
 import { ToolbarActiveEditorProvider } from './toolbar-active-editor'
 
 const blockTypeToBlockName = {
@@ -397,6 +396,26 @@ function Divider(): React.JSX.Element {
   return <div className="divider" />
 }
 
+/**
+ * Wraps the current selection in a placeholder LinkNode and opens the link
+ * modal. Does nothing for a collapsed selection — an empty selection can't
+ * be wrapped in a link. Shared by the toolbar link button and Cmd/Ctrl+K.
+ */
+export function insertPlaceholderLink(editor: LexicalEditor, activeEditor: LexicalEditor): void {
+  const editorState = activeEditor.getEditorState()
+  editorState.read(() => {
+    const selection = $getSelection()
+    if ($isRangeSelection(selection) && !selection.isCollapsed()) {
+      const linkAttributes: LinkAttributes = {
+        linkType: 'custom',
+        url: 'https://',
+      }
+      editor.dispatchCommand(TOGGLE_LINK_COMMAND, linkAttributes)
+      editor.dispatchCommand(OPEN_LINK_MODAL_COMMAND, undefined)
+    }
+  })
+}
+
 export function ToolbarPlugin(): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
   const [activeEditor, setActiveEditor] = useState(editor)
@@ -552,26 +571,6 @@ export function ToolbarPlugin(): React.JSX.Element {
     )
   }, [$updateToolbar, activeEditor, editor])
 
-  useEffect(() => {
-    return activeEditor.registerCommand(
-      KEY_MODIFIER_COMMAND,
-      (payload) => {
-        const event: KeyboardEvent = payload
-        const { code, ctrlKey, metaKey } = event
-
-        if (code === 'KeyK' && (ctrlKey || metaKey)) {
-          event.preventDefault()
-          return activeEditor.dispatchCommand(
-            TOGGLE_LINK_COMMAND,
-            sanitizeUrl('https://') as LinkAttributes
-          )
-        }
-        return false
-      },
-      COMMAND_PRIORITY_NORMAL
-    )
-  }, [activeEditor])
-
   const clearFormatting = useCallback(() => {
     activeEditor.update(() => {
       const selection = $getSelection()
@@ -621,27 +620,34 @@ export function ToolbarPlugin(): React.JSX.Element {
 
   const insertLink = useCallback(() => {
     if (!isLink) {
-      // Only insert a placeholder LinkNode (and open the modal) if there is
-      // text selected (at least one character) — empty selections can't be
-      // wrapped in a link.
-      const editorState = activeEditor.getEditorState()
-      editorState.read(() => {
-        const selection = $getSelection()
-        if ($isRangeSelection(selection)) {
-          if (selection.focus.offset !== selection.anchor.offset) {
-            const linkAttributes: LinkAttributes = {
-              linkType: 'custom',
-              url: 'https://',
-            }
-            editor.dispatchCommand(TOGGLE_LINK_COMMAND, linkAttributes)
-            editor.dispatchCommand(OPEN_LINK_MODAL_COMMAND, undefined)
-          }
-        }
-      })
+      insertPlaceholderLink(editor, activeEditor)
     } else {
       editor.dispatchCommand(TOGGLE_LINK_COMMAND, null)
     }
   }, [editor, isLink, activeEditor])
+
+  // Cmd/Ctrl+K behaves exactly like the toolbar link button, so the shortcut
+  // can never store a link whose attributes are not a LinkAttributes object.
+  useEffect(() => {
+    return activeEditor.registerCommand(
+      KEY_MODIFIER_COMMAND,
+      (payload) => {
+        const event: KeyboardEvent = payload
+        const { code, ctrlKey, metaKey } = event
+
+        if (code === 'KeyK' && (ctrlKey || metaKey)) {
+          event.preventDefault()
+          if (!hasLinkExtension) {
+            return false
+          }
+          insertLink()
+          return true
+        }
+        return false
+      },
+      COMMAND_PRIORITY_NORMAL
+    )
+  }, [activeEditor, hasLinkExtension, insertLink])
 
   const onCodeLanguageSelect = useCallback(
     (value: string) => {
@@ -839,9 +845,9 @@ export function ToolbarPlugin(): React.JSX.Element {
                 activeEditor.dispatchCommand(FORMAT_TEXT_COMMAND, 'code')
               }}
               className={`toolbar-item spaced ${isCode ? 'active' : ''}`}
-              title="Insert code block"
+              title="Inline code"
               type="button"
-              aria-label="Insert code block"
+              aria-label="Format text as inline code"
             >
               <i className="format code" />
             </button>
