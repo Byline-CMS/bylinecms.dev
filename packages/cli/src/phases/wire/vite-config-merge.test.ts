@@ -228,6 +228,36 @@ describe('merging into a host config', () => {
     expect(analyzeUserConfig(upgraded, canonical).kind).toBe('canonical')
   })
 
+  it('gives each property it adds to a one-line nitro object its own line', () => {
+    // The stock starter writes `nitro({ rollupConfig: { ... } })` on one line.
+    // The values Byline adds span many lines, so appending them to that line
+    // would leave the host with one very long line.
+    expect(STOCK_STARTER).toMatch(/nitro\(\{ rollupConfig: .* \}\)/)
+    const analysis = analyzeUserConfig(STOCK_STARTER, canonical)
+    if (analysis.kind !== 'mergeable') throw new Error('expected mergeable')
+    const merged = analysis.plan.apply()
+
+    expect(merged).toMatch(/^\s*rollupConfig: \{ external: \[\/\^@sentry\\\/\/\] \},$/m)
+    expect(merged).toMatch(/^\s*noExternals: /m)
+    expect(merged).toMatch(/^\s*rolldownConfig: \{$/m)
+    expect(merged).toMatch(/^\s*features: bylineNitroFeatures\(\),?$/m)
+  })
+
+  it('keeps a comment between the properties of a one-line nitro object', () => {
+    const commented = STOCK_STARTER.replace(
+      'nitro({ rollupConfig',
+      'nitro({ /* keep sentry external */ rollupConfig'
+    )
+    expect(commented).not.toBe(STOCK_STARTER)
+    const analysis = analyzeUserConfig(commented, canonical)
+    if (analysis.kind !== 'mergeable') throw new Error('expected mergeable')
+    const merged = analysis.plan.apply()
+
+    expect(merged).toContain('/* keep sentry external */')
+    expect(merged).toContain('features: bylineNitroFeatures()')
+    expect(analyzeUserConfig(merged, canonical).kind).toBe('canonical')
+  })
+
   it("reports the host's own nitro features with the bylineNitroFeatures() remedy", () => {
     const withFeatures = STOCK_STARTER.replace(
       'nitro({ rollupConfig',

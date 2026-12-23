@@ -396,8 +396,9 @@ export function analyzeUserConfig(userSource: string, canonical: CanonicalPieces
         // Re-parse so the plan owns a clean tree; analysis must not mutate.
         const applyProject = newProject()
         const applySource = applyProject.createSourceFile('vite.config.ts', userSource)
-        const applyConfig = findDefineConfigObject(applySource)
-        if (!applyConfig) return userSource
+        const foundConfig = findDefineConfigObject(applySource)
+        if (!foundConfig) return userSource
+        const applyConfig = configKeysToAdd.length > 0 ? onSeparateLines(foundConfig) : foundConfig
 
         ensureNamedImport(applySource, 'node:url', 'fileURLToPath')
         ensureTypeOnlyNamedImport(applySource, 'vite', 'Plugin')
@@ -425,7 +426,11 @@ export function analyzeUserConfig(userSource: string, canonical: CanonicalPieces
         if (applyPlugins) {
           if (addsPlugin) applyPlugins.insertElement(0, BYLINE_PLUGIN_CALL)
           const applyNitro = findNitroCallInArray(applyPlugins)
-          const applyNitroObject = applyNitro ? firstObjectArgument(applyNitro) : undefined
+          const foundNitroObject = applyNitro ? firstObjectArgument(applyNitro) : undefined
+          const applyNitroObject =
+            foundNitroObject && nitroKeysToAdd.length > 0
+              ? onSeparateLines(foundNitroObject)
+              : foundNitroObject
           if (applyNitroObject) {
             for (const key of nitroKeysToReplace) {
               replaceValue(applyNitroObject, `nitro.${key}` as ManagedKey)
@@ -485,6 +490,40 @@ function findDefineConfigObject(source: SourceFile): ObjectLiteralExpression | u
     if (object) return object
   }
   return undefined
+}
+
+/**
+ * Rewrites an object literal written on one line so each property has its own
+ * line, and returns the object to use from then on.
+ *
+ * A property added to a one-line object is appended to that line, which for
+ * the multi-line values Byline adds leaves one very long line in the host's
+ * config. ts-morph 28 broke such an object across lines when adding to it;
+ * ts-morph 29 keeps it on one line, so the merge does it here and the result
+ * does not depend on the library version.
+ *
+ * An object that already spans lines is returned as it is, and so is one with
+ * a comment between its properties, which rebuilding from the property texts
+ * would drop.
+ */
+function onSeparateLines(object: ObjectLiteralExpression): ObjectLiteralExpression {
+  if (object.getStartLineNumber() !== object.getEndLineNumber()) return object
+  // Comments inside a property's value are part of its text and survive.
+  // Those between properties, or beside a brace, would not, so look for one
+  // in what is left of the object's text once the properties are taken out.
+  let between = ''
+  let position = object.getStart()
+  for (const property of object.getProperties()) {
+    between += object.getSourceFile().getFullText().slice(position, property.getStart())
+    position = property.getEnd()
+  }
+  between += object.getSourceFile().getFullText().slice(position, object.getEnd())
+  if (between.includes('/*') || between.includes('//')) return object
+  const properties = object.getProperties().map((property) => property.getText())
+  const rewritten = object.replaceWithText(
+    properties.length > 0 ? `{\n${properties.join(',\n')}\n}` : '{\n}'
+  )
+  return Node.isObjectLiteralExpression(rewritten) ? rewritten : object
 }
 
 function firstObjectArgument(call: CallExpression): ObjectLiteralExpression | undefined {
