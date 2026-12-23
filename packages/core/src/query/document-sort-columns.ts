@@ -15,11 +15,12 @@
  * by each storage adapter. Each of them imports the lists below, so they
  * cannot disagree about which names exist.
  *
- * `path` is accepted as a name and is not a storage sort column. A document's
- * path lives in its own table and is resolved per locale, so the adapters
- * have no version-row column to order by. A sort by `path` therefore falls
- * back to {@link FALLBACK_STORAGE_SORT_COLUMN}. That behaviour is unchanged
- * here and is recorded so that it is visible.
+ * `path` is not a storage sort column. A document's path lives in its own
+ * table and is resolved per locale, so the adapters have no version-row
+ * column to order by. A configured `defaultSort` or `itemViewSort` may not
+ * name it. A request-time sort still parses `path` and falls back to
+ * {@link FALLBACK_STORAGE_SORT_COLUMN}; that permissive behaviour is kept for
+ * now.
  */
 
 /** Every name a sort may use for a document column, mapped to its column. */
@@ -35,9 +36,10 @@ export const DOCUMENT_SORT_COLUMNS: Readonly<Record<string, string>> = {
 
 /**
  * The document column names an admin `defaultSort` or `itemViewSort` may
- * use, in addition to a top-level schema field.
+ * use, in addition to a top-level schema field. Each maps to a column
+ * storage can order by.
  */
-export const CONFIGURABLE_DOCUMENT_SORT_NAMES = ['createdAt', 'updatedAt', 'path'] as const
+export const CONFIGURABLE_DOCUMENT_SORT_NAMES = ['createdAt', 'updatedAt'] as const
 
 /** The columns a storage adapter can order documents by. */
 const STORAGE_SORT_COLUMNS = ['created_at', 'updated_at', 'order_key', 'document_id'] as const

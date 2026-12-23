@@ -208,12 +208,12 @@ export const ArticlesAdmin = defineAdmin(Articles, {
 
 ```ts
 interface ListDefaultSort<T = any> {
-  field: keyof T | 'createdAt' | 'updatedAt' | 'path'
+  field: keyof T | 'createdAt' | 'updatedAt'
   direction?: 'asc' | 'desc'
 }
 ```
 
-The direction defaults to `asc`. The field must be a top-level schema field or one of the listed document columns. Explicit URL sort parameters take precedence.
+The direction defaults to `asc`. The field must be a top-level schema field or one of the listed document columns. A document's `path` is not sortable: naming it fails configuration validation at startup. Explicit URL sort parameters take precedence.
 
 ### `ColumnDefinition`
 

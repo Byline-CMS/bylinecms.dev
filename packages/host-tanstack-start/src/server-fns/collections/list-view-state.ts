@@ -58,8 +58,8 @@ export function sortableFieldNames(fields: Array<{ name: string; type: string }>
 /**
  * Field names a configured `defaultSort` may name — the same rule the admin
  * config's boot validation applies (`validate-admin-configs.ts`, rule 7): any
- * top-level schema field, plus the document columns `createdAt`, `updatedAt`,
- * and `path`. Deliberately broader than {@link sortableFieldNames}, which
+ * top-level schema field, plus the document columns `createdAt` and
+ * `updatedAt`. Deliberately broader than {@link sortableFieldNames}, which
  * guards hand-editable stored preferences.
  */
 export function defaultSortFieldNames(fields: Array<{ name?: string }>): string[] {

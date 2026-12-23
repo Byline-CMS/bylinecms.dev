@@ -165,10 +165,14 @@ describe('resolveConfiguredSort', () => {
     })
   })
 
+  it('ignores a loader-sent default of path, which boot validation rejects', () => {
+    expect(resolveConfiguredSort(null, { order: 'path', desc: false }, allowed)).toBeUndefined()
+  })
+
   // Cold (no server admin config, loader-sent default) and warm (server admin
   // config registered) must resolve identically for every name boot
   // validation accepts, including the document columns.
-  for (const field of ['title', 'createdAt', 'updatedAt', 'path']) {
+  for (const field of ['title', 'createdAt', 'updatedAt']) {
     for (const direction of ['asc', 'desc'] as const) {
       it(`resolves ${field} ${direction} the same on a cold and a warm server`, () => {
         const warm = resolveConfiguredSort({ defaultSort: { field, direction } }, null, allowed)

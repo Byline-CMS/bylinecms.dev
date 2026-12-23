@@ -185,7 +185,8 @@ export function validateCollectionGroups(
  *     index-free schema path resolving to a field declaration (top-level
  *     name or a path through group/array fields; never through blocks).
  *  7. `defaultSort` sanity — `field` resolves to a top-level schema field
- *     or a document-level column (`createdAt` / `updatedAt` / `path`), the
+ *     or a document-level column (`createdAt` / `updatedAt`; `path` is
+ *     rejected because storage cannot order by it), the
  *     direction (when given) is `asc` | `desc`, and the option is rejected
  *     on `orderable: true` collections (manual ordering owns their default
  *     sort and the drag-to-reorder canonical-view check assumes it).
@@ -367,6 +368,11 @@ function validateOne(
     }
     if (typeof field !== 'string' || field.length === 0) {
       fail(`${optionName}.field must be a non-empty string.`)
+    }
+    if (field === 'path') {
+      fail(
+        `${optionName}.field "path" is not supported: documents cannot be sorted by path, and the setting previously had no effect (lists were ordered by creation time). Remove ${optionName}, or name a top-level schema field or a document column (${CONFIGURABLE_DOCUMENT_SORT_NAMES.join(', ')}).`
+      )
     }
     if (!topLevelFieldNames.has(field as string) && !documentColumns.has(field as string)) {
       fail(

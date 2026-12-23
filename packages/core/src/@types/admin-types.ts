@@ -71,13 +71,13 @@ export interface ColumnDefinition<T = any> {
  * (a shared link opens exactly as sent).
  *
  * `field` is a top-level schema field name (e.g. `'publicationDate'`) or a
- * document-level column (`'createdAt'`, `'updatedAt'`, `'path'`). Validated
- * at boot by `validateAdminConfigs`. Not allowed on `orderable: true`
+ * document-level column (`'createdAt'`, `'updatedAt'`). A document's path is
+ * not sortable. Validated at boot by `validateAdminConfigs`. Not allowed on `orderable: true`
  * collections — manual ordering already owns their default sort
  * (`order_key asc`).
  */
 export interface ListDefaultSort<T = any> {
-  field: keyof T | 'createdAt' | 'updatedAt' | 'path'
+  field: keyof T | 'createdAt' | 'updatedAt'
   /** Defaults to `'asc'`. */
   direction?: 'asc' | 'desc'
 }
@@ -331,7 +331,7 @@ export interface CollectionAdminConfig<T = any> extends FormAdminConfig {
    *
    * Precedence: explicit URL params → this default → `created_at desc`.
    * Boot-validated: `field` must be a top-level schema field or a document
-   * column (`createdAt` / `updatedAt` / `path`), and the option is rejected
+   * column (`createdAt` / `updatedAt`), and the option is rejected
    * on `orderable: true` collections (manual ordering owns their default).
    */
   defaultSort?: ListDefaultSort<T>

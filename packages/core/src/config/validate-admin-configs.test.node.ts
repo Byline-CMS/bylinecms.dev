@@ -406,6 +406,19 @@ describe('validateAdminConfigs', () => {
     expect(() => validateAdminConfigs([admin], [collection])).not.toThrow()
   })
 
+  it('rejects path as a defaultSort or itemViewSort field', () => {
+    for (const option of ['defaultSort', 'itemViewSort'] as const) {
+      const admin = {
+        ...baseAdmin,
+        // The type no longer allows 'path'; a JavaScript host can still write it.
+        [option]: { field: 'path' },
+      } as unknown as CollectionAdminConfig
+      expect(() => validateAdminConfigs([admin], [collection])).toThrow(
+        new RegExp(`${option}\\.field "path" is not supported`)
+      )
+    }
+  })
+
   it('rejects a defaultSort field that resolves to nothing', () => {
     const admin: CollectionAdminConfig = {
       ...baseAdmin,
