@@ -9,7 +9,7 @@
  */
 
 import type React from 'react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 
 import { ANALYTICS_NAVIGATION_EVENT, ANALYTICS_STOP_EVENT } from '@byline/analytics-agent'
@@ -28,6 +28,8 @@ export interface AnalyticsAgentProps {
 }
 
 /** Render the standalone script and bridge only committed router locations into it. */
+const subscribeToNothing = (): (() => void) => () => {}
+
 export function AnalyticsAgent({
   endpoint,
   src = '/b.js',
@@ -37,18 +39,63 @@ export function AnalyticsAgent({
   countSearchChanges = false,
   countHashChanges = false,
 }: AnalyticsAgentProps): React.JSX.Element {
+  // A browser runs a script the HTML parser inserts and never one that React
+  // creates on the client. So the element is rendered only where the parser
+  // will see it — on the server, and again while hydrating that markup — and a
+  // component mounted later (after consent is granted, for instance) adds the
+  // script to the document itself. The first render decides, and the answer
+  // is kept for the life of the component.
+  const fromServer = useSyncExternalStore(
+    subscribeToNothing,
+    () => false,
+    () => true
+  )
+  const [parserRunsScript] = useState(fromServer)
+
+  const cdnHostsAttribute = boundedAttribute(cdnHosts)
+  const downloadExtensionsAttribute = boundedAttribute(downloadExtensions)
+  const ignorePrefixesAttribute = boundedAttribute(ignoredPathPrefixes)
+
+  useEffect(() => {
+    if (parserRunsScript) return
+    const script = document.createElement('script')
+    script.defer = true
+    script.src = src
+    script.dataset.endpoint = endpoint
+    if (cdnHostsAttribute != null) script.dataset.cdnHosts = cdnHostsAttribute
+    if (downloadExtensionsAttribute != null) {
+      script.dataset.downloadExtensions = downloadExtensionsAttribute
+    }
+    if (ignorePrefixesAttribute != null) script.dataset.ignorePrefixes = ignorePrefixesAttribute
+    if (countSearchChanges) script.dataset.countSearch = 'true'
+    if (countHashChanges) script.dataset.countHash = 'true'
+    document.head.appendChild(script)
+    return () => script.remove()
+  }, [
+    parserRunsScript,
+    src,
+    endpoint,
+    cdnHostsAttribute,
+    downloadExtensionsAttribute,
+    ignorePrefixesAttribute,
+    countSearchChanges,
+    countHashChanges,
+  ])
+
   return (
     <>
-      <script
-        defer
-        src={src}
-        data-endpoint={endpoint}
-        data-cdn-hosts={boundedAttribute(cdnHosts)}
-        data-download-extensions={boundedAttribute(downloadExtensions)}
-        data-ignore-prefixes={boundedAttribute(ignoredPathPrefixes)}
-        data-count-search={countSearchChanges ? 'true' : undefined}
-        data-count-hash={countHashChanges ? 'true' : undefined}
-      />
+      {parserRunsScript ? (
+        <script
+          defer
+          src={src}
+          data-endpoint={endpoint}
+          data-cdn-hosts={cdnHostsAttribute}
+          data-download-extensions={downloadExtensionsAttribute}
+          data-ignore-prefixes={ignorePrefixesAttribute}
+          data-count-search={countSearchChanges ? 'true' : undefined}
+          data-count-hash={countHashChanges ? 'true' : undefined}
+        />
+      ) : null}
       <AnalyticsNavigationBridge />
     </>
   )

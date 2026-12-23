@@ -8,7 +8,8 @@
 
 import { act } from 'react'
 
-import { createRoot, type Root } from 'react-dom/client'
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -66,5 +67,47 @@ describe('AnalyticsAgent navigation bridge', () => {
     mocks.location = { href: '/contact' }
     render()
     expect(navigations).toEqual(['/contact'])
+  })
+})
+
+describe('AnalyticsAgent script', () => {
+  const headScripts = () => [...document.head.querySelectorAll('script[data-endpoint]')]
+
+  it('adds the script to the document itself when mounted on the client', () => {
+    act(() =>
+      root.render(
+        <AnalyticsAgent endpoint="/telemetry/events" ignoredPathPrefixes={['/admin', '/api']} />
+      )
+    )
+
+    // React does not create the element: a script it creates never runs.
+    expect(container.querySelector('script')).toBeNull()
+    const [script] = headScripts() as HTMLScriptElement[]
+    expect(headScripts()).toHaveLength(1)
+    expect(script?.getAttribute('src')).toBe('/b.js')
+    expect(script?.defer).toBe(true)
+    expect(script?.dataset.endpoint).toBe('/telemetry/events')
+    expect(script?.dataset.ignorePrefixes).toBe('/admin,/api')
+
+    act(() => root.render(null))
+    expect(headScripts()).toHaveLength(0)
+  })
+
+  it('leaves a server-rendered script to the parser', () => {
+    const html = renderToString(<AnalyticsAgent endpoint="/telemetry/events" />)
+    expect(html).toContain('<script defer="" src="/b.js" data-endpoint="/telemetry/events">')
+
+    const host = document.createElement('div')
+    host.innerHTML = html
+    document.body.appendChild(host)
+    let hydrated: Root | undefined
+    act(() => {
+      hydrated = hydrateRoot(host, <AnalyticsAgent endpoint="/telemetry/events" />)
+    })
+
+    expect(host.querySelectorAll('script')).toHaveLength(1)
+    expect(headScripts()).toHaveLength(0)
+    act(() => hydrated?.unmount())
+    host.remove()
   })
 })

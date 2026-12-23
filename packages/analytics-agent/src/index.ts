@@ -38,11 +38,32 @@ export interface AnalyticsAgentController {
   stop(): void
 }
 
-let activeController: AnalyticsAgentController | undefined
-let initialViewSent = false
+interface AgentState {
+  controller?: AnalyticsAgentController
+  initialViewSent?: boolean
+}
+
+const STATE_KEY = Symbol.for('byline.analytics.agent')
+
+/**
+ * The agent's state for this document. It is kept on `window`, not in module
+ * scope, because the standalone script is evaluated again each time a consent
+ * owner mounts it, and each evaluation has its own module scope. Read lazily:
+ * the module is also imported on the server for its event names.
+ */
+function agentState(): AgentState {
+  const holder = window as unknown as Record<symbol, AgentState | undefined>
+  let state = holder[STATE_KEY]
+  if (state == null) {
+    state = {}
+    holder[STATE_KEY] = state
+  }
+  return state
+}
 
 export function installAnalyticsAgent(config: AnalyticsAgentConfig): AnalyticsAgentController {
-  if (activeController != null) return activeController
+  const state = agentState()
+  if (state.controller != null) return state.controller
 
   const endpoint = normalizeEndpoint(config.endpoint)
   const cdnHosts = normalizeSet(config.cdnHosts, normalizeHost)
@@ -100,14 +121,14 @@ export function installAnalyticsAgent(config: AnalyticsAgentConfig): AnalyticsAg
       document.removeEventListener(ANALYTICS_NAVIGATION_EVENT, navigationListener)
       document.removeEventListener(ANALYTICS_STOP_EVENT, stopListener)
       document.removeEventListener('click', clickListener, true)
-      if (activeController === controller) activeController = undefined
+      if (state.controller === controller) state.controller = undefined
     },
   }
   document.addEventListener(ANALYTICS_STOP_EVENT, stopListener)
-  activeController = controller
+  state.controller = controller
 
-  if (!initialViewSent) {
-    initialViewSent = true
+  if (state.initialViewSent !== true) {
+    state.initialViewSent = true
     page()
   }
   return controller

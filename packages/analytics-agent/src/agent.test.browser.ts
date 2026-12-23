@@ -21,6 +21,8 @@ const endpoint = '/telemetry/events'
 beforeEach(() => {
   vi.restoreAllMocks()
   vi.resetModules()
+  // The agent keeps its state on `window`, so a fresh module is not a fresh agent.
+  delete (window as unknown as Record<symbol, unknown>)[Symbol.for('byline.analytics.agent')]
   beacons = []
   document.body.replaceChildren()
   localStorage.clear()
@@ -138,6 +140,31 @@ describe('analytics browser agent', () => {
     document.dispatchEvent(new CustomEvent(ANALYTICS_NAVIGATION_EVENT, { detail: '/after-stop' }))
 
     expect(beacons).toHaveLength(0)
+  })
+
+  it('shares one agent between evaluations of the script in the same document', async () => {
+    const first = await import('./index.js')
+    const running = first.installAnalyticsAgent({ endpoint })
+    expect(beacons).toHaveLength(1)
+
+    // A consent owner that mounts the standalone script again evaluates it
+    // again, with a module scope of its own.
+    vi.resetModules()
+    const second = await import('./index.js')
+    expect(second.installAnalyticsAgent).not.toBe(first.installAnalyticsAgent)
+    expect(second.installAnalyticsAgent({ endpoint })).toBe(running)
+
+    // Revoked and granted again on the same page: no second view of it, and
+    // one view, not two, for the navigation that follows.
+    document.dispatchEvent(new Event(first.ANALYTICS_STOP_EVENT))
+    vi.resetModules()
+    const third = await import('./index.js')
+    third.installAnalyticsAgent({ endpoint })
+    expect(beacons).toHaveLength(1)
+    document.dispatchEvent(
+      new CustomEvent(third.ANALYTICS_NAVIGATION_EVENT, { detail: '/after-regrant' })
+    )
+    expect(beacons).toHaveLength(2)
   })
 
   it('requires an explicit same-origin, root-relative endpoint', async () => {
