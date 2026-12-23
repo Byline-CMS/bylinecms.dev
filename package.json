@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.11.2",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "clean": "pnpm -r run clean && node scripts/clean node_modules .turbo",
     "db:init": "TURBO_UI=true turbo run db:init",
@@ -45,15 +45,15 @@
     "*.{js,jsx,mjs,cjs,ts,tsx,json,jsonc}": "biome check --write --no-errors-on-unmatched --diagnostic-level=error"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@changesets/cli": "^3.1.0",
-    "knip": "^6.51.1",
-    "lint-staged": "^17.6.3",
+    "@biomejs/biome": "2.6.12",
+    "@changesets/cli": "^3.2.0",
+    "knip": "^6.58.0",
+    "lint-staged": "^17.7.1",
     "simple-git-hooks": "^2.14.0"
   },
   "dependencies": {
-    "turbo": "^2.11.13",
-    "typescript": "^7.0.2"
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=22.22.2"

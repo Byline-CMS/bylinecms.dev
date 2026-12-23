@@ -60,16 +60,16 @@
     "mysql2": "^3.23.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.12",
     "@byline/search-conformance": "workspace:*",
-    "@types/node": "^26.6.11",
-    "chokidar": "^6.0.0",
+    "@types/node": "^26.6.12",
+    "chokidar": "^6.0.1",
     "chokidar-cli": "^3.0.0",
     "dotenv": "^18.0.10",
-    "mysql2": "^3.26.1",
+    "mysql2": "^3.27.0",
     "npm-run-all": "^4.1.5",
     "tsc-alias": "^1.9.12",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "publishConfig": {
