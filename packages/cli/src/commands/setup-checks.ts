@@ -4,6 +4,7 @@ import {
   type DependencyCompatibility,
   evaluateDependencyCompatibility,
 } from '../lib/dependency-version.js'
+import { envKeysWithValues } from '../lib/env-file.js'
 import { BYLINE_RELEASE_POLICY } from '../lib/release-policy.js'
 import { type DepSpec, dependencySpecsFor } from '../manifest/deps.js'
 import {
@@ -143,7 +144,7 @@ export function findMissingEnvKeys(ctx: Context): EnvKey[] {
   const present: Record<EnvFile, Set<string>> = { public: new Set(), secret: new Set() }
   for (const file of Object.keys(ENV_FILE_PATHS) as EnvFile[]) {
     try {
-      present[file] = parseEnvKeys(readFileSync(ctx.resolve(ENV_FILE_PATHS[file]), 'utf8'))
+      present[file] = envKeysWithValues(readFileSync(ctx.resolve(ENV_FILE_PATHS[file]), 'utf8'))
     } catch {
       // missing file → empty set; missing keys will be reported below
     }
@@ -151,25 +152,6 @@ export function findMissingEnvKeys(ctx: Context): EnvKey[] {
   const adapter = ctx.state.get().answers.dbAdapter
   const specs = adapter ? envSpecsForAdapter(adapter) : ENV_SPECS.filter((spec) => !spec.adapters)
   return specs.filter((s) => !present[s.file].has(s.key)).map((s) => s.key)
-}
-
-/**
- * Minimal `.env` key extractor — we only need to know which keys are
- * declared with a non-empty value, so quotes/escapes/multiline don't
- * matter. Treats `KEY=` (empty) as missing.
- */
-function parseEnvKeys(contents: string): Set<string> {
-  const keys = new Set<string>()
-  for (const rawLine of contents.split(/\r?\n/)) {
-    const line = rawLine.trim()
-    if (!line || line.startsWith('#')) continue
-    const eq = line.indexOf('=')
-    if (eq <= 0) continue
-    const key = line.slice(0, eq).trim()
-    const value = line.slice(eq + 1).trim()
-    if (key && value) keys.add(key)
-  }
-  return keys
 }
 
 function installHint(ctx: Context, issues: readonly BylineDependencyIssue[]): string {

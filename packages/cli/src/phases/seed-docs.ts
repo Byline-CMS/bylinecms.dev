@@ -14,11 +14,15 @@ export const seedDocsPhase: Phase = {
 
   async detect(ctx) {
     if (ctx.state.isComplete('seed-docs')) return 'done'
+    // The seed entry ships with the examples overlay. When the examples were
+    // declined there is nothing to seed, so the missing files are not a
+    // failed prerequisite — `plan` reports the skip with an empty plan.
+    if (examplesDeclined(ctx)) return 'pending'
     return preflightCheck(ctx) ?? 'pending'
   },
 
   async plan(ctx) {
-    if (ctx.state.get().answers.examples === false) {
+    if (examplesDeclined(ctx)) {
       ctx.logger.info('seed-docs — skipped (examples not installed)')
       return { writes: [], commands: [], notes: [] }
     }
@@ -43,6 +47,7 @@ export const seedDocsPhase: Phase = {
   },
 
   async apply(_plan, ctx) {
+    if (examplesDeclined(ctx)) return { state: 'done' }
     const blocked = preflightCheck(ctx)
     if (blocked) return { state: blocked }
 
@@ -56,6 +61,10 @@ export const seedDocsPhase: Phase = {
     }
     return { state: 'done' }
   },
+}
+
+function examplesDeclined(ctx: Context): boolean {
+  return ctx.state.get().answers.examples === false
 }
 
 /**

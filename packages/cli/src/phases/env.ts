@@ -8,6 +8,7 @@ import {
   suppliedAdminUrl,
 } from '../lib/database/transport.js'
 import { buildDbUrl, defaultDbPort } from '../lib/database/urls.js'
+import { envKeysWithValues, scanEnvAssignments } from '../lib/env-file.js'
 import { ensureGitignore } from '../lib/gitignore.js'
 import {
   ENV_FILE_PATHS,
@@ -38,7 +39,7 @@ export const envPhase: Phase = {
       return { writes: [], commands: [], notes: ['database adapter missing — run db phase first'] }
     }
     const specs = envSpecsForAdapter(adapter)
-    const missing = specs.filter((s) => !existing[s.file][s.key])
+    const missing = specs.filter((s) => !existing[s.file].has(s.key))
 
     const notes: string[] = []
     for (const file of Object.keys(ENV_FILE_PATHS) as EnvFile[]) {
@@ -69,7 +70,9 @@ export const envPhase: Phase = {
     }
     const specs = envSpecsForAdapter(a.dbAdapter)
     const existing = readAllEnvFiles(ctx)
-    const missing = new Set<EnvKey>(specs.filter((s) => !existing[s.file][s.key]).map((s) => s.key))
+    const missing = new Set<EnvKey>(
+      specs.filter((s) => !existing[s.file].has(s.key)).map((s) => s.key)
+    )
 
     if (missing.size === 0) {
       ctx.logger.info('all required env vars already set — leaving .env / .env.local unchanged')
@@ -77,10 +80,9 @@ export const envPhase: Phase = {
       return { state: 'done' }
     }
 
-    const values: Record<EnvFile, Record<string, string>> = {
-      public: { ...existing.public },
-      secret: { ...existing.secret },
-    }
+    // Only the keys resolved below. Everything already in the files stays
+    // exactly as the user wrote it.
+    const values: Record<EnvFile, Record<string, string>> = { public: {}, secret: {} }
 
     if (missing.has('VITE_SERVER_URL')) {
       ctx.prompter.note(
@@ -153,7 +155,13 @@ export const envPhase: Phase = {
 
     for (const file of Object.keys(values) as EnvFile[]) {
       const path = ctx.resolve(ENV_FILE_PATHS[file])
-      writeFileSync(path, renderEnvFile(values[file], file, specs), 'utf8')
+      const before = existsSync(path) ? readFileSync(path, 'utf8') : ''
+      const after =
+        before.trim() === ''
+          ? renderEnvFile(values[file], file, specs)
+          : mergeEnvFile(before, values[file], specs)
+      if (after === before) continue
+      writeFileSync(path, after, 'utf8')
       ctx.logger.success(`wrote ${path}`)
     }
     ensureHostGitignore(ctx)
@@ -211,31 +219,48 @@ async function resolveDbPassword(
   return pw
 }
 
-function readAllEnvFiles(ctx: Context): Record<EnvFile, Record<string, string>> {
-  const out: Record<EnvFile, Record<string, string>> = { public: {}, secret: {} }
+function readAllEnvFiles(ctx: Context): Record<EnvFile, Set<string>> {
+  const out: Record<EnvFile, Set<string>> = { public: new Set(), secret: new Set() }
   for (const file of Object.keys(ENV_FILE_PATHS) as EnvFile[]) {
-    out[file] = readEnvFile(ctx.resolve(ENV_FILE_PATHS[file]))
+    const path = ctx.resolve(ENV_FILE_PATHS[file])
+    if (existsSync(path)) out[file] = envKeysWithValues(readFileSync(path, 'utf8'))
   }
   return out
 }
 
-function readEnvFile(path: string): Record<string, string> {
-  if (!existsSync(path)) return {}
-  const out: Record<string, string> = {}
-  const raw = readFileSync(path, 'utf8')
-  for (const line of raw.split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)$/)
-    if (!m) continue
-    const key = m[1] as string
-    let val = (m[2] ?? '').trim()
-    if (val.startsWith('"') && val.endsWith('"')) {
-      val = val.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\')
-    } else if (val.startsWith("'") && val.endsWith("'")) {
-      val = val.slice(1, -1)
+/**
+ * Add `values` to an existing env file without re-serialising it. Existing
+ * content is kept byte for byte: a key that is declared but empty (`KEY=`)
+ * has only its own line filled in, and every other key is appended.
+ */
+function mergeEnvFile(
+  contents: string,
+  values: Record<string, string>,
+  specs: readonly EnvSpec[]
+): string {
+  const eol = contents.includes('\r\n') ? '\r\n' : '\n'
+  const assignments = scanEnvAssignments(contents)
+  let out = contents
+  const appended: string[] = []
+  for (const [key, value] of Object.entries(values)) {
+    // The last declaration wins when the file is loaded, so fill that one.
+    const empty = assignments.findLast((a) => a.key === key)
+    if (empty) {
+      const line = `${empty.prefix}${key}=${formatEnvValue(value)}${empty.comment ? ` ${empty.comment}` : ''}`
+      out = out.slice(0, empty.index) + line + out.slice(empty.index + empty.text.length)
+      // Later assignments moved by the change in length.
+      const shift = line.length - empty.text.length
+      for (const a of assignments) if (a.index > empty.index) a.index += shift
+      continue
     }
-    out[key] = val
+    const description = specs.find((s) => s.key === key)?.description
+    appended.push(
+      `${description ? `# ${description}${eol}` : ''}${key}=${formatEnvValue(value)}${eol}`
+    )
   }
-  return out
+  if (appended.length === 0) return out
+  const separator = out.endsWith('\n') ? eol : `${eol}${eol}`
+  return `${out}${separator}${appended.join(eol)}`
 }
 
 function renderEnvFile(
@@ -245,7 +270,6 @@ function renderEnvFile(
 ): string {
   // Only emit specs belonging to this file; the other file owns the rest.
   const fileSpecs = specs.filter((s) => s.file === file)
-  const known = new Set<string>(fileSpecs.map((s) => s.key))
   const groups: Record<'app' | 'database' | 'auth', string[]> = { app: [], database: [], auth: [] }
   for (const spec of fileSpecs) {
     const v = values[spec.key]
@@ -258,11 +282,6 @@ function renderEnvFile(
   if (groups.app.length) sections.push(`# App\n${groups.app.join('\n\n')}`)
   if (groups.database.length) sections.push(`# Database\n${groups.database.join('\n\n')}`)
   if (groups.auth.length) sections.push(`# Auth\n${groups.auth.join('\n\n')}`)
-
-  const extras = Object.entries(values)
-    .filter(([k]) => !known.has(k))
-    .map(([k, v]) => `${k}=${formatEnvValue(v)}`)
-  if (extras.length) sections.push(`# Existing\n${extras.join('\n')}`)
 
   return `${sections.join('\n\n')}\n`
 }
