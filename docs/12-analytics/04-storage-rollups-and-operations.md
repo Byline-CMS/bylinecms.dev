@@ -46,7 +46,7 @@ has exactly these analytics fields:
 | `occurred_at` | Application-server time captured when ingest begins. PostgreSQL stores `timestamptz`; MySQL receives an explicitly serialized UTC `datetime(6)`. |
 | `kind` | `page` or `download`, copied from the validated body. |
 | `source` | `beacon` for every event produced by the current browser ingress. `redirect` and `cdnlog` are reserved schema values with no current producer. |
-| `path` | Root-relative normalized pathname, with repeated slashes collapsed, query and fragment removed, and length capped at 512 Unicode code points. |
+| `path` | Root-relative normalized pathname, percent-decoded, with repeated slashes collapsed, query and fragment removed, and length capped at 512 Unicode code points. |
 | `visitor_hash` | A 64-character lowercase daily HMAC digest. |
 | `referrer_host` | External lowercase host, including an explicit port when present, capped at 255 Unicode code points, or `null`. Same-installation and invalid referrers are `null`. |
 | `country` | Trusted uppercase two-letter code, or `null`. |
@@ -143,7 +143,7 @@ newly exposed earlier interval is incomplete. Report coverage is calculated
 from the current configuration; changing that configuration does not recreate
 historical data.
 
-Deleting raw events does not automatically rewrite an already completed aggregate. Maintenance tooling must call `rebuildDay()` for each affected day after `deleteEvents()` so the aggregate converges on the retained events.
+Deleting raw events does not automatically rewrite an already completed aggregate. Maintenance tooling must call `rebuildDay()` for each affected day after `deleteEvents()` so the aggregate converges on the retained events. `rebuildDay()` throws for a day earlier than the 90-day raw-event window, because rebuilding from pruned events would erase that day's aggregates.
 
 ## Queries and dashboard stitching
 

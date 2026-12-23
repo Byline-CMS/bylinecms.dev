@@ -58,6 +58,25 @@ describe('analytics browser agent', () => {
     controller.stop()
   })
 
+  it('sends only the scheme and host of the document referrer', async () => {
+    const { installAnalyticsAgent } = await import('./index.js')
+    const referrer = vi.spyOn(document, 'referrer', 'get')
+
+    referrer.mockReturnValue('https://search.example:8443/results/private?q=secret#top')
+    const controller = installAnalyticsAgent({ endpoint })
+    referrer.mockReturnValue('android-app://com.example.reader/open')
+    controller.page('/app')
+    referrer.mockReturnValue('not a url')
+    controller.page('/invalid')
+
+    expect(await payloads()).toEqual([
+      { v: 1, kind: 'page', path: '/story', ref: 'https://search.example:8443' },
+      { v: 1, kind: 'page', path: '/app', ref: 'android-app://com.example.reader' },
+      { v: 1, kind: 'page', path: '/invalid', ref: '' },
+    ])
+    controller.stop()
+  })
+
   it('continues to ignore search-only and hash-only changes after the old debounce window', async () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(0)
     const { ANALYTICS_NAVIGATION_EVENT, installAnalyticsAgent } = await import('./index.js')

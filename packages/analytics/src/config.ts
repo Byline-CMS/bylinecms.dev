@@ -31,8 +31,20 @@ export const ANALYTICS_LONGEST_DASHBOARD_PERIOD_DAYS = Math.max(
 export const ANALYTICS_MIN_CARDINALITY_CAP = 20
 export const ANALYTICS_DEFAULT_CARDINALITY_CAP = 1_000
 export const ANALYTICS_MAX_TOP_LIMIT = 100
-export const ANALYTICS_MAX_BODY_BYTES = 1_024
+/** Stored `path` limit in Unicode code points of the decoded pathname. */
 export const ANALYTICS_MAX_PATH_LENGTH = 512
+/**
+ * Largest beacon body the ingest route reads.
+ *
+ * The browser sends the percent-encoded pathname. One code point is at most
+ * four UTF-8 bytes and each byte becomes a three-character escape, so a path
+ * that fills `ANALYTICS_MAX_PATH_LENGTH` can occupy twelve bytes per code
+ * point on the wire. The cap allows two such values, because agents released
+ * before the referrer was reduced to its origin send the complete referrer
+ * URL, which for a same-site navigation is another encoded path. The final
+ * 1,024 bytes cover the JSON envelope and the referrer's scheme and host.
+ */
+export const ANALYTICS_MAX_BODY_BYTES = 2 * ANALYTICS_MAX_PATH_LENGTH * 12 + 1_024
 export const ANALYTICS_DEDUPE_WINDOW_MS = 10_000
 
 export interface AnalyticsConfig {

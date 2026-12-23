@@ -158,7 +158,8 @@ prefetch, failed navigation, and React remounts are not page views.
 One delegated document listener reports a download when an anchor targets a configured CDN host or ends in a configured extension. It does not cancel or delay navigation.
 
 Download events use the link's pathname, without its query or fragment. Every
-event includes the current document's `document.referrer`. In a client-side
+event includes the scheme and host of the current document's
+`document.referrer`, without its path, query, or fragment. In a client-side
 application that value remains the referrer of the original document while the
 router navigates, so several SPA page events can carry the same external
 referrer. Byline does not create a session or replace it with the preceding SPA
@@ -170,7 +171,7 @@ This is the on-wire request body produced by the agent, not a file the
 application edits:
 
 ```json
-{ "v": 1, "kind": "page", "path": "/example", "ref": "https://referrer.example/" }
+{ "v": 1, "kind": "page", "path": "/example", "ref": "https://referrer.example" }
 ```
 
 The payload contains no client timestamp, site identifier, user agent, client

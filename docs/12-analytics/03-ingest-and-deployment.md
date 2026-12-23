@@ -185,7 +185,10 @@ request `Referer` only as a fallback, selects the host checked against
 
 The handler and portable runtime then apply this sequence:
 
-1. The host streams at most 1,024 bytes and decodes valid UTF-8. The JSON object
+1. The host streams at most 13,312 bytes and decodes valid UTF-8. That limit
+   admits a percent-encoded path of the maximum stored length, together with
+   the complete referrer URL that agents before the scheme-and-host reduction
+   sent. The JSON object
    must contain exactly `v`, `kind`, `path`, and `ref`; `v` must be `1`, `kind`
    must be `page` or `download`, and both remaining values must be strings.
    Unknown or missing fields are rejected.
@@ -193,9 +196,13 @@ The handler and portable runtime then apply this sequence:
    fallback, is lowercased, stripped of a trailing dot, and matched—including
    any development port—against `publicDomains`.
 3. `path` must begin with `/` and contain no unpaired UTF-16 surrogate. The
-   runtime removes everything from the first `?` or `#`, collapses repeated
-   slashes, and keeps at most 512 Unicode code points. It then silently drops
-   exact configured internal paths and their descendants.
+   runtime removes everything from the first `?` or `#` and decodes
+   percent-escapes that are well-formed UTF-8. A malformed escape, an escaped
+   URI delimiter such as `%2F`, and `%25` remain encoded. A path that contains
+   a control character, literal or escaped, is rejected as malformed. The
+   runtime then collapses repeated slashes and keeps at most 512 Unicode code
+   points of the decoded path, without dividing a remaining escape. It then
+   silently drops exact configured internal paths and their descendants.
 4. A blank user agent or one matched by the pinned `isbot` implementation is
    silently dropped. `Sec-Purpose: prefetch` and `X-Purpose: preview` are also
    silently dropped.
@@ -218,7 +225,7 @@ The handler and portable runtime then apply this sequence:
    not poisoned by the failure.
 
 The analytics handler does not read request cookies. The runtime processes but
-does not persist the complete referrer URL, user agent, raw client address, or
+does not persist a complete referrer URL received from an earlier agent, user agent, raw client address, or
 request origin; it accepts no client timestamp. A same-origin browser may still
 attach cookies at the HTTP layer, but the analytics handler ignores them.
 

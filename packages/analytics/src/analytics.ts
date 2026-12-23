@@ -12,6 +12,7 @@ import type { BylineLogger } from '@byline/core'
 
 import {
   ANALYTICS_DEDUPE_WINDOW_MS,
+  ANALYTICS_EVENT_RETENTION_DAYS,
   ANALYTICS_MAX_BODY_BYTES,
   ANALYTICS_MAX_TOP_LIMIT,
   type AnalyticsConfig,
@@ -196,9 +197,25 @@ export class Analytics {
     return this.#store.deleteEvents(options)
   }
 
+  /**
+   * Recalculate one day's aggregates from its raw events.
+   *
+   * A rebuild replaces the day's aggregate rows with totals computed from the
+   * raw events that still exist. Once maintenance has pruned a day's raw
+   * events, a rebuild would replace its history with nothing, so a day older
+   * than the raw-event retention window is refused.
+   */
   rebuildDay(day: string): Promise<void> {
+    const validated = assertAnalyticsDay(day)
+    const earliest = addAnalyticsDays(analyticsDay(this.#now()), -ANALYTICS_EVENT_RETENTION_DAYS)
+    if (compareAnalyticsDays(validated, earliest) < 0) {
+      throw new Error(
+        `Analytics day ${validated} cannot be rebuilt: raw events before ${earliest} are ` +
+          `outside the ${ANALYTICS_EVENT_RETENTION_DAYS}-day retention window`
+      )
+    }
     return this.#store.rebuildDay({
-      day: assertAnalyticsDay(day),
+      day: validated,
       pathCardinalityCap: this.config.pathCardinalityCap,
       referrerCardinalityCap: this.config.referrerCardinalityCap,
       advanceCursor: false,

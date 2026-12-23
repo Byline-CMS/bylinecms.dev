@@ -41,13 +41,85 @@ export function parseBeaconPayload(body: string): BeaconPayload | null {
   return { v: 1, kind: record.kind, path: record.path, ref: record.ref }
 }
 
+/**
+ * Reduce a beacon path to the stored form: a decoded, root-relative pathname.
+ *
+ * Browsers send the percent-encoded pathname, in which one non-Latin character
+ * occupies up to twelve characters. The storage cap therefore applies to the
+ * decoded text, so that distinct long slugs do not collapse into one row.
+ */
 export function normalizeAnalyticsPath(value: string): string | null {
   if (!value.startsWith('/') || hasUnpairedSurrogate(value)) return null
   const withoutQuery = value.split(/[?#]/u, 1)[0] ?? ''
-  const collapsed = withoutQuery.replace(/\/{2,}/gu, '/')
-  const codePoints = [...collapsed]
-  const capped = codePoints.slice(0, ANALYTICS_MAX_PATH_LENGTH).join('')
+  const decoded = decodePathEscapes(withoutQuery)
+  if (/\p{Cc}/u.test(decoded)) return null
+  const capped = capPath(decoded.replace(/\/{2,}/gu, '/'))
   return capped.length === 0 ? '/' : capped
+}
+
+/**
+ * Decode every escape sequence that is well-formed UTF-8 and leave the rest as
+ * written, so a malformed escape never throws. Escapes of URI delimiters
+ * (`%2F`, `%3F`, `%23` and the other `decodeURI` reserved characters) and of
+ * `%` itself stay encoded, because decoding them would change what the path
+ * means. Retained escapes use uppercase hexadecimal so that `%2f` and `%2F`
+ * aggregate together.
+ */
+function decodePathEscapes(value: string): string {
+  return value.replace(/(?:%[0-9a-f]{2})+/giu, (run) => {
+    let decoded = ''
+    let index = 0
+    while (index < run.length) {
+      const lead = Number.parseInt(run.slice(index + 1, index + 3), 16)
+      const sequence = run.slice(index, index + utf8SequenceLength(lead) * 3)
+      const character = lead === 0x25 ? null : decodeSequence(sequence)
+      if (character == null) {
+        decoded += run.slice(index, index + 3).toUpperCase()
+        index += 3
+      } else {
+        decoded += character
+        index += sequence.length
+      }
+    }
+    return decoded
+  })
+}
+
+function utf8SequenceLength(lead: number): number {
+  if (lead < 0x80) return 1
+  if (lead >= 0xc2 && lead <= 0xdf) return 2
+  if (lead >= 0xe0 && lead <= 0xef) return 3
+  if (lead >= 0xf0 && lead <= 0xf4) return 4
+  return 0
+}
+
+function decodeSequence(sequence: string): string | null {
+  if (sequence.length === 0) return null
+  try {
+    const character = decodeURI(sequence)
+    // `decodeURI` returns a reserved character's escape unchanged.
+    return character === sequence ? null : character
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Keep at most `ANALYTICS_MAX_PATH_LENGTH` Unicode code points, the unit both
+ * SQL drivers use for the `path` column limit. A retained escape counts as its
+ * three characters and is kept or dropped whole, and iterating by code point
+ * keeps surrogate pairs together.
+ */
+function capPath(value: string): string {
+  let capped = ''
+  let length = 0
+  for (const token of value.match(/%[0-9A-F]{2}|[\s\S]/gu) ?? []) {
+    // A code point is at most two UTF-16 units, so three units is an escape.
+    length += token.length === 3 ? 3 : 1
+    if (length > ANALYTICS_MAX_PATH_LENGTH) break
+    capped += token
+  }
+  return capped
 }
 
 export function isIgnoredAnalyticsPath(path: string, prefixes: readonly string[]): boolean {

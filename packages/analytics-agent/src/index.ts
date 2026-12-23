@@ -132,13 +132,24 @@ export function analyticsAgentConfigFromScript(
 function send(endpoint: string, kind: 'page' | 'download', path: string): void {
   try {
     if (localStorage.getItem(ANALYTICS_IGNORE_STORAGE_KEY) != null) return
-    const blob = new Blob([JSON.stringify({ v: 1, kind, path, ref: document.referrer })], {
+    const blob = new Blob([JSON.stringify({ v: 1, kind, path, ref: referrerOrigin() })], {
       type: 'text/plain',
     })
     if (navigator.sendBeacon?.(endpoint, blob) === true) return
     void fetch(endpoint, { method: 'POST', body: blob, keepalive: true }).catch(() => {})
   } catch {
     // Opt-out checks and transport both fail closed and silent.
+  }
+}
+
+/** The server stores only the referrer's host, so the path and query never leave the browser. */
+function referrerOrigin(): string {
+  try {
+    // Not `URL.origin`, which is the string "null" for app referrers such as `android-app://`.
+    const url = new URL(document.referrer)
+    return `${url.protocol}//${url.host}`
+  } catch {
+    return ''
   }
 }
 

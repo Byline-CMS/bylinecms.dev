@@ -6,6 +6,7 @@
  * Copyright (c) Infonomic Company Limited
  */
 
+import { ANALYTICS_MAX_BODY_BYTES } from '@byline/analytics'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -62,7 +63,7 @@ describe('createAnalyticsEventHandler', () => {
     const response = await handler(
       new Request('https://www.example.com/api/events', {
         method: 'POST',
-        body: 'x'.repeat(1_025),
+        body: 'x'.repeat(ANALYTICS_MAX_BODY_BYTES + 1),
         headers: { 'x-byline-client-ip': '203.0.113.10' },
       })
     )
@@ -70,7 +71,9 @@ describe('createAnalyticsEventHandler', () => {
     expect(response.status).toBe(400)
     const received = ingest.mock.calls.at(0)?.at(0)
     expect(received).toBeDefined()
-    expect((received?.body as Uint8Array | undefined)?.byteLength).toBe(1_025)
+    expect((received?.body as Uint8Array | undefined)?.byteLength).toBe(
+      ANALYTICS_MAX_BODY_BYTES + 1
+    )
   })
 
   it('uses an explicit development identity only when the trusted header is absent', async () => {

@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createAnalytics } from './analytics.js'
+import { ANALYTICS_MAX_BODY_BYTES } from './config.js'
 import type {
   AnalyticsDateRange,
   AnalyticsEvent,
@@ -130,7 +131,7 @@ describe('analytics ingest', () => {
     const analytics = fixtureAnalytics(store)
 
     await expect(
-      analytics.ingest({ ...ingestRequest(), body: 'x'.repeat(1_025) })
+      analytics.ingest({ ...ingestRequest(), body: 'x'.repeat(ANALYTICS_MAX_BODY_BYTES + 1) })
     ).resolves.toEqual({ status: 400, accepted: false, reason: 'body-size' })
     await expect(analytics.ingest({ ...ingestRequest(), body: '{' })).resolves.toEqual({
       status: 400,
@@ -151,6 +152,61 @@ describe('analytics ingest', () => {
     ).resolves.toEqual({ status: 400, accepted: false, reason: 'malformed' })
     expect(store.saltCalls).toBe(0)
     expect(store.events).toEqual([])
+  })
+
+  it('accepts page views for long non-Latin slugs and keeps them distinct', async () => {
+    const store = new MemoryStore()
+    const analytics = fixtureAnalytics(store)
+    const thai = `/ข่าว/${'การประชุมวิชาการระดับชาติ'.repeat(6)}`
+    const cjk = `/新闻/${'関東地方の天気予報と交通情報'.repeat(10)}`
+
+    for (const path of [`${thai}-หนึ่ง`, `${thai}-สอง`, cjk]) {
+      const body = payload({ path: encodeURI(path), ref: 'https://search.example' })
+      expect(Buffer.byteLength(body, 'utf8')).toBeGreaterThan(1_024)
+      await expect(analytics.ingest({ ...ingestRequest(), body })).resolves.toEqual({
+        status: 202,
+        accepted: true,
+      })
+    }
+
+    expect(store.events.map((event) => event.path)).toEqual([`${thai}-หนึ่ง`, `${thai}-สอง`, cjk])
+  })
+
+  it('still accepts the complete referrer URL sent by an earlier agent', async () => {
+    const store = new MemoryStore()
+    const analytics = fixtureAnalytics(store)
+    const previous = encodeURI(`/${'ก'.repeat(500)}`)
+
+    await expect(
+      analytics.ingest({
+        ...ingestRequest(),
+        body: payload({
+          path: encodeURI(`/${'ข'.repeat(500)}`),
+          ref: `https://search.example${previous}?q=1#top`,
+        }),
+      })
+    ).resolves.toEqual({ status: 202, accepted: true })
+
+    expect(store.events[0]).toMatchObject({
+      path: `/${'ข'.repeat(500)}`,
+      referrerHost: 'search.example',
+    })
+  })
+
+  it('rejects control characters in the path and applies ignored prefixes after decoding', async () => {
+    const store = new MemoryStore()
+    const analytics = fixtureAnalytics(store)
+
+    await expect(
+      analytics.ingest({ ...ingestRequest(), body: payload({ path: '/news%0Atoday' }) })
+    ).resolves.toEqual({ status: 400, accepted: false, reason: 'malformed' })
+    await expect(
+      analytics.ingest({ ...ingestRequest(), body: payload({ path: '/%5Fbyline/users' }) })
+    ).resolves.toEqual({ status: 204, accepted: false, reason: 'admin-path' })
+    await expect(
+      analytics.ingest({ ...ingestRequest(), body: payload({ path: '/news/100%' }) })
+    ).resolves.toEqual({ status: 202, accepted: true })
+    expect(store.events.map((event) => event.path)).toEqual(['/news/100%'])
   })
 
   it('does not poison replay dedupe when persistence fails', async () => {
@@ -194,6 +250,44 @@ describe('analytics reporting coverage', () => {
   })
 })
 
+describe('analytics rebuildDay', () => {
+  it('rebuilds a day whose raw events are still retained', async () => {
+    const store = new MemoryStore()
+    const analytics = fixtureAnalytics(store)
+
+    // The fixture clock is 2026-08-23, so raw events are retained from 2026-05-25.
+    await analytics.rebuildDay('2026-05-25')
+    await analytics.rebuildDay('2026-08-22')
+
+    expect(store.rebuilds).toEqual([
+      {
+        day: '2026-05-25',
+        pathCardinalityCap: 1_000,
+        referrerCardinalityCap: 1_000,
+        advanceCursor: false,
+      },
+      {
+        day: '2026-08-22',
+        pathCardinalityCap: 1_000,
+        referrerCardinalityCap: 1_000,
+        advanceCursor: false,
+      },
+    ])
+  })
+
+  it('refuses a day older than raw-event retention without touching the store', () => {
+    const store = new MemoryStore()
+    const analytics = fixtureAnalytics(store)
+
+    expect(() => analytics.rebuildDay('2026-05-24')).toThrow(
+      'Analytics day 2026-05-24 cannot be rebuilt: raw events before 2026-05-25 are ' +
+        'outside the 90-day retention window'
+    )
+    expect(() => analytics.rebuildDay('2025-01-01')).toThrow('cannot be rebuilt')
+    expect(store.rebuilds).toEqual([])
+  })
+})
+
 function fixtureAnalytics(store: MemoryStore) {
   return createAnalytics({
     store,
@@ -222,6 +316,7 @@ class MemoryStore implements AnalyticsStore {
   saltCalls = 0
   failNextInsert = false
   earliestReportDay: string | null = null
+  rebuilds: AnalyticsRollupDayOptions[] = []
 
   async getOrCreateDailySalt(): Promise<Uint8Array> {
     this.saltCalls += 1
@@ -248,7 +343,9 @@ class MemoryStore implements AnalyticsStore {
     return this.earliestReportDay
   }
 
-  async rebuildDay(_options: AnalyticsRollupDayOptions): Promise<void> {}
+  async rebuildDay(options: AnalyticsRollupDayOptions): Promise<void> {
+    this.rebuilds.push(options)
+  }
 
   async prune(_options: AnalyticsPruneOptions): Promise<AnalyticsPruneResult> {
     return { events: 0, salts: 0, pathAggregates: 0, referrerAggregates: 0 }
