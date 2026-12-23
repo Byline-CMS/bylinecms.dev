@@ -19,7 +19,6 @@ export function sanitizeUrl(url: string): string {
   try {
     // console.log('attempting to sanitize from utils')
     const parsedUrl = new URL(url)
-    // eslint-disable-next-line no-script-url
     if (!SUPPORTED_URL_PROTOCOLS.has(parsedUrl.protocol)) {
       return 'about:blank'
     }

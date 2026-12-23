@@ -39,7 +39,6 @@ import type { EditorConfig } from './config/types'
 // or throw them as needed. If you don't throw them, Lexical will
 // try to recover gracefully without losing user data.
 function _onError(error: Error, _editor: LexicalEditor): void {
-  // eslint-disable-next-line no-console
   console.error(error)
 }
 

@@ -340,7 +340,6 @@ const FormContent = ({
     }
     return result
     // initial-only; subsequent updates flow through setActiveTabBySet.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabSets, _activeTabBySet, viewState])
 
   const [activeTabBySet, setActiveTabBySet] =

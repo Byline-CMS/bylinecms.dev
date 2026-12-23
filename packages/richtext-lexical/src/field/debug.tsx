@@ -17,7 +17,6 @@ export function Debug(): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
 
   function handleOnSave(): void {
-    // eslint-disable-next-line no-console
     console.log(JSON.stringify(editor.getEditorState()))
   }
 

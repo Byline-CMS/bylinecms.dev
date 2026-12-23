@@ -21,7 +21,6 @@ import { APPLY_VALUE_TAG } from './constants'
 import { hashSerializedState } from './utils/hashSerializedState'
 
 // Enable React act warnings suppression for this environment
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
 
 // Mock the Lexical composer context to avoid spinning up a real editor.

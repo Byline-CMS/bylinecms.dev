@@ -90,7 +90,6 @@ function LazyImage({
 }): React.JSX.Element {
   void useSuspenseImage(src)
   return (
-    // eslint-disable-next-line @next/next/no-img-element
     <img
       className={className}
       src={src}
