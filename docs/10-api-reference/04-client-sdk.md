@@ -163,7 +163,7 @@ Both use a per-client cache. Lifecycle writes use the version to stamp `collecti
 | `getScheduledPublish()` | `Promise<DocumentPublishScheduleInfo \| null>` | `null` |
 | `history(options?)` | `Promise<FindResult<F>>` | Empty page with caller defaults |
 | `findByVersion(versionId, options?)` | `Promise<ClientDocument<F> \| null>` | `null` |
-| `restoreVersion(sourceVersionId, options)` | `Promise<SingletonSaveResult>` | `ERR_NOT_FOUND` |
+| `restoreVersion(sourceVersionId, options)` | `Promise<RestoreSingletonVersionResult>` | `ERR_NOT_FOUND` |
 | `copyToLocale(args)` | `Promise<SingletonSaveResult>` | `ERR_NOT_FOUND` |
 
 ### `get(options?)`
@@ -266,7 +266,7 @@ handle.findByVersion<F = TFields>(
 ): Promise<ClientDocument<F> | null>
 ```
 
-`HistoryOptions` is `{ locale?, page?, pageSize?, order?, desc? }` plus trusted read controls. An empty slot returns `{ docs: [], meta: { total: 0, page, pageSize, totalPages: 0 } }`, using page `1` and page size `20` unless supplied.
+`HistoryOptions` is `{ locale?, page?, pageSize?, order?, desc? }` plus trusted read controls. History is always ordered by each version's creation time. `desc` chooses the direction and defaults to `true`, which returns the newest version first. `order` is accepted by the type but the SQL adapters do not use it to choose a column. An empty slot returns `{ docs: [], meta: { total: 0, page, pageSize, totalPages: 0 } }`, using page `1` and page size `20` unless supplied.
 
 `FindByVersionOptions` is `{ select?, locale? }` plus trusted read controls. The requested version must belong to the currently mapped document; an unknown, hidden, orphaned, or unmaterialised version returns `null`. These editorial methods authorize reads in `any` mode. Their shared historical `ClientDocument` envelopes may contain the backing document's internal path metadata; it is not a singleton URL or identity.
 
@@ -281,7 +281,10 @@ const version = versionId
 ### Restore and locale copy
 
 ```ts
-handle.restoreVersion(sourceVersionId: string, options: DocumentWritePrecondition): Promise<SingletonSaveResult>
+handle.restoreVersion(
+  sourceVersionId: string,
+  options: DocumentWritePrecondition
+): Promise<RestoreSingletonVersionResult>
 
 handle.copyToLocale(args: {
   expectedRevision: number
@@ -292,6 +295,8 @@ handle.copyToLocale(args: {
 ```
 
 Both methods require `.update` and throw `ERR_NOT_FOUND` before materialisation. `restoreVersion()` requires a historical version owned by the currently mapped document, reconstructs its complete all-locale field tree, and writes a new version at the workflow default status. `copyToLocale()` requires different source and target locales; `overwrite` defaults to `false`.
+
+`SingletonSaveResult` is `{ documentId, documentVersionId, revision }`. `RestoreSingletonVersionResult` extends it with an optional `validationIssues` array. Restore is exempt from field validation, so the array lists the ways the restored content fails the current rules; the next ordinary save enforces them. `@byline/client` re-exports `SingletonSaveResult`; import `RestoreSingletonVersionResult` from `@byline/core`.
 
 ```ts
 const settings = client.singleton('site-settings')
@@ -371,7 +376,7 @@ interface FindOptions<F> {
 |---|---|---|
 | `where` | None | Caller predicate over fields and reserved document keys. |
 | `select` | All fields | Field projection. The option is named `select`; returned content remains under `doc.fields`. |
-| `sort` | Adapter default | String, array, or object sort specification. |
+| `sort` | `created_at` descending | A `SortSpec` object with one key, such as `{ publishedOn: 'desc' }`. See [Filtering and sorting](#filtering-and-sorting). |
 | `locale` | Client default | Requested content locale. |
 | `page` | `1` | One-based page. |
 | `pageSize` | `20` | Documents per page. |
@@ -452,11 +457,13 @@ where: {
 Reserved keys such as `status` and `path` address document metadata. Relation objects without `$` operators become nested predicates against the target collection. [Client SDK](../05-reading-and-delivery/01-client-sdk.md#filtering) documents the complete operator behavior and strict security-predicate boundary.
 
 ```ts
-sort: 'publishedOn'
-sort: '-publishedOn'
-sort: ['-publishedOn', 'title']
+type SortDirection = 'asc' | 'desc'
+type SortSpec = Record<string, SortDirection>
+
 sort: { publishedOn: 'desc' }
 ```
+
+`SortSpec` is the only accepted sort form; the types reject strings and arrays. The key is a top-level collection field or one of the document-level columns `createdAt`, `updatedAt`, and `orderKey`. Only the first key of the object is used. `status` and `path` are not sortable. An unrecognised key is not rejected: the read falls back to `created_at` descending. [Client SDK](../05-reading-and-delivery/01-client-sdk.md#sorting) describes the ordering and tiebreak rules for each kind of key.
 
 ## Missing-locale policy
 
@@ -673,6 +680,8 @@ handle.history<F>(documentId: string, options?: {
 ```
 
 Every historical version is independently scoped through `beforeRead` before pagination and totals are returned.
+
+Versions are always ordered by creation time. `desc` defaults to `true` (newest first); pass `desc: false` for oldest first. `order` remains in `HistoryOptions` and is forwarded to the adapter, but neither SQL adapter uses it to select a sort column, so setting it has no effect on the result order.
 
 ### `findByVersion(versionId, options?)`
 

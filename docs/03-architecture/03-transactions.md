@@ -105,7 +105,45 @@ support is validated at boot when any collection sets `tree: true`.
 
 The adapter supplies the capability; **the service layer owns the boundary.** Each audited lifecycle service decides what spans a transaction by wrapping its mutation and `audit.append` in `db.withTransaction(...)`. Commands themselves stay transaction-agnostic: correct whether called standalone, where their statements run on the pool, or inside a `withTransaction`, where they join the ambient transaction.
 
-One consequence worth knowing: not every path is transaction-aware. Ordinary query-builder methods, audit reads, and counter commands still run on the raw pool, so a `withTransaction` block must not assume an arbitrary query or counter call participates. Only capabilities documented as transaction-scoped may be relied on inside the unit of work. `getDocumentSystemFieldsForUpdate` is the deliberate exception on the query side: it resolves through the ambient transaction so it can lock the logical document and return the authoritative snapshot the write and its audit row both depend on.
+One consequence worth knowing: not every path is transaction-aware. Most document query methods, audit reads, and counter commands still run on the raw pool, so a `withTransaction` block must not assume an arbitrary query or counter call participates. Only capabilities documented as transaction-scoped may be relied on inside the unit of work.
+
+Three document reads are the deliberate exceptions on the query side. Each resolves through the ambient transaction when one is open and through the pool otherwise:
+
+| Read | Why it joins the transaction |
+|---|---|
+| `getDocumentSystemFieldsForUpdate` | It takes a `FOR UPDATE` lock on the logical document row and returns the authoritative snapshot that the write and its audit row both depend on. |
+| `listVersionFieldLocales` | The lifecycle calls it inside its write transaction before a single-locale save, to find rows stored under a previous `localized` flag. |
+| `getDocumentByVersion` | The lifecycle's merged all-locale write reads the previous version from inside its write transaction. |
+
+The last two join the transaction so that they reuse the connection the transaction already holds. A read that requested a second pooled connection while the transaction held the first could exhaust the pool. Outside the document query class, the singleton queries (`SingletonQueries`), the stored-file queries (`StoredFileQueries`), and the document-revision store (`DocumentRevisions`) also resolve their executor through the transaction manager, so their reads join an ambient transaction.
+
+### Isolation level
+
+Both built-in adapters open every `withTransaction` transaction at `READ COMMITTED`. This is PostgreSQL's default level, and the MySQL adapter sets it explicitly because InnoDB defaults to `REPEATABLE READ`. Pinning the level keeps both engines on the same assumptions under the shared conformance suite. A statement inside the transaction therefore sees rows that other transactions committed before that statement began, so a write that depends on a value it has read must lock the row first. `getDocumentSystemFieldsForUpdate` and the row-scoped document lock described above do this.
+
+`withReadSnapshot` is separate from `withTransaction`. It opens its own read-only transaction at `REPEATABLE READ` so that a group of reads observes one consistent snapshot.
+
+### Lock conflicts
+
+A write can lose a lock race: the database detects a deadlock, a lock wait times out, or a lock is not available. Each adapter's `classifyError` function maps the driver's error to `DbErrorCodes.LOCK_CONFLICT`, checking the error and up to two levels of its `cause` chain:
+
+| Engine | Driver error | Meaning |
+|---|---|---|
+| PostgreSQL | SQLSTATE `40P01` | Deadlock detected |
+| PostgreSQL | SQLSTATE `40001` | Serialization failure |
+| PostgreSQL | SQLSTATE `55P03` | Lock not available |
+| MySQL | errno `1213` | Deadlock found |
+| MySQL | errno `1205` | Lock wait timeout exceeded |
+
+`withTransaction` converts that classification into `ERR_LOCK_CONFLICT` only when all of the following are true:
+
+- The call opened the outermost transaction. A nested call, which runs as a savepoint inside a transaction that another caller owns, rethrows the original error.
+- The callback itself threw the error.
+- The driver rethrew that same error, which it does only after `ROLLBACK` succeeds.
+
+`ERR_LOCK_CONFLICT` therefore means that the whole transaction was rolled back and that nothing was written. Its `details` are always `{ reason: 'lock_conflict', rolledBack: true, retryable: true }`, and the original driver error is kept as the `cause`. A rollback that fails, a `COMMIT` that fails, and a lost connection are not converted, because their outcome is uncertain; they surface as the original error and must not be treated as safe to retry. `getLockConflictDetails` from `@byline/core` recognises the error, including after a transport has reduced it to its message. The TanStack Start host uses that helper to return the `ERR_LOCK_CONFLICT` code and these details to the admin interface.
+
+`IDbAdapter.classifyError` is optional. When an adapter does not implement it, core treats every driver error as `DB_UNKNOWN` and rethrows it unchanged.
 
 ### Serverless and HTTP-gateway databases
 
@@ -140,10 +178,14 @@ class DBManagerImpl {
 class TXManagerImpl {
   constructor(private deps: { db: DBManager }) {}
   withTransaction<T>(fn: () => Promise<T>): Promise<T> {
-    return this.deps.db.get().transaction((tx) => transactionALS.run(tx, fn))
+    return this.deps.db
+      .get()
+      .transaction((tx) => transactionALS.run(tx, fn), { isolationLevel: 'read committed' })
   }
 }
 ```
+
+This listing is simplified. The shipped `withTransaction` also records which transaction frames are still active and performs the [lock-conflict](#lock-conflicts) conversion.
 
 Composing writes is then just wrapping them:
 
@@ -169,6 +211,10 @@ When `get()` already returns a transaction and a command opens its own `.transac
 | Canonical transaction/audit/lock/tree contract | `packages/core/src/@types/db-types.ts` (`IDbAdapter`) |
 | Command-builder executor getter (`private get db()`) | each adapter's `src/modules/storage/storage-commands.ts` (`CollectionCommands`, `DocumentCommands`) |
 | Transaction-scoped system-field lock/snapshot | each adapter's `src/modules/storage/storage-queries.ts` (`getDocumentSystemFieldsForUpdate`) |
+| Other transaction-aware document reads | each adapter's `src/modules/storage/storage-queries.ts` (`listVersionFieldLocales`, `getDocumentByVersion`) |
+| Pinned isolation level and `ERR_LOCK_CONFLICT` conversion | each adapter's `src/lib/db-manager.ts` (`TXManagerImpl.withTransaction`) |
+| Driver lock-error classification | each adapter's `src/modules/storage/classify-error.ts`; `packages/core/src/lib/errors.ts` (`DbErrorCodes`, `ERR_LOCK_CONFLICT`, `getLockConflictDetails`) |
+| Read snapshot transaction | each adapter's `src/modules/storage/read-snapshot.ts` |
 | Manager construction + `withTransaction` wiring | `packages/db-postgres/src/index.ts`; `packages/db-mysql/src/index.ts` |
 | Delete outcome type | `packages/core/src/services/document-lifecycle/delete.ts` (`DeleteDocumentOutcome`) |
 | Atomicity / propagation tests | `packages/db-conformance/src/suites/transactions.ts`; PostgreSQL's focused `src/modules/storage/tests/storage-transactions.test.ts` |

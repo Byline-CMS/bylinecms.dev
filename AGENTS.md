@@ -70,7 +70,7 @@ Byline is an open-source TypeScript CMS with versioned content, editorial workfl
 - Ordinary reads/writes should use `@byline/client` or core lifecycle services. Direct `db.commands.*` / `db.queries.*` bypass auth, hooks, normalization, and lifecycle behavior and are only for seeds, migrations, tests, and internal tooling.
 - Content updates create immutable versions. Status, document paths, and advertised locales use dedicated non-versioned commands.
 - Canonical numeric values are integer/float = `number`, decimal = precision-preserving `string`; stored file sizes restore as `number`. Core lifecycle normalization enforces this before hooks/storage.
-- Relation `hasMany`, `minItems`, and `maxItems` affect both inferred/generated types and collection fingerprints.
+- Relation `hasMany` affects both inferred/generated types and collection fingerprints. Relation `minItems` and `maxItems` affect collection fingerprints and write validation, but not inferred/generated types.
 
 ## Database And Migrations
 

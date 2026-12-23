@@ -614,13 +614,13 @@ The radio-group behaviour composes from the two features: checking a box uncheck
 // hooks.ts (collection lifecycle hooks — server-side)
 const enforceSingleThumbnailSource = (
   data: Record<string, any>,
-  originalData?: Record<string, any>
+  previousFields: Record<string, any> = {}
 ): void => {
   const items: any[] = Array.isArray(data.files) ? data.files : []
   const checked = items.filter((item) => item?.filesGroup?.generateThumbnail === true)
   if (checked.length <= 1) return
 
-  const previousItems: any[] = Array.isArray(originalData?.files) ? originalData.files : []
+  const previousItems: any[] = Array.isArray(previousFields.files) ? previousFields.files : []
   const previouslyCheckedIds = new Set(
     previousItems
       .filter((item) => item?.filesGroup?.generateThumbnail === true)
@@ -638,9 +638,25 @@ const enforceSingleThumbnailSource = (
 
 export default defineHooks({
   beforeCreate: ({ data }) => enforceSingleThumbnailSource(data),
-  beforeUpdate: ({ data, originalData }) => enforceSingleThumbnailSource(data, originalData),
+  beforeUpdate: ({ data, originalData, copyToLocale, deleteLocale }) => {
+    // An ordinary save, a patch save and a restore pass the previous version's
+    // document envelope, with the field values under `fields`. Copy-to-locale
+    // and delete-locale pass the field values themselves.
+    const previousFields = copyToLocale || deleteLocale ? originalData : originalData.fields
+    enforceSingleThumbnailSource(data, previousFields)
+  },
 })
 ```
+
+`data` is always the field tree of the next version, so `data.files` is the array. `originalData` does not have one shape across operations today:
+
+| Operation that runs `beforeUpdate` | `originalData` |
+|---|---|
+| Ordinary update, patch update, restore of a historical version | The previous version's document envelope. The field values are under `originalData.fields`, and `originalData.files` is `undefined`. The envelope also carries system attributes such as `path` and `document_version_id`. |
+| Copy-to-locale (`copyToLocale` is set on the context) | The target locale's previous field values, with no envelope. |
+| Delete-locale (`deleteLocale` is set on the context) | The field values of the locale being removed, with no envelope. `data` is the same object. |
+
+Branch on the `copyToLocale` and `deleteLocale` markers, as the example does, instead of testing whether `originalData.fields` exists: `fields` is not a reserved field name, so a collection may declare a field with that name.
 
 (`before*` hooks may mutate `data` in place by contract. If the collection-hook
 module imports server-only code, omit it from the schema and register its loader

@@ -142,19 +142,28 @@ The fallback `'__none__'` collapses cleanly when `actor` is absent: anonymous re
 
 ### 5. Recipe — multi-tenant scoping
 
-Every document belongs to a tenant. Every read clamps to the actor's tenant: full stop, no ability needed. Deny-by-default.
+Every document belongs to a tenant, recorded in a `tenantId` text field that the collection declares. Every read is restricted to the actor's tenant, and no ability relaxes the restriction. Deny-by-default.
 
-**Edit:** the collection schema.
+Byline's actor types carry `id`, `abilities`, and (for `AdminAuth`) `isSuperAdmin`. They have no tenant property and no slot for application-defined data, so tenant membership is your application's own data. Resolve it inside an async hook from the actor's `id`.
+
+**Edit:** the collection's hooks.
 
 ```ts
+// `getTenantIdForActor` is your application's own lookup, for example a query
+// against a membership table keyed by the admin user's id. It is not a Byline API.
+import { getTenantIdForActor } from '../../lib/tenants'
+
 hooks: {
-  beforeRead: ({ requestContext }) => ({
-    tenantId: requestContext.actor?.tenantId ?? '__none__',
-  }),
+  beforeRead: async ({ requestContext }) => {
+    const actorId = requestContext.actor?.id
+    if (!actorId) return false
+    const tenantId = await getTenantIdForActor(actorId)
+    return tenantId ? { tenantId } : false
+  },
 }
 ```
 
-Anonymous readers see nothing, because no tenant matches `'__none__'`. If a tenant has a public storefront, expose it through a separate collection or a dedicated `published-and-public` flag rather than relaxing this predicate. Tenant scoping should never have a forgotten escape hatch.
+Anonymous readers and actors without a tenant see nothing, because the hook returns `false`. Byline compiles the hook's result once per logical read and collection, so the lookup does not run again for each populated relation. The lookup must not read the collection that the hook protects through Byline, because that read fails with `ERR_READ_RECURSION`. If the hook module imports server-only code, register it through `ServerConfig.hooks.collections` instead of placing it on the schema; see [Collections](../04-collections/index.md#server-only-hook-registry). If a tenant has a public storefront, expose it through a separate collection or a dedicated `published-and-public` flag rather than relaxing this predicate. Tenant scoping should never have a forgotten escape hatch.
 
 → [Read-side scoping — `beforeRead`](#read-side-scoping-the-beforeread-hook)
 
@@ -185,25 +194,33 @@ Pair with a `delete` collection method that performs the soft-delete write rathe
 
 ### 8. Recipe — department / workspace visibility
 
-Each document is tagged with a department. Users may belong to multiple departments and see documents from any of theirs.
+Each document is tagged with a department in a `departmentId` text field. Users may belong to multiple departments and see documents from any of theirs.
 
-**Edit:** the collection schema.
+As in recipe 5, the actor carries no department list. Load it from your application's own data by the actor's `id`.
+
+**Edit:** the collection's hooks.
 
 ```ts
+// `getDepartmentIdsForActor` is your application's own lookup, not a Byline API.
+import { getDepartmentIdsForActor } from '../../lib/departments'
+
 hooks: {
-  beforeRead: ({ requestContext }) => ({
-    departmentId: { $in: requestContext.actor?.departmentIds ?? [] },
-  }),
+  beforeRead: async ({ requestContext }) => {
+    const actorId = requestContext.actor?.id
+    if (!actorId) return false
+    const departmentIds = await getDepartmentIdsForActor(actorId)
+    return departmentIds.length > 0 ? { departmentId: { $in: departmentIds } } : false
+  },
 }
 ```
 
-When `departmentIds` is empty, `$in: []` returns no rows: deny by default. If the actor's department list is loaded asynchronously, make the hook `async`; the same operation context is threaded through direct reads and populate.
+The hook returns `false` for an anonymous reader and for an actor with no departments, so both see no rows: deny by default. The same operation context is threaded through direct reads and populate.
 
 → [Read-side scoping — `beforeRead`](#read-side-scoping-the-beforeread-hook)
 
 ### 9. Recipe — self-only on user-like collections
 
-A `profiles` collection (or similar user-shaped data) where ordinary users may only see their own row, but staff with a broader ability see all rows.
+A `profiles` collection (or similar user-shaped data) where ordinary users may only see their own row, but staff with a broader ability see all rows. Each profile records its owner in a `userId` text field that holds the actor's `id`.
 
 **Edit:** the collection schema.
 
@@ -211,13 +228,13 @@ A `profiles` collection (or similar user-shaped data) where ordinary users may o
 hooks: {
   beforeRead: ({ requestContext }) => {
     if (requestContext.actor?.hasAbility('collections.profiles.read.any')) return
-    const profileId = requestContext.actor?.profileId
-    return profileId ? { id: profileId } : false
+    const actorId = requestContext.actor?.id
+    return actorId ? { userId: actorId } : false
   },
 }
 ```
 
-The reserved `id` key resolves to the logical document id. Returning `false` produces an empty result when no profile is associated with the actor. If your user model links profiles by a separate foreign key (e.g. `userId` rather than `profileId === actor.id`), filter on that field instead.
+Returning `false` produces an empty result for an anonymous reader. The actor has no profile property, so the link is a field on the profile document. Do not filter the reserved `id` key by the actor's `id`: `id` resolves to the logical document id and accepts only document UUIDs, and an actor id is not a document id.
 
 → [Read-side scoping — `beforeRead`](#read-side-scoping-the-beforeread-hook)
 
@@ -331,6 +348,8 @@ interface RequestContext {
   readMode?: 'published' | 'any'
 }
 ```
+
+`UserAuth` carries `id`, `abilities`, `hasAbility`, and `assertAbility` only. Neither actor class has a property for application-defined data such as a tenant, a department list, or a linked profile, and `@byline/auth` provides no mechanism for adding one. A hook that needs such data looks it up from the actor's `id`, as Quick reference entries 5 and 8 show.
 
 `RequestContext` and `ReadContext` are separate objects. The client binds one
 authenticated request authority to a logical read operation, then gives hooks an

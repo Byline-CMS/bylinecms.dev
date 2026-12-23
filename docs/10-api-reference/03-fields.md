@@ -110,7 +110,7 @@ Byline has three structure fields and 19 value fields.
 | `checkbox` | `boolean` | No | `defaultValue` |
 | `boolean` | `boolean` | No | `defaultValue` |
 | `select` | Declared option-value union | No | `options`, `defaultValue` |
-| `richText` | JSON value | Yes | `defaultValue`, length validation, `editorConfig`, relation-mode flags |
+| `richText` | JSON value | Yes | `defaultValue`, `editorConfig`, relation-mode flags (`validation` lengths are declared but not enforced) |
 | `time` | `string` | No | `defaultValue` |
 | `date` | `Date` | No | `defaultValue` |
 | `datetime` | `Date` | No | `mode`, `yearsInFuture`, `yearsInPast`, `defaultValue` |
@@ -276,12 +276,14 @@ The options array must be non-empty. `defineCollection()` preserves literal valu
 ```ts
 interface RichTextFieldOptions {
   defaultValue?: DefaultValue<unknown>
-  validation?: { minLength?: number; maxLength?: number }
+  validation?: { minLength?: number; maxLength?: number } // Accepted by the type, not enforced.
   editorConfig?: unknown
   embedRelationsOnSave?: boolean
   populateRelationsOnRead?: boolean
 }
 ```
+
+The `RichTextField` type accepts `validation.minLength` and `validation.maxLength`, but Byline does not enforce either value. Core validates a rich-text value against a schema that accepts any JSON value, and neither the admin interface nor the Lexical adapter reads the two properties. Setting them has no effect on saves. Core does enforce requiredness: a rich-text field that is not `optional` rejects a missing value and an empty editor document. To enforce a length limit, supply a field-level [`validate`](#validate) function that measures the value in the way your application needs.
 
 | Property | Default | Description |
 |---|---|---|

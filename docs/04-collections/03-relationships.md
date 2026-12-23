@@ -362,7 +362,7 @@ Two rules fall out of this shape:
 - **Same narrowing logic everywhere.** `if (v._cycle) { … } else if (v._resolved === false) { … } else if (v._resolved && v.document) { … } else { /* raw ref */ }` works at every relation leaf, no matter where it sits in the document tree.
 - **Link metadata survives population.** `relationshipType` and `cascadeDelete` stay on the envelope after the target is attached, not thrown away on success.
 
-The unresolved-target shape and the cycle shape stay distinct so callers can tell "not fetched because deleted" from "not fetched because of cycle": the failure mode and the recovery affordance are different.
+The unresolved-target shape and the cycle shape stay distinct so callers can tell "not fetched because deleted" from "not fetched because it was already materialised": the failure mode and the recovery affordance are different. Despite its name, `_cycle: true` does not prove that the relation graph contains a cycle. It means that the target was already materialised earlier in the same operation, which also happens when two branches at different depths reach the same document. See [`ReadContext` — recursion safety](#readcontext-recursion-safety).
 
 ### The populate pipeline
 
@@ -426,7 +426,7 @@ A populate walk that ignored the rest of the operation would cycle as soon as `a
 
 Its public contract provides a depth clamp and read budget, plus the state needed to suppress relation cycles. Read authorization state is private, and reusing one logical context with another authority throws instead of sharing scope. Four safety rules follow:
 
-1. **Populate cycles become stubs.** A target already reached on the active walk becomes `_cycle: true` instead of recursing.
+1. **Already-materialised targets become stubs.** The context keeps one `visited` set for the whole operation, keyed by target collection and document id. It holds the source documents, every target that relation population fetched at an earlier depth level, and every target that richtext population materialised. A relation leaf whose target is in that set becomes `_cycle: true` and is not fetched again. Entries are never removed, so the check is not limited to the ancestors of the current leaf: the marker also appears when a target was reached earlier through a different branch, or by an earlier populate call that shared the context, and no true cycle exists. Leaves at the same depth level that reference the same new target all receive the populated document, because the set is updated after the level's leaves are replaced.
 2. **The target-read budget is hard.** Materialising more than `maxReads` relation and richtext targets (default 500) throws `ERR_READ_BUDGET_EXCEEDED`; top-level result rows and tree hydration do not consume this counter. Requested populate depth is clamped by `maxDepth` (default 8).
 3. **Redaction fails closed on recursion.** Every returned materialisation passes through `afterRead`. If a hook re-enters a version that is still being processed, the read throws `ERR_READ_RECURSION` rather than returning a partially redacted object.
 4. **Security compilation is shared, not caller-controlled.** The target collection's strict filters compile once per logical context + collection + mode and are reused across concurrent fan-out.

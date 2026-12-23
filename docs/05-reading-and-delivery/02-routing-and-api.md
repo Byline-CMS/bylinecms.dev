@@ -150,7 +150,14 @@ The architecture is four layers, top to bottom:
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-The contract between layers is sharp: server fns own transport (input validation, auth-context resolution, serialisation); core services own business logic; adapters own persistence. Each server fn is a thin wrapper: a typical handler is 30–60 lines and delegates to one core service call.
+The contract between layers is sharp: server fns own transport (the declared input shape, auth-context resolution, serialisation); core services own business logic; adapters own persistence. Each server fn is a thin wrapper: a typical handler is 30–60 lines and delegates to one core service call.
+
+Server functions do not own input validation as a whole. Most `validator(...)` callbacks only declare the TypeScript input type and return the input unchanged, as the `collections/get.ts` example below does, so they perform no runtime check. The transport layer checks the request structure at run time in three areas: `validateDocumentWriteInput` in `server-fns/document-write-input.ts` checks the envelope and patch shapes of the collection document create, update, and metadata writes; `collections/upload.ts` parses the upload form; and the `auth/` sign-in, renewal, and passkey functions parse their input before the handler runs. Everything else is validated in the layer that owns the rule:
+
+- The `document-lifecycle/` services in `@byline/core` validate document content (required fields and declared constraints), revision preconditions, and workflow transitions.
+- The admin-management commands in `packages/admin` parse their input against each command's Zod request schema inside `createCommand`.
+
+Validation in core and admin services therefore applies to every caller, including `@byline/client` and any future transport.
 
 ## Current transport surface
 
@@ -316,7 +323,7 @@ client → chooses transport →
 
 1. **Do not introduce stable / public HTTP API endpoints just because one operation looks transport-like.** If you find yourself reaching for one, the work belongs in the broader stable-HTTP phase, not in a one-off.
 2. **Keep admin-only flows on TanStack Start server functions while the admin UI is the only client.** Add new operations as new server-fn files alongside the existing ones; do not invent a parallel transport.
-3. **Move business logic into core services so a later stable HTTP transport can be added cleanly.** A new server fn should be a thin delegate: input validation, context resolution, one core-service call, serialisation. If the handler is doing real work, that work belongs in `@byline/core` or `@byline/admin`.
+3. **Move business logic into core services so a later stable HTTP transport can be added cleanly.** A new server fn should be a thin delegate: a typed input (with a structural check where the request shape needs one), context resolution, one core-service call, serialisation. Rules about content, workflow, and revisions belong in the service, not in the server function's `validator`. If the handler is doing real work, that work belongs in `@byline/core` or `@byline/admin`.
 4. **Service-layer enforcement, not transport-layer enforcement.** Auth gates (`assertActorCanPerform` for documents, `assertAdminActor` for admin management) live inside the core/admin services. The transport just hands them a `RequestContext`. This keeps the same gate active no matter which transport invokes the service.
 5. **Reads go through `@byline/client`.** Even from inside the admin webapp. This keeps `beforeRead` / `afterRead` / populate orchestration uniform with future external readers.
 

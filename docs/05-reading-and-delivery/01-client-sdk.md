@@ -12,7 +12,7 @@ Companions:
 - [Relationships](../04-collections/03-relationships.md) — `populate` / `depth` machinery the SDK exposes.
 - [Authentication & Authorization](../07-auth-and-security/01-authn-authz.md) — `RequestContext` threading and `beforeRead` / `afterRead` enforcement.
 - [Collections](../04-collections/index.md) — `CollectionAdminConfig.preview.url` builder used by the admin preview affordance.
-- [`packages/client/DESIGN.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/packages/client/DESIGN.md) — implementation-detail design doc; phase-by-phase status snapshot.
+- [`packages/client/DESIGN.md`](https://github.com/Byline-CMS/bylinecms.dev/blob/main/packages/client/DESIGN.md) — short design note that records why the SDK is shaped the way it is. It is not a reference for the current API.
 - [Client SDK API](../10-api-reference/04-client-sdk.md) — every public client and collection-handle method, option, and result envelope.
 
 ## Overview
@@ -88,6 +88,8 @@ Each entry is the minimal SDK shape for one task: plain `client.collection(...)`
 
 The standalone shape: pass an `IDbAdapter`, the collection definitions, optional storage, and a `requestContext`. No `initBylineCore()` required; the SDK runs equally well from a script, a test, or a host adapter.
 
+`pgAdapter()` has three required options: `connectionString`, the same `collections` tuple, and `defaultContentLocale`. Give `defaultContentLocale` the same value as the client's `defaultLocale`, which is `'en'` when you pass neither `defaultLocale` nor `config`.
+
 ```ts
 import { createBylineClient } from '@byline/client'
 import { createSuperAdminContext } from '@byline/auth'
@@ -97,8 +99,13 @@ import { localStorageProvider } from '@byline/storage-local'
 import { collections } from './byline/collections'
 
 const client = createBylineClient({
-  db: pgAdapter({ connectionString: process.env.BYLINE_DB_URL! }),
+  db: pgAdapter({
+    connectionString: process.env.BYLINE_DB_POSTGRES_CONNECTION_STRING!,
+    collections,
+    defaultContentLocale: 'en',
+  }),
   collections,
+  defaultLocale: 'en',
   storage: localStorageProvider({ uploadDir: './uploads', baseUrl: '/uploads' }),
   requestContext: createSuperAdminContext({ id: 'my-script' }),
 })
@@ -115,7 +122,7 @@ const client = createBylineClient({
 })
 ```
 
-`requestContext` accepts either a static `RequestContext` (long-lived scripts) or a factory `() => RequestContext | Promise<RequestContext>` (per-request resolution). Omitting it makes every call fail closed with `ERR_UNAUTHENTICATED`.
+`requestContext` accepts either a static `RequestContext` (long-lived scripts) or a factory `() => RequestContext | Promise<RequestContext>` (per-request resolution). The property is optional in the `BylineClientConfig` type, so a client without it constructs successfully, but every read and write then fails closed with `ERR_UNAUTHENTICATED`. A factory must return the same context, including its `requestId`, for every call within one request.
 
 → [Construction](#construction) · [Auth and the trust boundary](#auth-requestcontext-and-the-trust-boundary)
 
@@ -209,14 +216,16 @@ where: { authors: { $none: {} } }
 
 ```ts
 await client.collection('news').find({
-  sort: { publishedAt: 'desc' },   // also: 'publishedAt' / '-publishedAt' / ['-publishedAt', 'title']
+  sort: { publishedOn: 'desc' },
   page: 2,
   pageSize: 20,
   locale: 'en',
 })
 ```
 
-Field sort compiles to `LEFT JOIN LATERAL` against the appropriate store table; document-level columns (`status`, `createdAt`, `updatedAt`) use direct outer-scope comparisons. Sorting by `path` is intentionally not supported.
+`sort` is a `SortSpec`: an object with one key, a field name or document-level column, whose value is `'asc'` or `'desc'`. String and array forms such as `'-publishedOn'` do not type-check. Only the first key is used, so a second key does not add a tiebreaker.
+
+A top-level field sort compiles to `LEFT JOIN LATERAL` against the appropriate store table. The document-level columns `createdAt`, `updatedAt`, and `orderKey` use a direct `ORDER BY`. Sorting by `status` or `path` is not supported: the read falls back to the default order, newest `createdAt` first.
 
 → [Sorting](#sorting)
 
@@ -393,15 +402,24 @@ import { pgAdapter } from '@byline/db-postgres'
 import { collections } from '../byline/collections/index.js'
 
 const client = createBylineClient({
-  db: pgAdapter({ connectionString: process.env.BYLINE_DB_URL! }),
+  db: pgAdapter({
+    connectionString: process.env.BYLINE_DB_POSTGRES_CONNECTION_STRING!,
+    collections,
+    defaultContentLocale: 'en',
+  }),
   collections,
+  defaultLocale: 'en',
   requestContext: createSuperAdminContext({ id: 'demo-script' }),
 })
 
 const news = client.collection('news')
 
 // READ — the latest published articles
-const { docs, meta } = await news.find({ status: 'published', sort: '-publishedOn', pageSize: 5 })
+const { docs, meta } = await news.find({
+  status: 'published',
+  sort: { publishedOn: 'desc' },
+  pageSize: 5,
+})
 console.log(`${meta.total} published; latest: ${docs[0]?.fields.title ?? '(none)'}`)
 
 // CREATE — a new draft (defaults to the workflow's first status)
@@ -456,7 +474,7 @@ Run it with `pnpm tsx byline/scripts/regenerate-media.ts` (the script imports `b
 ┌──────────────────────────────────────────────────────────────────┐
 │ @byline/client                                                   │
 │   - BylineClient + CollectionHandle                              │
-│   - WhereClause / SortClause / PopulateMap parsing               │
+│   - WhereClause / SortSpec / PopulateMap parsing                 │
 │   - shapeDocument()  → ClientDocument<F>                         │
 │   - status mode default ('published') + threading                │
 │   - calls beforeRead / afterRead at correct points               │
@@ -482,18 +500,27 @@ The SDK does *not* sit at the same level as a future stable-HTTP client. Both ca
 ### Construction
 
 ```ts
+import { createSuperAdminContext } from '@byline/auth'
 import { createBylineClient } from '@byline/client'
 import { pgAdapter } from '@byline/db-postgres'
 import { localStorageProvider } from '@byline/storage-local'
 import { collections } from './byline/collections'
 
 const client = createBylineClient({
-  db: pgAdapter({ connectionString: process.env.BYLINE_DB_URL! }),
+  db: pgAdapter({
+    connectionString: process.env.BYLINE_DB_POSTGRES_CONNECTION_STRING!,
+    collections,
+    defaultContentLocale: 'en',
+  }),
   collections,
+  defaultLocale: 'en',
   storage: localStorageProvider({ uploadDir: './uploads', baseUrl: '/uploads' }),
+  requestContext: createSuperAdminContext({ id: 'my-script' }),
   // logger?: BylineLogger
 })
 ```
+
+The constructor throws when neither `db` nor `config.db` is present, and likewise for `collections`. Every other property is optional in the type. `requestContext` is required in practice: a client constructed without it rejects every operation with `ERR_UNAUTHENTICATED`.
 
 `createBylineClient` is the standalone constructor. In an `initBylineCore()` setup the SDK can resolve its logger automatically through the registry; in scripts and tests it falls back to a silent no-op so callers don't have to wire `initBylineCore()` just to seed data.
 
@@ -543,13 +570,23 @@ Document-level reserved keys (`status`, `path`) inside a nested sub-clause are d
 ### Sorting
 
 ```ts
-sort: 'publishedAt'             // ascending
-sort: '-publishedAt'            // descending
-sort: ['-publishedAt', 'title'] // multi-key
-sort: { publishedAt: 'desc' }   // object form (used in the news example)
+type SortDirection = 'asc' | 'desc'
+type SortSpec = Record<string, SortDirection>
+
+sort: { publishedOn: 'desc' }   // a top-level collection field
+sort: { updatedAt: 'asc' }      // a document-level column
 ```
 
-Field sort compiles to `LEFT JOIN LATERAL` against the appropriate store, reading each document's localized sort value in the locale it is shown in (a withheld value sorts as missing); document-level columns (`status`, `created_at`, `updated_at`) use direct outer-scope comparisons. Sorting by `path` is intentionally not supported (`path` lives in `byline_document_paths` and is locale-resolved per request); reintroduce via the `pathProjection` subquery if a real consumer surfaces.
+`SortSpec` is the only accepted form. The types reject a string such as `'-publishedOn'` and an array of keys. `parseSort` in `packages/core/src/query/parse-where.ts` reads the first key of the object and ignores any others, so multi-key sorting is not available.
+
+| Sort key | Behaviour |
+|---|---|
+| A top-level collection field | Compiles to `LEFT JOIN LATERAL` against the field's store table and reads each document's localized sort value in the locale it is shown in. A missing or withheld value sorts last in both directions. Ties are broken by `created_at`, then `document_id`. |
+| `createdAt`, `updatedAt` (or `created_at`, `updated_at`) | Direct `ORDER BY` on the version row, with `document_id` as the tiebreaker. |
+| `orderKey` (or `order_key`) | The manual order of an `orderable: true` collection. Documents without a key sort last. |
+| No `sort`, or an empty object | `created_at` descending. |
+
+`status` is not a sort key. A key that is neither a document-level column nor a top-level field of the collection is not rejected: the read silently falls back to `created_at` descending and ignores the requested direction. Sorting by `path` is intentionally not supported either, because `path` lives in `byline_document_paths` and is locale-resolved per request; the SQL adapters order a `path` sort by `created_at` in the requested direction.
 
 ### Selective field loading
 
@@ -634,7 +671,7 @@ Editorial workflows usually want one extra capability: an admin should be able t
 | `byline_preview` cookie | `@byline/client/server` (`preview-cookies.ts`) | Session-level "I want to see drafts" flag. httpOnly. Mere presence is the signal: no payload to verify. |
 | `getViewerBylineClient()` | `@byline/client/server` | Singleton `BylineClient` whose per-call `requestContext` factory upgrades to the admin actor when both the cookie and a valid admin session resolve. |
 | `isPreviewActive()` | same module | Async check that returns `true` only when the cookie is set **and** `getAdminRequestContext()` resolves an admin. |
-| `enablePreviewModeFn` / `disablePreviewModeFn` / `getPreviewStateFn` | `@byline/host-tanstack-start/server-fns/preview` | Toggle the cookie / read its current state. Enable requires a valid admin context; disable and state-read are unauthenticated. |
+| `enablePreviewModeFn` / `disablePreviewModeFn` / `getPreviewStateFn` | `@byline/host-tanstack-start/server-fns/preview` | Toggle the cookie / read its current state. Enable and disable both run `adminSessionMiddleware`, so each requires a valid admin session that matches the session the calling browser tab observed; otherwise the call rejects and the cookie is unchanged. State-read has no middleware and is unauthenticated. |
 
 **UX layer:**
 
@@ -669,7 +706,7 @@ there.
 - Preview can read a draft whose completeness differs from the published version. Do not build public discovery metadata (`hreflang`, sitemaps, language menus) from a preview read; the reference application suppresses alternates on preview responses.
 - The double resolution cost (cookie check + JWT verify) only happens in active preview sessions: the no-cookie path is a single cookie read.
 - Preview elevates `readMode` for the request, but it does **not** bypass `beforeRead` hooks. A multi-tenant or owner-only-drafts hook will still scope the rows the admin can see: preview just changes which version of those rows is returned.
-- The cookie has a 24-hour `maxAge`: preview is meant to be a short-lived editorial mode, not a permanent state. Re-enabling is a one-click action.
+- The cookie has a 24-hour `maxAge`: preview is meant to be a short-lived editorial mode, not a permanent state. Re-enabling is a one-click action. Because `disablePreviewModeFn` requires an admin session, a browser whose session has ended cannot clear the cookie through it; the cookie stays until it expires and has no effect in the meantime.
 - The same pattern works for any host fn, not just collection reads. Any server fn that wants the "promote to admin actor when preview is on" behaviour can compose `getViewerBylineClient` + `isPreviewActive` the same way.
 - **Front-end caching caveat.** Byline doesn't ship a built-in cache layer, but anything in front of your host must bypass shared caches for authenticated editor requests and active preview reads. Do not use `byline_preview` alone as the bypass signal: a stale preview cookie without a valid session still receives published content and is safe to cache. In application code, use `isPreviewActive()`; at the CDN boundary, bypass on the admin session cookies. See [Caching](./06-caching.md#why-byline-preview-is-not-a-bypass-signal) for the complete policy.
 
@@ -816,5 +853,5 @@ These are not the same package and should not be conflated. In-process SDK evolu
 | Reference news list server fn | `apps/webapp/src/modules/news/list.ts` |
 | Reference news detail server fn | `apps/webapp/src/modules/news/details.ts` |
 | Reference news categories server fn | `apps/webapp/src/modules/news/categories.ts` |
-| Implementation-detail design notes | `packages/client/DESIGN.md` |
+| Design note (rationale only, not an API reference) | `packages/client/DESIGN.md` |
 | Integration test suite | `packages/client/tests/integration/` |

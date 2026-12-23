@@ -64,6 +64,16 @@ an older published version remains incomplete in the new source. That concern al
 applies to historical interpretation and requires regression verification. It is
 separate from changing the installation default while retaining existing sources.
 
+Re-anchoring is available on PostgreSQL only. `reAnchorDocument` and
+`reAnchorDocuments` are maintenance operations on the `@byline/db-postgres`
+adapter (`PgAdapter`); they are not members of the core `IDbAdapter` contract,
+and `@byline/db-mysql` does not implement them. The script below is typed
+against `PgAdapter` and queries the PostgreSQL connection pool directly, so it
+cannot run against a MySQL installation. On MySQL you can still change
+`i18n.content.defaultLocale`, because existing documents keep their
+`source_locale`, but Byline provides no supported way to move an existing
+document onto a new source locale.
+
 The bulk re-anchor is a script
 (`apps/webapp/byline/scripts/re-anchor.ts`):
 

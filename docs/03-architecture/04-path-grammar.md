@@ -104,7 +104,9 @@ A stable form write fails if its id no longer exists. That is deliberate: it sto
 
 `parsePatchPath` uses `parseInstancePath` but preserves the existing patch segment property `key` rather than `name`. A malformed path produces no segments, so its patch is rejected outright rather than applied against a partial path.
 
-That is syntax validation, not schema validation. Field resolution stays best-effort and searches block variants by child name rather than by the selected item's `_type`. The `block.setLabel` patch is stricter: its `path` must resolve to a blocks field in the schema, following the `_type` of each item the path selects, or the patch is rejected. Server-side `field.set` can create an `{ _id }` item when an id is absent, while admin form writes deliberately fail when an id target has disappeared.
+Parsing is syntax validation. `applyPatches` then resolves every patch path against the collection schema and the document together, following the `_type` of each block item that the path selects. A path that does not resolve is an error, and so is an operation that does not suit the field its path resolves to. [Patch paths resolve against the schema](#patch-paths-resolve-against-the-schema) states the full rule.
+
+Server-side `field.set` can create an `{ _id }` item when an id is absent from an array field, because every item of an array carries the same fields. It cannot do so in a blocks field, because an item that does not exist has no `_type` to select its fields. Admin form writes deliberately fail when an id target has disappeared.
 
 A positional patch uses the array order at that point in the patch stream. The
 document-wide revision check rejects a stale editable observation rather than
@@ -228,9 +230,9 @@ type PathSegment =
 
 ### What parsing does and does not validate
 
-Parsers return a result rather than throwing: `{ ok: true, segments }` or `{ ok: false, reason }`, where `reason` is one of `empty`, `emptySegment`, `index` (a declaration path carrying an item index), or `malformed` (unparseable bracket syntax).
+Parsers return a result rather than throwing: `{ ok: true, segments }` or `{ ok: false, reason }`, where `reason` is one of `empty`, `emptySegment`, `index` (a declaration path carrying an item index), `malformed` (unparseable bracket syntax), or `reserved` (a segment named `__proto__`, `constructor`, or `prototype`).
 
-They validate **syntax only**, not your schema or your document. `parseInstancePath` accepts selector-free paths and consecutive selectors; it does not prove that a selector follows an array or blocks field, that a field exists, or that an id exists. There is no general schema-aware `resolveInstancePath`: consumers apply the semantics they need.
+They validate **syntax only**, not your schema or your document. `parseInstancePath` accepts selector-free paths and consecutive selectors; it does not prove that a selector follows an array or blocks field, that a field exists, or that an id exists. There is no general exported schema-aware `resolveInstancePath`: consumers apply the semantics they need. The patch engine applies its own schema-and-document resolution inside `applyPatches`.
 
 `parseDeclarationPath` initially classifies every bare segment as a field, because text alone cannot distinguish `photoBlock` from a field name. `resolveDeclarationPath` reclassifies them against the schema and reports one of three outcomes: `ok` with the resolved field, `blocks` when traversal hit a blocks field under `blocks: 'forbidden'`, or `unresolved`. The `blocks` case is distinct on purpose: it means your path is *correct* but used somewhere block traversal is barred, so the guidance is "use `blockAdmin`", not "your path is wrong".
 
@@ -245,6 +247,8 @@ The conversion cannot add a block type that an instance path omitted. Start from
 ### Character and length limits
 
 Path segments are not escaped or quoted. Collection paths, field names, and block types used by upload indexing must be non-empty and cannot contain `.`, `[`, or `]`.
+
+A field cannot be named `__proto__`, `constructor`, or `prototype`. Startup validation rejects a collection that declares a field with one of these names at any depth, and both `parseDeclarationPath` and `parseInstancePath` reject a path that contains one as a field segment.
 
 The form path helper does not support quoted keys, negative indices, or paths supplied as arrays.
 
@@ -261,6 +265,22 @@ Persisted and client/server path formats cannot be changed as internal refactors
 **Storage paths require a migration.** Changing the stored `field_path` format means a data migration. The instance parser can parse a dotted storage string as text, but it will treat positions and block types as field names, so do not pass storage paths to `parseInstancePath`.
 
 **Patch paths are a wire format.** They cross the client/server boundary, so a change must account for mismatched client and server versions, saved payloads, and every consumer. Treat patch syntax as a protocol.
+
+### Patch paths resolve against the schema
+
+`applyPatches` resolves each patch path against the collection's field definitions and the document being patched. Anything that produces patches must stay inside these rules:
+
+- **A patch path must resolve to a declared field, or to one item of an array or blocks field.** Each field segment must name a field declared at that position in the schema. Inside a blocks field, the fields available are those of the block type recorded in the selected item's `_type`. A path that names an undeclared field, or that selects a block item that does not exist or has an unknown `_type`, does not resolve.
+- **You cannot patch below a value field.** Only a `group` has named children, and only an `array` or `blocks` field takes an item selector. To change a `json`, `richText`, or any other value field, you set the complete new value at the field's own path. `title.inner` and `title[0]` do not resolve when `title` is a text field.
+- **A field segment cannot follow an array or blocks field directly.** The path must select an item first: `reviews[id=r1].rating`, not `reviews.rating`.
+- **Array operations apply to `array` and `blocks` fields.** The `path` of `array.insert`, `array.move`, `array.remove`, and `array.updateItem` must resolve to a declared field of one of those two types.
+- **Block operations apply to `blocks` fields only.** The `path` of `block.add`, `block.move`, `block.remove`, `block.updateField`, and `block.setLabel` must resolve to a declared `blocks` field. An `array` field is not accepted.
+- **Nested paths are relative to the item.** The patches inside `array.updateItem` and the `fieldPath` of `block.updateField` resolve against the fields of the addressed item, not against the collection.
+- **The field names `__proto__`, `constructor`, and `prototype` are rejected.** A path that contains one of them as a field segment does not parse, and a collection definition that declares a field with one of these names fails startup validation.
+
+A patch that breaks one of these rules is reported in the `errors` array of the `applyPatches` result and changes nothing in the returned document. `updateDocumentWithPatches` throws `ERR_PATCH_FAILED` when that array is not empty, so the save is rejected as a whole and no version is written. An unresolved path is never reported as a warning: the result's `warnings` array remains for compatibility and is always empty.
+
+The rules are covered by the "patch paths follow the schema" tests in `packages/core/src/patches/patch.test.node.ts`.
 
 ## Rejected design — block-qualified runtime paths
 
@@ -304,7 +324,7 @@ The counter allocator uses dotted keys to read previous values and stops at arra
 | `core/config/attach-hooks.ts` | Produces upload registry keys |
 | `core/config/validate-collections.ts` | Produces collection validation paths |
 | `core/config/validate-admin-configs.ts` | Resolves admin `fields{}` keys |
-| `core/patches/apply-patches.ts` | Reads patch paths |
+| `core/patches/apply-patches.ts` | Reads patch paths and resolves them against the schema and the document |
 | `admin/forms/nested-path.ts` | Reads and writes form state using bracket instance paths |
 | `admin/forms/repeating-items.ts` | Produces stable-id form paths with positional fallback |
 | `admin/forms/upload-executor.ts` | Resolves upload fields and context |

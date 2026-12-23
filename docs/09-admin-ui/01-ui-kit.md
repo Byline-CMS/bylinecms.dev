@@ -36,7 +36,7 @@ A short summary of what `@infonomic/uikit` is opinionated about, paraphrased fro
 - **Wrap best-in-class headless primitives.** Many components (Modal, Tabs, Menu, Tooltip, Select, etc.) are built on [Base UI](https://base-ui.com/), with Day Picker for calendars and a few other carefully chosen primitives elsewhere. The kit's job is to give consumers a *stable contract* (variant, intent, sizing) so a future swap from one headless library to another doesn't break the consumer's API.
 - **Framework-agnostic style system.** The CSS layer machinery is designed to work with React, Vue, Solid, Svelte, Astro, or plain HTML. Byline currently consumes only the React entry point, but the kit's structure leaves room for a Vue or Svelte adapter without restructuring the styles.
 - **Style overrides without `!important`.** Named cascade layers let host restyles override kit defaults while directly applied Tailwind utilities retain final precedence for ordinary declarations.
-- **Variant *and* intent as separate axes.** Variant is shape (`outlined`, `filled`, `gradient`, `underlined`); intent is semantic (`primary`, `secondary`, `noeffect`, `info`, `success`, `warning`, `danger`). Most components accept both. Intent-based design tokens (`--fill-primary-strong`, `--text-on-danger-weak`, etc.) follow an `element-intent-emphasis-state` taxonomy.
+- **Variant *and* intent as separate axes.** Variant is shape and each component declares its own set: `Button` accepts `filled`, `filled-weak`, `outlined`, `gradient` and `text`, while text inputs accept `outlined`, `filled` and `underlined`. Intent is semantic (`primary`, `secondary`, `noeffect`, `success`, `info`, `warning`, `danger`). Most components accept both. Intent-based design tokens (`--fill-primary-strong`, `--text-on-danger-weak`, etc.) follow an `element-intent-emphasis-state` taxonomy.
 - **A `.not-dark` escape hatch.** Components can opt out of the inherited light/dark mode without rewriting the theme.
 
 For the full rationale and design-system architecture, see the upstream [README](https://github.com/infonomic/uikit/blob/main/packages/uikit/README.md).
@@ -172,7 +172,7 @@ production chunks and verify representative components in a browser: apply
 spacing, width, background and typography utilities, and compare both themes,
 responsive widths and portalled content against a visual baseline.
 
-The layer prefix is `byline-`, not `infonomic-`, even though these files are shared with the companion kit. Every `@layer infonomic-*` declaration is renamed to `@layer byline-*` when a change is ported across. The DOM-level `:global(.infonomic-X)` class hooks (paired with `className="infonomic-X"` in the components) are deliberately *not* renamed: they're a separate surface, intended for consumer-side theme overrides keyed by the companion kit's stable class names.
+The layer prefix is `byline-`, not `infonomic-`, even though these files are shared with the companion kit. Every `@layer infonomic-*` declaration is renamed to `@layer byline-*` when a change is ported across. The DOM-level class hooks use the same prefix: the stylesheets select `:global(.byline-X)` and the components render the matching `byline-X` class names (for example `.byline-button` and `.byline-avatar-root`). These hooks are the stable surface for host theme overrides, so target them from your host's `@layer overrides`.
 
 ## What's shared and what's not
 
@@ -182,18 +182,20 @@ Eight subtrees under `packages/ui/src/` are shared with the companion kit:
 |---|---|
 | `components/` | Foundational React components (Button, Card, Modal, Input, etc.) |
 | `icons/` | Icon components, including brand icons (Github, Google, Infonomic) |
-| `hooks/` | Reusable React hooks (`useFocusTrap`, etc.) |
+| `hooks/` | React hooks used inside the kit (`useMediaQuery`, `useFocusTrap`). `@byline/ui/react` does not export them. |
 | `lib/` | Utilities used internally by components |
 | `loaders/` | Loading/spinner components |
 | `styles/` | Global stylesheets (`reset.css`, `styles.css`, `typography.css`) and the layer system |
 | `utils/` | Helper modules referenced by components |
-| `widgets/` | Higher-order widgets (Modal, Drawer, Datepicker, Search, Timeline, ImageLightbox) |
+| `widgets/` | Higher-order widgets (Modal, Drawer, Datepicker, Search, Timeline) |
 
 Plus `src/uikit.ts`, the companion kit's `react.ts` barrel under a Byline name. Byline's `src/react.ts` re-exports from `./uikit.js` and adds the dnd helpers. The Byline-specific admin surface that once lived here (the form runtime, field widgets, admin layout primitives) moved to `@byline/admin` in v2.6.0; see the note above.
 
-The companion kit also carries files that have no place here and are never ported across: `*.astro` entrypoints (Byline ships no Astro components), the `theme/` subtree (unused here), `*.stories.*` (Storybook lives there), and `__tests__/` / `*.test.*`.
+The companion kit also carries files that have no place here and are never ported across: `*.astro` entrypoints (Byline ships no Astro components), the `theme/` subtree (unused here), and `__tests__/` / `*.test.*` (this package keeps its own tests under `packages/ui/tests/`).
 
-The Byline-owned `dnd/` subtree exists only in this package and has no companion counterpart. (The former `admin/`, `fields/`, `forms/`, and `services/` subtrees moved to `@byline/admin` in v2.6.0.)
+Storybook stories are ported. They live beside their components as `src/**/*.stories.tsx`, and `pnpm storybook` from the repository root serves them at `http://localhost:6007` without starting the CMS or a database. The library build excludes story modules.
+
+The Byline-owned `dnd/` subtree and the `widgets/image-lightbox/` widget exist only in this package and have no companion counterpart. (The former `admin/`, `fields/`, `forms/`, and `services/` subtrees moved to `@byline/admin` in v2.6.0.)
 
 ## Keeping the two kits in step
 
@@ -201,7 +203,7 @@ The shared subtrees are maintained by **porting changes manually, in whichever d
 
 Two mechanical points to preserve when porting:
 
-- **CSS layer prefix.** Rename every `@layer infonomic-*` declaration to `@layer byline-*` when copying a stylesheet in (and back the other way when copying out). The `:global(.infonomic-X)` class hooks are left as-is (see the cascade-layer section above).
+- **CSS layer and class-hook prefix.** Use `byline-` for `@layer` names, for the `:global(.byline-X)` class hooks, and for the matching class names in the contracts and JSX when copying a stylesheet or component in (see the cascade-layer section above). Reverse the rename when copying out.
 - **The `uikit.ts` barrel.** This file mirrors the companion kit's `react.ts` export list. When the shared surface gains or loses an export, update `uikit.ts` to match; `src/react.ts` re-exports it, so a missing line there is a build error.
 
 An earlier one-way sync script (`sync-from-uikit.sh`) mirrored the companion kit over these subtrees wholesale. It was removed once maintenance became bidirectional, because a wholesale mirror would discard any change authored on this side that had not yet been ported the other way.

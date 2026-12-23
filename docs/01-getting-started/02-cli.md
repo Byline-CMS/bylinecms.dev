@@ -350,9 +350,17 @@ longer reads it.
 
 ### Reruns, upgrades, and safety
 
-`byline init` structurally re-detects every phase on each run, so old completion
-flags cannot hide files or configuration required by a newer CLI. Missing
-generated artifacts and recognized generated predecessors are upgraded or
+`byline init` re-detects the phases that inspect or write project files on each
+run by examining the project itself: `host`, `deps`, `wire`, `routes`,
+`scaffold`, and `ui`. For these phases, old completion flags cannot hide files
+or configuration required by a newer CLI. The remaining phases rely on the
+completion flags recorded in `.byline-install.json`. `db-init`, `env`,
+`seed-admin`, and `seed-docs` report done from their flag alone, so the
+installer does not notice if you later delete `.env` or empty the database.
+`preflight`, `prompts`, and `db` combine their flag with a check of the Node.js
+runtime and package manager, the recorded route answers, and the resolved
+database adapter respectively. Pass `--force` to re-run phases that detection
+reports as complete. Missing generated artifacts and recognized generated predecessors are upgraded or
 migrated automatically, including moving the admin or sign-in mount, which is
 planned as one atomic change set. Divergent user-owned scaffold, route, Vite,
 Turbo, and CI files are never deleted or overwritten: the affected change is
@@ -367,12 +375,44 @@ none of that write set is applied.
 The CLI derives package compatibility from its own version. For CLI version
 `x.y.z`, the selected database adapter is pinned exactly to `x.y.z` because its
 schema must match the bundled baseline. Other registry-backed `@byline/*`
-packages must stay within `>=x.y.z <(x+1).0.0-0`; missing or incompatible
-declarations are planned at `^x.y.z`. Unbounded ranges and tags such as
+packages must stay within the CLI's major release line, `>=x.0.0 <(x+1).0.0-0`,
+so an application that is some releases behind the newest CLI is still
+accepted; missing or incompatible declarations are planned at `^x.y.z`. Unbounded ranges and tags such as
 `latest` are not accepted. `workspace:*`, `workspace:^`, and `workspace:~`
 links are never replaced: the linked workspace package must resolve locally
 and satisfy the same range, otherwise the dependency phase blocks for manual
 repair.
+
+### Nitro features in `vite.config.ts`
+
+Every Byline host must pass the `features` option of the `nitro()` Vite plugin
+through `bylineNitroFeatures()` from `@byline/host-tanstack-start/vite`. The
+installer's `wire` phase adds this for you. Add it yourself when you wire a host
+by hand, or when the `wire` phase reports that `features` is already set and
+leaves your value in place:
+
+```ts
+// vite.config.ts
+import { bylineNitroFeatures } from '@byline/host-tanstack-start/vite'
+import { nitro } from 'nitro/vite'
+
+nitro({
+  preset: 'node',
+  // Pass any Nitro features of your own as the argument.
+  features: bylineNitroFeatures({ websocket: true }),
+})
+```
+
+The helper returns your features with `fastResponse` forced to `false`, and it
+overrides a `fastResponse` value you set yourself. Nitro 3 release candidates
+replace the global `Response` with the `FastResponse` class from srvx on Node.
+With srvx 1.0.8, a Response that TanStack Start copies from a thrown server
+function Response loses its status code. Byline's sign-in and passkey server
+functions throw 400, 404, 429, and 503 Responses, which would then reach the
+browser as 200. The upstream defect is
+[h3js/srvx#343](https://github.com/h3js/srvx/issues/343), and
+[issue #112](https://github.com/Byline-CMS/bylinecms.dev/issues/112) tracks
+removing the helper once a fixed srvx release reaches Nitro.
 
 ### MySQL online migrations and unattended setup
 
