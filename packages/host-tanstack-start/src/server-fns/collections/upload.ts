@@ -16,7 +16,13 @@ import type {
   ImageField,
   StoredFileValue,
 } from '@byline/core'
-import { ERR_NOT_FOUND, ERR_VALIDATION, getServerConfig, getUploadFields } from '@byline/core'
+import {
+  ERR_NOT_FOUND,
+  ERR_VALIDATION,
+  getDistinctUploadFields,
+  getServerConfig,
+  resolveUploadFieldByName,
+} from '@byline/core'
 import { extractImageMeta, generateImageVariants, isBypassMimeType } from '@byline/core/image'
 import { getLogger, withLogContext } from '@byline/core/logger'
 import { uploadField as coreUploadField } from '@byline/core/services'
@@ -95,21 +101,23 @@ function parseUploadFormData(data: FormData): UploadDocumentInput {
  * wins; otherwise default to the unique upload-capable field. Throws
  * `ERR_VALIDATION` when the request is ambiguous.
  *
- * Candidates come from `getUploadFields`, which recurses into `group` /
- * `array` / `blocks` — upload fields nested in repeating structures are
- * addressed by their leaf field name. Note the ambiguity fallback counts
- * nested fields too: a collection whose only extra upload field is
- * nested still requires an explicit `field` selector.
+ * Candidates are the collection's distinct upload-capable fields, at any
+ * depth of `group` / `array` / `blocks`, addressed by field name. A named
+ * field is resolved by core's `resolveUploadFieldByName`, the same rule the
+ * upload service applies, so the storage provider chosen here always
+ * belongs to the field core then stores. The fallback counts nested fields
+ * too: a collection whose only extra upload field is nested still requires
+ * an explicit `field` selector.
  */
 function resolveUploadField(
   definition: CollectionDefinition,
   collectionPath: string,
   requested: string | null
 ): ImageField | FileField {
-  const candidates = getUploadFields(definition)
+  const candidates = getDistinctUploadFields(definition)
 
   if (requested) {
-    const match = candidates.find((f) => f.name === requested)
+    const match = resolveUploadFieldByName(definition, requested)
     if (!match) {
       throw ERR_VALIDATION({
         message:

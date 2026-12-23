@@ -144,7 +144,13 @@ export {
   resolveUploadFilename,
   slugifyFilename,
 } from './utils/slugify-filename.js'
-export { getUploadFields, hasUploadField, isUploadField } from './utils/storage-utils.js'
+export {
+  getDistinctUploadFields,
+  getUploadFields,
+  hasUploadField,
+  isUploadField,
+  resolveUploadFieldByName,
+} from './utils/storage-utils.js'
 export {
   type DocumentFieldIssue,
   type DocumentFieldValidationDetails,

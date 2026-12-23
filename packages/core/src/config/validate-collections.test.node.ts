@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { validateCollections } from './validate-collections.js'
-import type { Block, BlocksField, CollectionDefinition } from '../@types/index.js'
+import type { Block, BlocksField, CollectionDefinition, Field } from '../@types/index.js'
 
 const baseCollection: CollectionDefinition = {
   path: 'pages',
@@ -393,6 +393,45 @@ describe('validateCollections', () => {
       ],
     }
     expect(() => validateCollections([collection])).toThrow(/virtual upload field/)
+  })
+
+  it('rejects two different upload fields that share a name and names both paths', () => {
+    const upload = { mimeTypes: ['application/pdf'] }
+    const collection: CollectionDefinition = {
+      ...baseCollection,
+      fields: [
+        { name: 'title', label: 'Title', type: 'text' },
+        { name: 'file', label: 'File', type: 'file', optional: true, upload },
+        {
+          name: 'extras',
+          label: 'Extras',
+          type: 'group',
+          fields: [{ name: 'file', label: 'File', type: 'file', optional: true, upload }],
+        },
+      ],
+    }
+    expect(() => validateCollections([collection])).toThrow(
+      /more than one upload field named "file" \("file", "extras\.file"\)/
+    )
+  })
+
+  it('accepts one upload field definition used in two places', () => {
+    const shared: Field = {
+      name: 'file',
+      label: 'File',
+      type: 'file',
+      optional: true,
+      upload: { mimeTypes: ['application/pdf'] },
+    }
+    const collection: CollectionDefinition = {
+      ...baseCollection,
+      fields: [
+        { name: 'title', label: 'Title', type: 'text' },
+        { name: 'first', label: 'First', type: 'group', fields: [shared] },
+        { name: 'second', label: 'Second', type: 'group', fields: [shared] },
+      ],
+    }
+    expect(() => validateCollections([collection])).not.toThrow()
   })
 
   it('accepts a virtual file field WITHOUT an upload block', () => {

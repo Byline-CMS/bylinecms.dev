@@ -10,6 +10,7 @@ import { isSingleton } from '../@types/collection-types.js'
 import { checkBlocksDefault } from '../defaults/default-values.js'
 import { formatDeclarationPath, isReservedPathKey, walkFieldDeclarations } from '../paths/index.js'
 import { fieldTypeToStore } from '../storage/field-store-map.js'
+import { findAmbiguousUploadFields } from '../utils/storage-utils.js'
 import type {
   CollectionDefinition,
   DocumentDefinitionBase,
@@ -316,6 +317,8 @@ function validateVirtualFields(collection: CollectionDefinition): void {
  *  - Each `listSearch` entry must name an existing top-level field whose
  *    type is persisted to the text store (the admin list-view search box
  *    is an `ILIKE` over `store_text`), and the field may not be virtual.
+ *  - Two different upload fields in one collection may not share a name,
+ *    because an upload selects its field by name.
  *  - `virtual` fields must satisfy the constraints in
  *    {@link validateVirtualFields} (optional-or-default, no counters, no
  *    upload fields, not referenced by useAsTitle / useAsPath / search).
@@ -352,6 +355,7 @@ export function validateCollections(collections: readonly CollectionDefinition[]
     }
 
     validateReservedBlockFieldNames(collection)
+    validateUploadFieldNames(collection)
 
     walkFields(collection.fields, (field) => {
       if ('name' in field && isReservedPathKey(field.name)) {
@@ -429,6 +433,24 @@ export function validateCollections(collections: readonly CollectionDefinition[]
     validateVirtualFields(collection)
     validateBlocksDefaults(collection)
     validateUploadLocations(collection)
+  }
+}
+
+/**
+ * An upload names its target field by name alone. Two different upload
+ * fields with one name in a collection would both resolve to the first, so
+ * the second would be stored with the first's storage provider, limits and
+ * hooks. Reject the declaration and name both paths.
+ */
+function validateUploadFieldNames(collection: CollectionDefinition): void {
+  for (const { name, paths } of findAmbiguousUploadFields(collection)) {
+    throw new Error(
+      `Collection "${collection.path}" declares more than one upload field named "${name}" (${paths
+        .map((path) => `"${path}"`)
+        .join(
+          ', '
+        )}). An upload selects its field by name, so the name must identify one upload field in the collection. Rename all but one, or share a single field definition between them.`
+    )
   }
 }
 

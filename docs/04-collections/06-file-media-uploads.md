@@ -369,6 +369,13 @@ handles this automatically via `executeUploads` and calls the same transport wit
 `createDocument: false`, so document save is a separate round-trip carrying the
 `StoredFileValue` in `data`.
 
+The `field` entry names the upload field by its field name alone, at any depth of
+groups, arrays and blocks. The name must therefore identify one upload field in
+the collection. Configuration validation fails at startup when two different upload
+fields in a collection share a name, and the error lists the declaration path of
+each. One field definition used in several places, such as a block that appears in
+two blocks fields, is a single field and is accepted.
+
 → [The transport server function](#the-transport-server-function)
 
 ### 12. Use SVG safely

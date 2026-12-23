@@ -8,7 +8,14 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { getUploadFields, hasUploadField, isUploadField } from './storage-utils.js'
+import {
+  findAmbiguousUploadFields,
+  getDistinctUploadFields,
+  getUploadFields,
+  hasUploadField,
+  isUploadField,
+  resolveUploadFieldByName,
+} from './storage-utils.js'
 import type { Field } from '../@types/field-types.js'
 
 const upload = { mimeTypes: ['application/pdf'], maxFileSize: 1024 }
@@ -102,5 +109,75 @@ describe('hasUploadField', () => {
     expect(hasUploadField({ fields: [{ name: 'title', label: 'Title', type: 'text' }] })).toBe(
       false
     )
+  })
+})
+
+describe('upload field resolution', () => {
+  const pdf: Field = {
+    name: 'file',
+    label: 'File',
+    type: 'file',
+    upload: { mimeTypes: ['application/pdf'] },
+  }
+  const photo: Field = {
+    name: 'file',
+    label: 'File',
+    type: 'image',
+    upload: { mimeTypes: ['image/*'] },
+  }
+  const plain: Field = { name: 'file', label: 'File', type: 'file' }
+  const blocks = (name: string, ...blockDefs: { blockType: string; fields: Field[] }[]): Field =>
+    ({
+      name,
+      label: name,
+      type: 'blocks',
+      blocks: blockDefs.map((b) => ({ ...b, label: b.blockType })),
+    }) as Field
+
+  it('reports declaration paths through groups, arrays and block types', () => {
+    const fields: Field[] = [
+      { name: 'hero', label: 'Hero', type: 'group', fields: [photo] },
+      blocks('content', { blockType: 'download', fields: [pdf] }),
+    ]
+    expect(findAmbiguousUploadFields({ fields })).toEqual([
+      { name: 'file', paths: ['hero.file', 'content.download.file'] },
+    ])
+  })
+
+  it('reports two different upload fields that share a name, with both paths', () => {
+    const fields: Field[] = [
+      blocks(
+        'content',
+        { blockType: 'download', fields: [pdf] },
+        { blockType: 'photo', fields: [photo] }
+      ),
+    ]
+    expect(findAmbiguousUploadFields({ fields })).toEqual([
+      { name: 'file', paths: ['content.download.file', 'content.photo.file'] },
+    ])
+  })
+
+  it('does not report one field definition reached through two paths', () => {
+    const download = { blockType: 'download', fields: [pdf] }
+    const fields: Field[] = [blocks('content', download), blocks('sidebar', download)]
+    expect(findAmbiguousUploadFields({ fields })).toEqual([])
+    expect(getDistinctUploadFields({ fields })).toEqual([pdf])
+    expect(getUploadFields({ fields })).toHaveLength(2)
+  })
+
+  it('does not count a same-named field that takes no uploads', () => {
+    const fields: Field[] = [
+      { name: 'meta', label: 'Meta', type: 'group', fields: [plain] },
+      blocks('content', { blockType: 'download', fields: [pdf] }),
+    ]
+    expect(findAmbiguousUploadFields({ fields })).toEqual([])
+    // The upload-capable field is selected even though a plain field with
+    // the same name is declared first.
+    expect(resolveUploadFieldByName({ fields }, 'file')).toBe(pdf)
+  })
+
+  it('returns undefined for a name no upload field has', () => {
+    expect(resolveUploadFieldByName({ fields: [plain] }, 'file')).toBeUndefined()
+    expect(resolveUploadFieldByName({ fields: [pdf] }, 'other')).toBeUndefined()
   })
 })

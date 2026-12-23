@@ -14,6 +14,7 @@ import { BylineError, ERR_DATABASE, ERR_STORAGE, ERR_VALIDATION } from '../lib/e
 import { withLogContext } from '../lib/logger.js'
 import { sha256Hex } from '../storage/content-hash.js'
 import { type FilenameSlugifierFn, resolveUploadFilename } from '../utils/slugify-filename.js'
+import { resolveUploadFieldByName } from '../utils/storage-utils.js'
 import {
   createDocument,
   type DocumentLifecycleContext,
@@ -147,38 +148,6 @@ function isMimeTypeAllowed(mimeType: string, allowedTypes: string[]): boolean {
     }
     return allowed === mimeType
   })
-}
-
-/**
- * Walk a field set (recursing into `group` / `array` / `blocks`) and
- * locate the `image | file` field with the given name. Returns the
- * field reference, or `undefined` if no match is found.
- *
- * Block/array/group nesting matters because a future schema may define
- * upload-capable fields inside repeating structures. Today's schemas
- * declare uploads at the top level, but the resolver doesn't assume
- * that.
- */
-function findUploadField(
-  fields: readonly Field[],
-  fieldName: string
-): ImageField | FileField | undefined {
-  for (const field of fields) {
-    if ((field.type === 'image' || field.type === 'file') && field.name === fieldName) {
-      return field
-    }
-    if (field.type === 'group' || field.type === 'array') {
-      const nested = findUploadField(field.fields, fieldName)
-      if (nested) return nested
-    }
-    if (field.type === 'blocks') {
-      for (const block of field.blocks) {
-        const nested = findUploadField(block.fields, fieldName)
-        if (nested) return nested
-      }
-    }
-  }
-  return undefined
 }
 
 function normalizeUploadHook<T>(hook: T | T[] | undefined): T[] {
@@ -319,7 +288,7 @@ export async function uploadField(
         assertActorCanPerform(ctx.requestContext, definition, 'create')
       }
 
-      const field = findUploadField(definition.fields, fieldName)
+      const field = resolveUploadFieldByName(definition, fieldName)
       if (!field) {
         throw ERR_VALIDATION(
           {
