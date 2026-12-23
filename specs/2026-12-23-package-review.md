@@ -25,7 +25,7 @@ Two security findings are recorded outside this repository and are only summariz
 | 3 | Verify the outstanding browser findings and fix accessibility issues | High | Done, reviewed and approved (`546650c2..fff0e7ac`; see phase 3 outcome) |
 | 4 | Correct documentation | High | Done, reviewed and approved (`c605183a..fff0e7ac`), except the status lines on older specs (see phase 4 outcome) |
 | 5 | Remove the database adapters' dependency on admin | Medium | Done, reviewed and approved (`704579c6..d7e834f1`; see phase 5 outcome) |
-| 6 | Clean published packages, build output, dead code and CLI template drift | Medium | Partly done; CLI template drift and most dead code remain (see phase 6 outcome) |
+| 6 | Clean published packages, build output, dead code and CLI template drift | Medium | Delivered scope reviewed and approved (`fff0e7ac..cbfd1060`); template changes and most dead code remain (see phase 6 outcome) |
 | 7 | Consolidate sorting contracts and fix pagination inconsistencies | Medium | Done, reviewed and approved (`7955efad..d7e834f1`), except the two compatibility decisions (see phase 7 outcome) |
 | 8 | Begin portable search | Next feature phase | Not started |
 
