@@ -99,6 +99,25 @@ describe('client.collection().find()', () => {
     expect(drafts.docs.length).toBe(sampleArticles.length - 1)
   })
 
+  it('should filter by a set of paths', async () => {
+    const all = await ctx.client.collection(ctx.definition.path).find(any)
+    const paths = all.docs.map((doc: any) => doc.path as string)
+    expect(paths.length).toBeGreaterThan(2)
+    const wanted = paths.slice(0, 2)
+
+    const included = await ctx.client
+      .collection(ctx.definition.path)
+      .find({ where: { path: { $in: wanted } }, ...any })
+    expect(included.docs.map((doc: any) => doc.path).sort()).toEqual([...wanted].sort())
+
+    const excluded = await ctx.client
+      .collection(ctx.definition.path)
+      .find({ where: { path: { $nin: wanted } }, ...any })
+    expect(excluded.docs.map((doc: any) => doc.path).sort()).toEqual(
+      paths.filter((path) => !wanted.includes(path)).sort()
+    )
+  })
+
   it('should support text search via where.query', async () => {
     const result = await ctx.client
       .collection(ctx.definition.path)

@@ -1263,6 +1263,18 @@ describe('parseWhere — multi-operator objects', () => {
   })
 })
 
+describe('path with a set operator', () => {
+  for (const operator of ['$in', '$nin'] as const) {
+    it(`keeps the ${operator} operand as an array of paths`, async () => {
+      const result = await parseWhere({ path: { [operator]: ['a', 'b'] } } as any, testCollection)
+      expect(result.pathFilter).toBeUndefined()
+      expect(result.filters).toEqual([
+        { kind: 'docColumn', column: 'path', operator, value: ['a', 'b'] },
+      ])
+    })
+  }
+})
+
 // ---------------------------------------------------------------------------
 // Strict validation
 // ---------------------------------------------------------------------------

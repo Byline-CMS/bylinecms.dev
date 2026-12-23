@@ -561,10 +561,18 @@ async function parseWhereInternal(
 
     if (key === 'path') {
       const operators = normaliseToOperators(rawValue, definition.path, key)
-      // `pathFilter` holds one operator. Several operators on a top-level
-      // `path` take the `DocumentColumnFilter` form instead, which the
-      // adapter resolves against the top-level scope just as well.
-      if (isNested || inCombinator || operators.length > 1) {
+      // `pathFilter` holds one operator and a string value. Several
+      // operators on a top-level `path`, and an operator with an array
+      // operand (`$in` / `$nin`), take the `DocumentColumnFilter` form
+      // instead, which the adapter resolves against the top-level scope just
+      // as well. Stringifying an array for `pathFilter` would join it into
+      // one value.
+      if (
+        isNested ||
+        inCombinator ||
+        operators.length > 1 ||
+        operators.some((parsed) => Array.isArray(parsed.value))
+      ) {
         for (const parsed of operators) {
           result.filters.push({
             kind: 'docColumn',
