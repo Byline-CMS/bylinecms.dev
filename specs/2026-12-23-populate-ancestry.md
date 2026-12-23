@@ -26,7 +26,7 @@ Targets that repeat within one batch are already handled: three articles with th
 The visited set does three jobs today. The proposal separates them.
 
 1. **Cycle detection** answers whether a target is its own ancestor. It needs the chain of documents from the root of the read to the leaf, per leaf, not a request-wide set.
-2. **Re-read protection** stops `afterRead` hooks that perform their own reads from recursing, and enforces the read budget. This stays request-wide. `maxReads` counts distinct documents materialised in the request, as it does now.
+2. **Re-read protection** stops `afterRead` hooks that perform their own reads from recursing, and enforces the read budget. This stays request-wide. Today `maxReads` counts distinct documents, because a document is never materialised twice; under this proposal it counts materialised copies (see [Hooks and the budget](#hooks-and-the-budget)).
 3. **Result reuse** avoids fetching one document twice. This is an optimisation and is not part of this change.
 
 ## Proposal
@@ -44,11 +44,14 @@ A document reached by two paths is queued once per distinct path only where its 
 
 A target that was already read in the request, and is not an ancestor, is fetched again for the leaf that needs it. It cannot simply reuse the earlier object, for three reasons: each leaf may carry its own `select`, the earlier copy may have been mutated by an `afterRead` hook for a different position in the tree, and sharing one object between two places in a result makes a later mutation of one visible in the other.
 
-The fetch is batched with the other targets of that level, so a repeat costs no extra round trip, only a wider `IN` list.
+The fetch is batched with the other targets of that level in the same collection, so a repeat usually costs a wider `IN` list and no extra round trip. It does cost a round trip when it is the only target in its collection at that level, where today the level would have fetched nothing from that collection.
+
+Targets that repeat within one batch need the same care as repeats across batches. Two leaves in one batch that name the same document with different `select` lists each need their own projection, and each leaf must receive its own object, including nested objects, so that a later mutation of one copy is not visible in another.
 
 ### Hooks and the budget
 
 - `afterRead` fires once per materialised copy. A document populated in two places fires twice, once for each copy, because each copy is a separate object a hook may shape.
+- The budget is checked before a level fans out, against the copies that level would materialise, so a read that would exceed it fails before the fetch and not part-way through the result.
 - `readCount` increases once per materialised copy, so a result that repeats one target many times across batches consumes budget in proportion. This matches what the caller receives. `maxReads` keeps its meaning as a bound on work.
 - The request-wide set remains as the guard hooks rely on: a read started from inside an `afterRead` hook still sees the documents already materialised and does not recurse through them.
 
@@ -70,7 +73,9 @@ Core populate tests for each row of the table above, plus:
 
 - A true cycle of length two and of length three still produces one stub at the point of return.
 - A repeat honours the `select` of its own leaf.
-- A repeat is a distinct object from the first copy.
+- A repeat is a distinct object from the first copy, and so are its nested objects.
+- Two leaves in one batch that name the same document with different `select` lists each receive their own projection.
+- A read that would exceed the budget fails before the level is fetched.
 - `afterRead` call counts and `readCount` for a repeated target.
 - An `afterRead` hook that reads from inside the hook does not recurse.
 
@@ -80,6 +85,6 @@ Conformance cases on both engines for the list case and the two-path case.
 
 Result reuse, and any change to `maxDepth` or `maxReads` defaults.
 
-## Open question
+## Decision recorded in review
 
-Whether `readCount` should count copies, as proposed, or distinct documents. Counting copies bounds the size of the result; counting distinct documents bounds database work less tightly but never fails a read that succeeds today. The proposal counts copies because the budget exists to bound a response.
+`readCount` counts copies, not distinct documents. Counting copies bounds the size of the result, which is what the budget exists to bound; counting distinct documents would never fail a read that succeeds today but would leave the response unbounded. The reviewer of this proposal supported counting copies.

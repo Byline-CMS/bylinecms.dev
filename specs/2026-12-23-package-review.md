@@ -240,6 +240,31 @@ Left for a decision, as the plan said:
 - **`path` as a sort.** It is accepted by the parser and by `defaultSort` validation and orders by creation time. Admin config validation runs before the logger exists, so there is no channel for the warning the plan proposed. Rejecting `path` would fail boot for a host that configures it.
 - **Unsupported sort and filter input.** `parseSort` still uses the first key only and falls back silently; unknown `where` fields are still skipped.
 
+### Follow-up phase. The open decisions
+
+The decisions that phases 2 and 7 left open were taken after the work order was complete, and five of the six were implemented for the next minor release. Each was a separate reviewed checkpoint.
+
+| Decision | Outcome |
+|---|---|
+| `preview/disable` and the session middleware | The middleware was removed. Disabling preview needs no session, as the comment and the guide said. |
+| Upload fields resolved by leaf name | Two different upload fields with one name in a collection fail configuration validation, with both declaration paths. The host and core select the field with one resolver in core, which considers upload-capable fields only. Selection by declaration path remains future work. |
+| `path` as a sort | Rejected in `defaultSort` and `itemViewSort` at startup, and removed from the type. A request-time sort by `path` is refused only under strict validation. |
+| `originalData` hook shape | `beforeUpdate` and `afterUpdate` receive the document envelope, typed as `OriginalDocument`, in every flow. Copy-to-locale and delete-locale give hooks their own copy of the previous field values. Singleton save hooks keep their separate contract of bare field values. |
+| Unsupported sort keys and unknown `where` fields | `queryValidation: 'strict'` is available on the server configuration and the client, default `'permissive'`. See [strict query validation](./2026-12-23-strict-query-validation.md). Strict becomes the default in 8.0. |
+| Populate `_cycle` on repeated targets | Not implemented. Proposed in [populate ancestry](./2026-12-23-populate-ancestry.md). |
+
+Also fixed in this phase, found in review: a top-level `where: { path: { $in: [...] } }` joined its operand into one string, so it matched nothing; it now compiles to a document-column filter with the array intact. The admin list ignores a URL sort, and a configured default sort, that the collection cannot sort by.
+
+Compatibility notes for the release:
+
+- A host whose `defaultSort` or `itemViewSort` names `path` fails at startup. The setting had no effect before.
+- A host with two different upload fields of one name in a collection fails at startup.
+- A hook that read bare field values from `originalData` on copy-to-locale or delete-locale must read `originalData.fields`.
+- History metadata reports `order: 'created_at'` (from phase 7).
+- An admin list URL with an unsortable `order` now falls through to the stored preference and the configured default.
+
+Not checked: the downstream hosts that are not on the development machine, for the three startup and hook changes above.
+
 ### Phase 8. Portable search
 
 The issues are #6 (structured filtering and facet aggregation), #7 (exact permission-aware pagination) and #77 (mixed-script recall).
