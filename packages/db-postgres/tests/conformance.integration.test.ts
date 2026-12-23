@@ -120,11 +120,14 @@ runAdapterConformanceSuite({
     }
   },
 
-  async createSingleConnectionAdapter(collections: readonly CollectionDefinition[]) {
+  async createSingleConnectionAdapter(
+    collections: readonly CollectionDefinition[],
+    options?: { defaultContentLocale?: string }
+  ) {
     const adapter = pgAdapter({
       connectionString: getConnectionString(),
       collections,
-      defaultContentLocale: 'en',
+      defaultContentLocale: options?.defaultContentLocale ?? 'en',
       max: 1,
       connectionTimeoutMillis: 1000,
     })

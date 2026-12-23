@@ -710,4 +710,83 @@ export function localeFallbackSuite(hooks: ConformanceHooks): void {
       expect(documents.some((d) => d.document_id === partial.document_id)).toBe(false)
     })
   })
+  describe('reads that name no locale', () => {
+    // The same rows read through an adapter built for an installation whose
+    // default content locale is German.
+    let german: { adapter: IDbAdapter; close(): Promise<void> }
+    let englishDefault: IDbAdapter
+    let collectionId: string
+    let documentId: string
+    const path = `no-locale-${timestamp}`
+    const config: CollectionDefinition = {
+      ...LocaleCollectionConfig,
+      path: `locale-default-${timestamp}`,
+    }
+
+    beforeAll(async () => {
+      await hooks.truncate()
+      englishDefault = await hooks.createAdapter([config])
+      const created = await englishDefault.commands.collections.create(config.path, config)
+      collectionId = created[0]!.id
+      const result = await englishDefault.commands.documents.createDocumentVersion({
+        collectionId,
+        collectionVersion: 1,
+        collectionConfig: config,
+        action: 'create',
+        documentData: {
+          title: { en: 'Hello', de: 'Hallo' },
+          body: { en: 'World', de: 'Welt' },
+          sku: 'D1',
+        },
+        path,
+        locale: 'all',
+        status: 'published',
+      })
+      documentId = result.document.document_id
+      german = await hooks.createSingleConnectionAdapter([config], { defaultContentLocale: 'de' })
+    })
+
+    afterAll(async () => {
+      await german?.close()
+      await englishDefault.commands.collections.delete(collectionId)
+    })
+
+    const reads = (adapter: () => IDbAdapter) => ({
+      byId: async (locale?: string) =>
+        (
+          (await adapter().queries.documents.getDocumentById({
+            collection_id: collectionId,
+            document_id: documentId,
+            locale,
+          })) as ReconstructedRead | null
+        )?.fields.title,
+      byPath: async (locale?: string) =>
+        (
+          (await adapter().queries.documents.getDocumentByPath({
+            collection_id: collectionId,
+            path,
+            locale,
+            reconstruct: true,
+          })) as ReconstructedRead | null
+        )?.fields.title,
+      list: async (locale?: string) =>
+        (
+          await adapter().queries.documents.findDocuments({ collection_id: collectionId, locale })
+        ).documents.find((d) => d.document_id === documentId)?.fields.title,
+    })
+
+    for (const read of ['byId', 'byPath', 'list'] as const) {
+      it(`${read} uses the installation's default content locale`, async () => {
+        const de = reads(() => german.adapter)[read]
+        const en = reads(() => englishDefault)[read]
+        expect(await de()).toBe('Hallo')
+        expect(await en()).toBe('Hello')
+        // A locale the caller names still overrides the default.
+        expect(await de('en')).toBe('Hello')
+        expect(await en('de')).toBe('Hallo')
+        // `'all'` keeps the per-locale map on either installation.
+        expect(await de('all')).toEqual({ en: 'Hello', de: 'Hallo' })
+      })
+    }
+  })
 }

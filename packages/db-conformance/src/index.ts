@@ -130,9 +130,13 @@ export interface ConformanceHooks {
    * each such operation with its own timer, because some drivers queue a
    * second request indefinitely instead of timing out. `close()` ends the
    * dedicated pool; the suite calls it in its `afterAll`.
+   *
+   * `options.defaultContentLocale` builds the adapter for an installation
+   * whose default content locale is not the test default (`'en'`).
    */
   createSingleConnectionAdapter(
-    collections: readonly CollectionDefinition[]
+    collections: readonly CollectionDefinition[],
+    options?: { defaultContentLocale?: string }
   ): Promise<{ adapter: IDbAdapter; close(): Promise<void> }>
   /** Bring the test DB to current schema (idempotent). Called once per run. */
   migrate(): Promise<void>

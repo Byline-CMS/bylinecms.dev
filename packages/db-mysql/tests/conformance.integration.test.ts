@@ -127,11 +127,14 @@ runAdapterConformanceSuite({
     }
   },
 
-  async createSingleConnectionAdapter(collections: readonly CollectionDefinition[]) {
+  async createSingleConnectionAdapter(
+    collections: readonly CollectionDefinition[],
+    options?: { defaultContentLocale?: string }
+  ) {
     const adapter = mysqlAdapter({
       connectionString: getConnectionString(),
       collections,
-      defaultContentLocale: 'en',
+      defaultContentLocale: options?.defaultContentLocale ?? 'en',
       connectionLimit: 1,
     })
     return { adapter, close: () => adapter.pool.end() }

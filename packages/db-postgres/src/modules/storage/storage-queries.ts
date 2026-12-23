@@ -1036,7 +1036,7 @@ export class DocumentQueries implements IDocumentQueries {
   async getDocumentById({
     collection_id,
     document_id,
-    locale = 'en',
+    locale = this.defaultContentLocale,
     reconstruct = true,
     readMode,
     filters,
@@ -1134,7 +1134,7 @@ export class DocumentQueries implements IDocumentQueries {
   async getDocumentByPath({
     collection_id,
     path,
-    locale = 'en',
+    locale = this.defaultContentLocale,
     reconstruct = true,
     readMode,
     filters,
@@ -2257,7 +2257,7 @@ export class DocumentQueries implements IDocumentQueries {
     sort,
     orderBy = 'created_at',
     orderDirection = 'desc',
-    locale = 'en',
+    locale = this.defaultContentLocale,
     page = 1,
     pageSize = 20,
     fields: requestedFields,
