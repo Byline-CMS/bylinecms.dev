@@ -38,7 +38,10 @@ const TEST_FILE = /\.(test|stories)\./
  * belong to the scaffolded documentation importer.
  */
 const ALLOWED = {
-  '@byline/cli': [/^dist\/templates\//],
+  '@byline/cli': [
+    /^dist\/templates\/byline-examples\/scripts\/lib\/mdast-to-lexical\.test\.node\.ts$/,
+    /^dist\/templates\/byline-examples\/scripts\/lib\/strip-leading-h1\.test\.node\.ts$/,
+  ],
 }
 
 const problems = []

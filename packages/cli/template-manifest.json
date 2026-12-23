@@ -1,0 +1,573 @@
+{
+  "description": "Every file under src/templates, classified against the reference application. See src/lib/template-manifest.test.ts.",
+  "templates": {
+    "byline-examples/admin.config.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/admin.config.ts"
+    },
+    "byline-examples/blocks/photo-block.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/blocks/photo-block.ts"
+    },
+    "byline-examples/blocks/richtext-block.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/blocks/richtext-block.ts"
+    },
+    "byline-examples/collection-types.contract.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collection-types.contract.ts"
+    },
+    "byline-examples/collections/docs/admin.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/docs/admin.tsx"
+    },
+    "byline-examples/collections/docs/components/.gitkeep": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/docs/components/.gitkeep"
+    },
+    "byline-examples/collections/docs/hooks.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/docs/hooks.ts"
+    },
+    "byline-examples/collections/docs/index.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/docs/index.ts"
+    },
+    "byline-examples/collections/docs/schema.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/docs/schema.ts"
+    },
+    "byline-examples/collections/index.ts": {
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/index.ts",
+      "reason": "The reference application registers a Videos collection that is not scaffolded."
+    },
+    "byline-examples/collections/media/admin.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/media/admin.tsx"
+    },
+    "byline-examples/collections/media/components/media-list-view.module.css": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/media/components/media-list-view.module.css"
+    },
+    "byline-examples/collections/media/components/media-list-view.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/media/components/media-list-view.tsx"
+    },
+    "byline-examples/collections/media/components/media-thumbnail.module.css": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/media/components/media-thumbnail.module.css"
+    },
+    "byline-examples/collections/media/components/media-thumbnail.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/media/components/media-thumbnail.tsx"
+    },
+    "byline-examples/collections/media/hooks/.gitkeep": {
+      "status": "template-only"
+    },
+    "byline-examples/collections/media/index.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/media/index.ts"
+    },
+    "byline-examples/collections/media/schema.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/media/schema.ts"
+    },
+    "byline-examples/collections/news-categories/admin.tsx": {
+      "status": "forked",
+      "reference": "apps/webapp/byline/collections/news-categories/admin.tsx",
+      "reason": "The reference application assigns the collection to a dashboard group that the template does not define."
+    },
+    "byline-examples/collections/news-categories/components/.gitkeep": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/news-categories/components/.gitkeep"
+    },
+    "byline-examples/collections/news-categories/hooks/.gitkeep": {
+      "status": "template-only"
+    },
+    "byline-examples/collections/news-categories/index.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/news-categories/index.ts"
+    },
+    "byline-examples/collections/news-categories/schema.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/news-categories/schema.ts"
+    },
+    "byline-examples/collections/news/admin.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/news/admin.tsx"
+    },
+    "byline-examples/collections/news/components/.gitkeep": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/news/components/.gitkeep"
+    },
+    "byline-examples/collections/news/components/feature-formatter.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/news/components/feature-formatter.tsx"
+    },
+    "byline-examples/collections/news/hooks/.gitkeep": {
+      "status": "template-only"
+    },
+    "byline-examples/collections/news/index.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/news/index.ts"
+    },
+    "byline-examples/collections/news/schema.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/news/schema.ts"
+    },
+    "byline-examples/collections/pages/admin.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/pages/admin.tsx"
+    },
+    "byline-examples/collections/pages/components/.gitkeep": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/pages/components/.gitkeep"
+    },
+    "byline-examples/collections/pages/hooks/.gitkeep": {
+      "status": "template-only"
+    },
+    "byline-examples/collections/pages/index.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/collections/pages/index.ts"
+    },
+    "byline-examples/collections/pages/schema.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/pages/schema.ts"
+    },
+    "byline-examples/collections/server-hooks.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/server-hooks.ts"
+    },
+    "byline-examples/components/length-indicator.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/components/length-indicator.tsx"
+    },
+    "byline-examples/components/pill.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/components/pill.tsx"
+    },
+    "byline-examples/components/summary-length.module.css": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/components/summary-length.module.css"
+    },
+    "byline-examples/components/summary-length.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/components/summary-length.tsx"
+    },
+    "byline-examples/fields/lexical-richtext-compact-admin.tsx": {
+      "status": "template-only"
+    },
+    "byline-examples/fields/lexical-richtext-compact.ts": {
+      "status": "template-only"
+    },
+    "byline-examples/fields/lexical-richtext-site.tsx": {
+      "status": "template-only"
+    },
+    "byline-examples/fields/published-on-field.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/fields/published-on-field.ts"
+    },
+    "byline-examples/generated/collection-types.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/generated/collection-types.ts"
+    },
+    "byline-examples/i18n.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/i18n.ts"
+    },
+    "byline-examples/locales.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/locales.ts"
+    },
+    "byline-examples/public.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/public.ts"
+    },
+    "byline-examples/routes.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/routes.ts"
+    },
+    "byline-examples/scripts/generate-types.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/generate-types.ts"
+    },
+    "byline-examples/scripts/import-docs.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/scripts/import-docs.ts"
+    },
+    "byline-examples/scripts/lib/frontmatter.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/scripts/lib/frontmatter.ts"
+    },
+    "byline-examples/scripts/lib/mdast-to-lexical.test.node.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/scripts/lib/mdast-to-lexical.test.node.ts"
+    },
+    "byline-examples/scripts/lib/mdast-to-lexical.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/scripts/lib/mdast-to-lexical.ts"
+    },
+    "byline-examples/scripts/lib/parse-markdown.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/lib/parse-markdown.ts"
+    },
+    "byline-examples/scripts/lib/rewrite-doc-links.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/lib/rewrite-doc-links.ts"
+    },
+    "byline-examples/scripts/lib/strip-leading-h1.test.node.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/scripts/lib/strip-leading-h1.test.node.ts"
+    },
+    "byline-examples/scripts/lib/strip-leading-h1.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/scripts/lib/strip-leading-h1.ts"
+    },
+    "byline-examples/scripts/lib/walk-document-status.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/scripts/lib/walk-document-status.ts"
+    },
+    "byline-examples/scripts/regenerate-media-operation.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/regenerate-media-operation.ts"
+    },
+    "byline-examples/scripts/regenerate-media.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/regenerate-media.ts"
+    },
+    "byline-examples/seed-docs.ts": {
+      "status": "forked",
+      "reference": "apps/webapp/byline/seed-docs.ts",
+      "reason": "The template also seeds the site settings singleton."
+    },
+    "byline-examples/seeds/docs.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/seeds/docs.ts"
+    },
+    "byline-examples/seeds/news-categories.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/seeds/news-categories.ts"
+    },
+    "byline-examples/seeds/site-settings.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/seeds/site-settings.ts"
+    },
+    "byline-examples/singletons/site-settings/admin.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/singletons/site-settings/admin.ts"
+    },
+    "byline-examples/singletons/site-settings/index.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/singletons/site-settings/index.ts"
+    },
+    "byline-examples/singletons/site-settings/schema.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/singletons/site-settings/schema.ts"
+    },
+    "byline/admin.config.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/admin.config.ts"
+    },
+    "byline/async-hooks.browser.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/async-hooks.browser.ts"
+    },
+    "byline/collection-types.contract.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collection-types.contract.ts"
+    },
+    "byline/collections/index.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/index.ts"
+    },
+    "byline/collections/server-hooks.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/collections/server-hooks.ts"
+    },
+    "byline/generated/collection-types.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/generated/collection-types.ts"
+    },
+    "byline/i18n.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/i18n.ts"
+    },
+    "byline/load-env.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/load-env.ts"
+    },
+    "byline/locales.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/locales.ts"
+    },
+    "byline/public.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/public.ts"
+    },
+    "byline/routes.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/routes.ts"
+    },
+    "byline/scripts/generate-types.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/generate-types.ts"
+    },
+    "byline/seed-admin.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/seed-admin.ts"
+    },
+    "byline/seeds/admin.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/seeds/admin.ts"
+    },
+    "dialects/mysql/byline-examples/server.config.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/server.config.ts"
+    },
+    "dialects/mysql/byline/server.config.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/server.config.ts"
+    },
+    "dialects/postgres/byline-examples/scripts/backfill-version-locales.ts": {
+      "status": "forked",
+      "reference": "apps/webapp/byline/scripts/backfill-version-locales.ts",
+      "reason": "The usage comment names the host's own directory, not the monorepo application path."
+    },
+    "dialects/postgres/byline-examples/scripts/re-anchor.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/re-anchor.ts"
+    },
+    "dialects/postgres/byline-examples/server.config.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/server.config.ts"
+    },
+    "dialects/postgres/byline/server.config.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/byline/server.config.ts"
+    },
+    "host/vite.config.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/vite.config.ts"
+    },
+    "routes/_byline/admin/account/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/account/index.tsx"
+    },
+    "routes/_byline/admin/activity/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/activity/index.tsx"
+    },
+    "routes/_byline/admin/collections/$collection/$id/api.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/collections/$collection/$id/api.tsx"
+    },
+    "routes/_byline/admin/collections/$collection/$id/history.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/collections/$collection/$id/history.tsx"
+    },
+    "routes/_byline/admin/collections/$collection/$id/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/collections/$collection/$id/index.tsx"
+    },
+    "routes/_byline/admin/collections/$collection/create.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/collections/$collection/create.tsx"
+    },
+    "routes/_byline/admin/collections/$collection/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/collections/$collection/index.tsx"
+    },
+    "routes/_byline/admin/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/index.tsx"
+    },
+    "routes/_byline/admin/permissions/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/permissions/index.tsx"
+    },
+    "routes/_byline/admin/roles/$id/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/roles/$id/index.tsx"
+    },
+    "routes/_byline/admin/roles/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/roles/index.tsx"
+    },
+    "routes/_byline/admin/route.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/route.tsx"
+    },
+    "routes/_byline/admin/singletons/$singleton/history.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/singletons/$singleton/history.tsx"
+    },
+    "routes/_byline/admin/singletons/$singleton/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/singletons/$singleton/index.tsx"
+    },
+    "routes/_byline/admin/users/$id/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/users/$id/index.tsx"
+    },
+    "routes/_byline/admin/users/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/routes/_byline/admin/users/index.tsx"
+    },
+    "routes/_byline/route.lazy.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/routes/_byline/route.lazy.tsx"
+    },
+    "routes/_byline/route.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/routes/_byline/route.tsx"
+    },
+    "routes/_byline/sign-in.tsx": {
+      "status": "forked",
+      "reference": "apps/webapp/src/routes/_byline/sign-in.tsx",
+      "reason": "The reference application passes its public server URL as the Home link; the template uses the default."
+    },
+    "ui-byline/blocks/photo-block/index.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/blocks/photo-block/index.tsx"
+    },
+    "ui-byline/blocks/richtext-block/index.tsx": {
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/blocks/richtext-block/index.tsx",
+      "reason": "Imports the Locale type from the template's own types module and sets its own background classes."
+    },
+    "ui-byline/components/admonition/index.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/admonition/index.tsx"
+    },
+    "ui-byline/components/code/code-serializer.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/code/code-serializer.tsx"
+    },
+    "ui-byline/components/code/code.module.css": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/code/code.module.css"
+    },
+    "ui-byline/components/code/code.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/code/code.tsx"
+    },
+    "ui-byline/components/code/index.module.scss": {
+      "status": "template-only"
+    },
+    "ui-byline/components/code/index.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/code/index.ts"
+    },
+    "ui-byline/components/code/theme.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/code/theme.ts"
+    },
+    "ui-byline/components/code/types.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/code/types.ts"
+    },
+    "ui-byline/components/code/utils.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/code/utils.ts"
+    },
+    "ui-byline/components/heading-anchor/heading-anchor.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/heading-anchor/heading-anchor.tsx"
+    },
+    "ui-byline/components/heading-anchor/index.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/heading-anchor/index.ts"
+    },
+    "ui-byline/components/heading-anchor/utils.ts": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/heading-anchor/utils.ts"
+    },
+    "ui-byline/components/inline-image/index.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/inline-image/index.tsx"
+    },
+    "ui-byline/components/layout/index.tsx": {
+      "status": "forked",
+      "reference": "apps/webapp/src/ui/byline/components/layout/index.tsx",
+      "reason": "Imports the Locale type from the template's own types module; the reference application has an application-level i18n config."
+    },
+    "ui-byline/components/link/lang-link.tsx": {
+      "status": "template-only"
+    },
+    "ui-byline/components/link/link-field.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/link/link-field.tsx"
+    },
+    "ui-byline/components/link/link-lexical.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/link/link-lexical.tsx"
+    },
+    "ui-byline/components/list/index.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/list/index.ts"
+    },
+    "ui-byline/components/list/list-item.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/list/list-item.tsx"
+    },
+    "ui-byline/components/list/list.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/list/list.tsx"
+    },
+    "ui-byline/components/responsive-image/index.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/responsive-image/index.tsx"
+    },
+    "ui-byline/components/richtext-lexical/index.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/richtext-lexical/index.tsx"
+    },
+    "ui-byline/components/richtext-lexical/serialize/index.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/richtext-lexical/serialize/index.tsx"
+    },
+    "ui-byline/components/richtext-lexical/serialize/richtext-node-formats.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/richtext-lexical/serialize/richtext-node-formats.ts"
+    },
+    "ui-byline/components/richtext-lexical/serialize/types.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/richtext-lexical/serialize/types.ts"
+    },
+    "ui-byline/components/richtext-lexical/serialize/utils.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/richtext-lexical/serialize/utils.ts"
+    },
+    "ui-byline/components/table-cell/index.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/components/table-cell/index.tsx"
+    },
+    "ui-byline/components/vimeo/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/vimeo/index.tsx"
+    },
+    "ui-byline/components/youtube/index.tsx": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/byline/components/youtube/index.tsx"
+    },
+    "ui-byline/render-blocks.tsx": {
+      "status": "unreviewed",
+      "reference": "apps/webapp/src/ui/byline/render-blocks.tsx"
+    },
+    "ui-byline/types/content.ts": {
+      "status": "template-only"
+    },
+    "ui-byline/types/i18n.ts": {
+      "status": "template-only"
+    },
+    "ui-byline/utils/image-sources.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/utils/image-sources.ts"
+    },
+    "ui-byline/utils/to-kebab-case.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/src/ui/utils/to-kebab-case.ts"
+    }
+  }
+}
