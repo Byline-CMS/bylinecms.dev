@@ -75,7 +75,7 @@
     "scripts/render-baseline.mjs"
   ],
   "dependencies": {
-    "@byline/admin": "workspace:*",
+    "@byline/auth": "workspace:*",
     "@byline/core": "workspace:*",
     "@types/pg": "^8.23.1",
     "drizzle-orm": "^0.45.4",
@@ -84,6 +84,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@byline/admin": "workspace:*",
     "@byline/db-conformance": "workspace:*",
     "@types/node": "^26.6.11",
     "chokidar": "^6.0.0",

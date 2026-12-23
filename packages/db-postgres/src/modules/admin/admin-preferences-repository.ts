@@ -6,10 +6,7 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import type {
-  AdminPreferencesRepository,
-  AdminUserPreferenceRow,
-} from '@byline/admin/admin-preferences'
+import type { AdminPreferencesRepository, AdminUserPreferenceRow } from '@byline/auth/admin-store'
 import { and, eq, sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 

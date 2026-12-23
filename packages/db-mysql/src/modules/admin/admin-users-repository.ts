@@ -10,7 +10,7 @@ import {
   type AdminUserRow,
   type AdminUsersRepository,
   ERR_ADMIN_USER_VERSION_CONFLICT,
-} from '@byline/admin/admin-users'
+} from '@byline/auth/admin-store'
 import { and, asc, desc, eq, inArray, like, or, sql } from 'drizzle-orm'
 import type { MySql2Database } from 'drizzle-orm/mysql2'
 import { v7 as uuidv7 } from 'uuid'

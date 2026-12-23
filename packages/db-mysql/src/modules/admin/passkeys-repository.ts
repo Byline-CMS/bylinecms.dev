@@ -12,7 +12,7 @@ import {
   assertPasskeyClaim,
   assertPasskeyTokenHash,
   type PasskeysRepository,
-} from '@byline/admin/auth'
+} from '@byline/auth/admin-store'
 import { and, count, eq, gt, isNull, sql } from 'drizzle-orm'
 import type { MySql2Database } from 'drizzle-orm/mysql2'
 import { v7 as uuidv7 } from 'uuid'

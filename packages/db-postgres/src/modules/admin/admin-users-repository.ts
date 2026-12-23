@@ -10,7 +10,7 @@ import {
   type AdminUserRow,
   type AdminUsersRepository,
   ERR_ADMIN_USER_VERSION_CONFLICT,
-} from '@byline/admin/admin-users'
+} from '@byline/auth/admin-store'
 import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { v7 as uuidv7 } from 'uuid'

@@ -6,7 +6,7 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import type { AuthMaintenanceRepository } from '@byline/admin/auth'
+import type { AuthMaintenanceRepository } from '@byline/auth/admin-store'
 import { and, eq, inArray, isNull, lte, notInArray } from 'drizzle-orm'
 import type { MySql2Database } from 'drizzle-orm/mysql2'
 import type { ResultSetHeader } from 'mysql2'

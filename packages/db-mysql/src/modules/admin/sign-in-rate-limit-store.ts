@@ -6,7 +6,7 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import type { SignInRateLimitStore } from '@byline/admin/auth'
+import type { SignInRateLimitStore } from '@byline/auth/admin-store'
 import { eq, sql } from 'drizzle-orm'
 import type { MySql2Database } from 'drizzle-orm/mysql2'
 import type { ResultSetHeader } from 'mysql2'

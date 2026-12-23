@@ -42,6 +42,11 @@
       "import": "./dist/index.js",
       "require": "./dist/index.js"
     },
+    "./admin-store": {
+      "types": "./dist/admin-store/index.d.ts",
+      "import": "./dist/admin-store/index.js",
+      "require": "./dist/admin-store/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -67,6 +72,11 @@
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js",
         "require": "./dist/index.js"
+      },
+      "./admin-store": {
+        "types": "./dist/admin-store/index.d.ts",
+        "import": "./dist/admin-store/index.js",
+        "require": "./dist/admin-store/index.js"
       },
       "./package.json": "./package.json"
     },

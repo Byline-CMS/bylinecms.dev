@@ -47,6 +47,11 @@ the service. The repositories are contracts only. A database adapter implements
 them and bundles them as an `AdminStore`, for example `createAdminStore()` from
 `@byline/db-postgres/admin` or `@byline/db-mysql/admin`.
 
+The repository contracts, their row types, the admin user and role errors, and
+the passkey storage checks are defined in `@byline/auth/admin-store` and
+re-exported from the entry points above. A database adapter imports them from
+`@byline/auth/admin-store`, so it does not depend on this package.
+
 Third-party session providers are kept out of this package. They implement the
 `SessionProvider` contract from `@byline/auth` directly.
 

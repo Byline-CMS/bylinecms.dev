@@ -6,20 +6,6 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-/** Native JWT login membership. This is not a browser binding or a bearer credential store. */
-export interface LoginSessionRow {
-  id: string
-  admin_user_id: string
-  session_version: number
-  expires_at: Date
-  revoked_at: Date | null
-}
-
-export interface LoginSessionsRepository {
-  /** All writes run under the owning account lock, through its scoped store. */
-  create(input: Omit<LoginSessionRow, 'revoked_at'>): Promise<void>
-  findById(id: string): Promise<LoginSessionRow | null>
-  extend(id: string, expiresAt: Date): Promise<void>
-  revoke(id: string, at?: Date): Promise<void>
-  revokeAllForUser(adminUserId: string, at?: Date): Promise<void>
-}
+// Defined in `@byline/auth/admin-store`, which a database adapter can depend on
+// without depending on this package. Re-exported so existing imports resolve.
+export type { LoginSessionRow, LoginSessionsRepository } from '@byline/auth/admin-store'

@@ -6,7 +6,7 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import type { AdminPermissionsRepository } from '@byline/admin/admin-permissions'
+import type { AdminPermissionsRepository } from '@byline/auth/admin-store'
 import { DbErrorCodes } from '@byline/core'
 import { and, eq } from 'drizzle-orm'
 import type { MySql2Database } from 'drizzle-orm/mysql2'

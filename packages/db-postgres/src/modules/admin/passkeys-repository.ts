@@ -12,7 +12,7 @@ import {
   assertPasskeyClaim,
   assertPasskeyTokenHash,
   type PasskeysRepository,
-} from '@byline/admin/auth'
+} from '@byline/auth/admin-store'
 import { and, count, eq, gt, isNull, sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { v7 as uuidv7 } from 'uuid'

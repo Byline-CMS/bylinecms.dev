@@ -6,7 +6,7 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import type { AdminPermissionsRepository } from '@byline/admin/admin-permissions'
+import type { AdminPermissionsRepository } from '@byline/auth/admin-store'
 import { and, eq } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { v7 as uuidv7 } from 'uuid'

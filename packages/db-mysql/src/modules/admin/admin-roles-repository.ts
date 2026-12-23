@@ -10,7 +10,7 @@ import {
   type AdminRoleRow,
   type AdminRolesRepository,
   ERR_ADMIN_ROLE_VERSION_CONFLICT,
-} from '@byline/admin/admin-roles'
+} from '@byline/auth/admin-store'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import type { MySql2Database } from 'drizzle-orm/mysql2'
 import { v7 as uuidv7 } from 'uuid'

@@ -10,14 +10,10 @@ import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
 
 import type { PasswordSignInLimiter } from '@byline/auth'
+import type { SignInRateLimitStore } from '@byline/auth/admin-store'
 import type { RecurringTaskDefinition } from '@byline/core'
 
-export interface SignInRateLimitStore {
-  /** Atomically increment, saturating at limit + 1; true only for the first limit calls. */
-  consume(key: string, limit: number, expiresAt: Date): Promise<boolean>
-  /** Remove at most 100 expired counters and return the number removed. */
-  purgeExpired(before: Date): Promise<number>
-}
+export type { SignInRateLimitStore }
 
 export interface SignInRateLimitPolicy {
   account: { limit: number; windowSeconds: number }

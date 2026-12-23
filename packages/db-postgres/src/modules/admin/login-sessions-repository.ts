@@ -6,7 +6,7 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import type { LoginSessionsRepository } from '@byline/admin/auth'
+import type { LoginSessionsRepository } from '@byline/auth/admin-store'
 import { and, eq, isNull } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 

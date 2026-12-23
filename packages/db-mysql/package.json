@@ -68,7 +68,7 @@
     "migrations"
   ],
   "dependencies": {
-    "@byline/admin": "workspace:*",
+    "@byline/auth": "workspace:*",
     "@byline/core": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "mysql2": "^3.26.1",
@@ -76,7 +76,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "@byline/auth": "workspace:*",
+    "@byline/admin": "workspace:*",
     "@byline/client": "workspace:*",
     "@byline/db-conformance": "workspace:*",
     "@types/node": "^26.6.11",

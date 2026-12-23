@@ -6,7 +6,7 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import type { RefreshTokenRow, RefreshTokensRepository } from '@byline/admin/auth'
+import type { RefreshTokenRow, RefreshTokensRepository } from '@byline/auth/admin-store'
 import { and, eq, isNull } from 'drizzle-orm'
 import type { MySql2Database } from 'drizzle-orm/mysql2'
 

@@ -1042,9 +1042,9 @@ importers:
 
   packages/db-mysql:
     dependencies:
-      '@byline/admin':
+      '@byline/auth':
         specifier: workspace:*
-        version: link:../admin
+        version: link:../auth
       '@byline/core':
         specifier: workspace:*
         version: link:../core
@@ -1061,9 +1061,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.10
         version: 2.6.10
-      '@byline/auth':
+      '@byline/admin':
         specifier: workspace:*
-        version: link:../auth
+        version: link:../admin
       '@byline/client':
         specifier: workspace:*
         version: link:../client
@@ -1100,9 +1100,9 @@ importers:
 
   packages/db-postgres:
     dependencies:
-      '@byline/admin':
+      '@byline/auth':
         specifier: workspace:*
-        version: link:../admin
+        version: link:../auth
       '@byline/core':
         specifier: workspace:*
         version: link:../core
@@ -1122,6 +1122,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.10
         version: 2.6.10
+      '@byline/admin':
+        specifier: workspace:*
+        version: link:../admin
       '@byline/db-conformance':
         specifier: workspace:*
         version: link:../db-conformance

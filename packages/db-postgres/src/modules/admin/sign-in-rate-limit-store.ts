@@ -6,7 +6,7 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import type { SignInRateLimitStore } from '@byline/admin/auth'
+import type { SignInRateLimitStore } from '@byline/auth/admin-store'
 import { sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 
