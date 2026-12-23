@@ -64,6 +64,28 @@ type CallbackSite = 'validate' | 'condition' | 'schema'
  * diagnostics only — restore — is never blocked by it. The editor-facing
  * message is fixed; the exception goes to `onCallbackError`.
  */
+/**
+ * Whether a rich text value holds no content.
+ *
+ * An editor that has been cleared still emits a document: a root with one
+ * empty paragraph. That is not `null`, so without this check a required rich
+ * text field passed once its content was deleted. The test is deliberately
+ * narrow. It recognises only a root whose children are all childless
+ * paragraphs, and treats every other shape, including one it does not
+ * understand, as content.
+ */
+function isEmptyRichText(value: unknown): boolean {
+  if (!record(value) || !record(value.root)) return false
+  const children = value.root.children
+  if (!Array.isArray(children)) return false
+  return children.every(
+    (node) =>
+      record(node) &&
+      node.type === 'paragraph' &&
+      (!Array.isArray(node.children) || node.children.length === 0)
+  )
+}
+
 export function validateDocumentFields(
   fields: FieldSet,
   data: Record<string, any>,
@@ -133,7 +155,7 @@ export function validateDocumentFields(
         add(path, `${label}: ${CALLBACK_FAILED}`)
       }
     }
-    if (value == null || value === '') {
+    if (value == null || value === '' || (field.type === 'richText' && isEmptyRichText(value))) {
       if (!field.optional && field.type !== 'counter') add(path, `${label} is required`, 'required')
       // Empty values count as absent when checking requiredness.
       return

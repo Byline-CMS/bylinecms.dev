@@ -437,3 +437,36 @@ describe('document field validation', () => {
     })
   })
 })
+
+describe('required rich text', () => {
+  const schema: Field[] = [
+    { name: 'body', label: 'Body', type: 'richText' },
+    { name: 'note', label: 'Note', type: 'richText', optional: true },
+  ]
+  const paragraph = (children: unknown[]) => ({ type: 'paragraph', children })
+  const state = (children: unknown[]) => ({ root: { type: 'root', children } })
+  const required = [{ field: 'body', message: 'Body is required', kind: 'required' }]
+
+  it.each([
+    ['a cleared editor', state([paragraph([])])],
+    ['several empty paragraphs', state([paragraph([]), paragraph([])])],
+    ['a root with no children', state([])],
+    ['null', null],
+  ])('reports %s as missing', (_name, body) => {
+    expect(validateDocumentFields(schema, { body })).toEqual(required)
+  })
+
+  it.each([
+    ['text', state([paragraph([{ type: 'text', text: 'Hello' }])])],
+    ['a node that is not a paragraph', state([{ type: 'horizontalrule' }])],
+    ['an empty heading', state([{ type: 'heading', children: [] }])],
+    ['a shape it does not recognise', { blocks: [] }],
+  ])('accepts %s', (_name, body) => {
+    expect(validateDocumentFields(schema, { body })).toEqual([])
+  })
+
+  it('leaves an optional field alone when it is cleared', () => {
+    const body = state([paragraph([{ type: 'text', text: 'Hello' }])])
+    expect(validateDocumentFields(schema, { body, note: state([paragraph([])]) })).toEqual([])
+  })
+})
