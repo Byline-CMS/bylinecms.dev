@@ -3924,6 +3924,66 @@ describe('Document lifecycle service', () => {
       }
     })
 
+    it('keeps originalData intact when beforeUpdate changes data in place during a copy', async () => {
+      // The merge passes a target value through by reference when the field
+      // is not localized, and when a localized value is kept. Object values
+      // (a json field here) are then shared between `data` and the previous
+      // field values, so a hook that edits `data` in place would rewrite
+      // what afterUpdate reads as the previous version.
+      const collection: CollectionDefinition = {
+        path: 'articles',
+        labels: { singular: 'Article', plural: 'Articles' },
+        fields: [
+          { name: 'title', type: 'text', localized: true },
+          { name: 'metadata', type: 'json', optional: true },
+          { name: 'notes', type: 'json', optional: true, localized: true },
+        ],
+      }
+      const mocks = createMockDb()
+      const envelope = (fields: Record<string, any>) => ({
+        document_version_id: 'ver-current',
+        document_id: 'doc-1',
+        path: 'hello',
+        status: 'draft',
+        fields,
+      })
+      mocks.getDocumentById.mockImplementation(
+        async (params: { locale?: string }): Promise<any> =>
+          params.locale === 'en'
+            ? envelope({ title: 'EN', metadata: { label: 'prior' }, notes: null })
+            : envelope({ title: 'FR', metadata: { label: 'prior' }, notes: { kept: 'prior' } })
+      )
+      mocks.createDocumentVersion.mockResolvedValue({
+        document: { id: 'ver-new', document_id: 'doc-1' },
+        fieldCount: 3,
+      })
+
+      const beforeUpdate = vi.fn((context: any) => {
+        context.data.metadata.label = 'next'
+        context.data.notes.kept = 'next'
+      })
+      let previous: Record<string, any> | undefined
+      const afterUpdate = vi.fn((context: any) => {
+        previous = structuredClone(context.originalData.fields)
+      })
+      const ctx = buildCtx(mocks.db, { ...collection, hooks: { beforeUpdate, afterUpdate } })
+
+      await copyToLocale(ctx, {
+        expectedRevision: 1,
+        documentId: 'doc-1',
+        sourceLocale: 'en',
+        targetLocale: 'fr',
+        overwrite: false,
+      })
+
+      expect(beforeUpdate).toHaveBeenCalledOnce()
+      expect(previous).toMatchObject({ metadata: { label: 'prior' }, notes: { kept: 'prior' } })
+      // The hook's changes reached the write.
+      const written = mocks.createDocumentVersion.mock.calls[0]?.[0].documentData
+      expect(written.metadata).toEqual({ label: 'next' })
+      expect(written.notes).toEqual({ kept: 'next' })
+    })
+
     it('does not pass `path` — path is sticky on copy-to-locale', async () => {
       const { mocks } = setupSourceTarget()
       const ctx = buildCtx(mocks.db, mixedCollection)

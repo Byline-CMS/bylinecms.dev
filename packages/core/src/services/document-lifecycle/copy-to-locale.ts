@@ -131,7 +131,16 @@ export async function copyToLocale(
       // 4. Hooks see the target-locale envelope as originalData (the same
       //    shape updateDocument passes, scoped to the target locale) and
       //    the merged payload as the next `data`.
-      const originalData = asOriginalDocument(targetRecord)
+      //
+      //    The merge passes target values through by reference (non-localized
+      //    leaves, and localized leaves it keeps), so `merged.data` shares
+      //    nested objects with `targetFields`. Hooks get their own copy of
+      //    the previous field values: a hook that changes `data` in place
+      //    must not change the record of what came before.
+      const originalData = asOriginalDocument({
+        ...targetRecord,
+        fields: structuredClone(targetFields),
+      })
       const hooks = await resolveHooks(definition)
       const copyToLocaleMarker = {
         sourceLocale: params.sourceLocale,
