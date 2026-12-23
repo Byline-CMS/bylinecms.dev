@@ -107,7 +107,7 @@ Use `aria-label`, assert names by role in component tests, and add every new adm
 
 #### Phase 3 outcome
 
-Each browser finding was reproduced in Chrome against the reference application before it was changed, and checked again afterwards. There is no automated browser suite, so these checks were manual.
+Each browser finding was checked in Chrome against the reference application before it was changed, and again afterwards. All but one were reproduced; the table says which. There is no automated browser suite, so these checks were manual.
 
 | Finding | Result in the browser | Fix |
 |---|---|---|

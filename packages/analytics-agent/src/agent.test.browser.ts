@@ -167,6 +167,59 @@ describe('analytics browser agent', () => {
     expect(beacons).toHaveLength(2)
   })
 
+  it('sends nothing through a controller that was kept after it stopped', async () => {
+    const { installAnalyticsAgent } = await import('./index.js')
+    const controller = installAnalyticsAgent({ endpoint })
+    beacons = []
+
+    controller.stop()
+    controller.page('/after-stop')
+
+    expect(beacons).toHaveLength(0)
+  })
+
+  describe('the standalone script', () => {
+    const evaluate = async (script: HTMLScriptElement) => {
+      Object.defineProperty(document, 'currentScript', { configurable: true, get: () => script })
+      try {
+        vi.resetModules()
+        await import('./standalone.js')
+      } finally {
+        Reflect.deleteProperty(document, 'currentScript')
+      }
+    }
+    const scriptElement = () => {
+      const script = document.createElement('script')
+      script.dataset.endpoint = endpoint
+      return script
+    }
+
+    it('installs nothing when its element left the document before it ran', async () => {
+      const { ANALYTICS_NAVIGATION_EVENT, ANALYTICS_STOP_EVENT } = await import('./index.js')
+      // Consent is revoked while the file is still loading: the element is
+      // removed and the stop signal passes before any agent exists.
+      const withdrawn = scriptElement()
+      document.head.appendChild(withdrawn)
+      withdrawn.remove()
+      document.dispatchEvent(new Event(ANALYTICS_STOP_EVENT))
+
+      await evaluate(withdrawn)
+      document.dispatchEvent(new CustomEvent(ANALYTICS_NAVIGATION_EVENT, { detail: '/later' }))
+      expect(beacons).toHaveLength(0)
+
+      // Consent granted again: a connected element installs and counts once.
+      const granted = scriptElement()
+      document.head.appendChild(granted)
+      await evaluate(granted)
+      expect(beacons).toHaveLength(1)
+      document.dispatchEvent(new CustomEvent(ANALYTICS_NAVIGATION_EVENT, { detail: '/next' }))
+      expect(beacons).toHaveLength(2)
+
+      document.dispatchEvent(new Event(ANALYTICS_STOP_EVENT))
+      granted.remove()
+    })
+  })
+
   it('requires an explicit same-origin, root-relative endpoint', async () => {
     const { installAnalyticsAgent } = await import('./index.js')
 

@@ -74,7 +74,11 @@ export function installAnalyticsAgent(config: AnalyticsAgentConfig): AnalyticsAg
   const ignoredPrefixes = normalizePrefixes(config.ignoredPathPrefixes ?? ['/_byline'])
   let lastLocation = ''
 
+  let stopped = false
+
   const page = (rawLocation = window.location.href): void => {
+    // A caller may keep the controller after stopping it.
+    if (stopped) return
     try {
       const url = new URL(rawLocation, window.location.href)
       if (isIgnored(url.pathname, ignoredPrefixes)) return
@@ -118,6 +122,7 @@ export function installAnalyticsAgent(config: AnalyticsAgentConfig): AnalyticsAg
   controller = {
     page,
     stop() {
+      stopped = true
       document.removeEventListener(ANALYTICS_NAVIGATION_EVENT, navigationListener)
       document.removeEventListener(ANALYTICS_STOP_EVENT, stopListener)
       document.removeEventListener('click', clickListener, true)

@@ -204,6 +204,8 @@ When consent is absent, the component is not rendered and the browser does not r
 
 A browser runs a script that arrives in the server's HTML and never one that React creates in the browser. `AnalyticsAgent` therefore renders the `<script>` element only on the server. When the component is first mounted in the browser, which is what happens when a visitor grants consent after the page has loaded, it adds the script to `document.head` itself and removes it again when it unmounts. Collection starts in both cases without a full page load.
 
+The standalone script installs the agent only while its own `<script>` element is still in the document. If consent is revoked while `b.js` is still loading, the element is already gone when the file runs, and nothing is installed.
+
 The agent keeps its state on `window` for the life of the document, so the initial-page marker survives a stop and is shared by every evaluation of the script. If consent is revoked and granted again during the same page lifetime, reinstalling the script does not recount the page currently on screen. This holds for the standalone `b.js` and for the imported module alike. The next committed navigation is the next page event. This avoids turning consent changes or React remounts into duplicate views.
 
 The agent never writes cookies or browser storage. It reads `localStorage["byline-analytics-ignore"]` only for the explicit per-browser exclusion control. That flag is origin-scoped.

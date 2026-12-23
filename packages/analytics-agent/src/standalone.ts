@@ -9,8 +9,15 @@
 import { analyticsAgentConfigFromScript, installAnalyticsAgent } from './index.js'
 
 try {
-  const config = analyticsAgentConfigFromScript(document.currentScript as HTMLScriptElement)
-  if (config != null) installAnalyticsAgent(config)
+  const script = document.currentScript as HTMLScriptElement | null
+  // A consent owner withdraws the agent by removing this element. If that
+  // happens while the file is still loading, the browser runs it anyway, after
+  // the stop signal has already gone by. An element that is no longer in the
+  // document means consent is no longer held, so nothing is installed.
+  if (script?.isConnected === true) {
+    const config = analyticsAgentConfigFromScript(script)
+    if (config != null) installAnalyticsAgent(config)
+  }
 } catch {
   // Loading analytics must never affect the host page.
 }
