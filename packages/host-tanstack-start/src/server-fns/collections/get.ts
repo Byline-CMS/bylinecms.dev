@@ -186,9 +186,11 @@ const getDocumentFn = createServerFn({ method: 'GET' })
 
 const getDocumentByVersionFn = createServerFn({ method: 'GET' })
   .middleware([adminSessionMiddleware])
-  .validator((input: { collection: string; versionId: string; locale?: string }) => input)
+  .validator(
+    (input: { collection: string; documentId: string; versionId: string; locale?: string }) => input
+  )
   .handler(async ({ data }) => {
-    const { collection: path, versionId, locale } = data
+    const { collection: path, documentId, versionId, locale } = data
     const resolvedLocale = locale ?? 'all'
 
     const logger = getLogger()
@@ -206,7 +208,9 @@ const getDocumentByVersionFn = createServerFn({ method: 'GET' })
       .collection(path)
       .findByVersion(versionId, { locale: resolvedLocale })
 
-    if (!document) {
+    // A version belongs to one document. A version id from another document
+    // in the same collection is reported as not found, not loaded in its place.
+    if (!document || document.id !== documentId) {
       throw ERR_NOT_FOUND({
         message: 'Document version not found',
         details: { documentVersionId: versionId, collectionPath: path },
@@ -263,13 +267,13 @@ export async function getCollectionDocument(
  */
 export async function getCollectionDocumentVersion(
   collection: string,
-  _documentId: string,
+  documentId: string,
   versionId: string,
   locale?: string
 ) {
   try {
     return await getDocumentByVersionFn({
-      data: { collection, versionId, locale },
+      data: { collection, documentId, versionId, locale },
     })
   } catch (err) {
     if (err instanceof BylineError && err.code === ErrorCodes.NOT_FOUND) return null

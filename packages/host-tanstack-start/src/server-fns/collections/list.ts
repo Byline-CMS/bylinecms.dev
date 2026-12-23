@@ -162,7 +162,7 @@ export const getCollectionDocuments = createServerFn({ method: 'GET' })
     const result = await handle.findForEdit({
       where: Object.keys(where).length > 0 ? where : undefined,
       sort: viewState.sort,
-      locale: params.locale ?? 'en',
+      locale: params.locale,
       page: params.page,
       pageSize,
       select: params.fields,

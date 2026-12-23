@@ -27,15 +27,13 @@ export const getSingletonHistory = createServerFn({ method: 'GET' })
   .validator((input: { singleton: string; params?: SingletonHistorySearchParams }) => input)
   .handler(async ({ data }) => {
     const params = data.params ?? {}
-    const result = await getAdminBylineClient()
-      .singleton(data.singleton)
-      .history({
-        locale: params.locale ?? 'en',
-        page: params.page,
-        pageSize: params.page_size,
-        order: params.order,
-        desc: params.desc,
-      })
+    const result = await getAdminBylineClient().singleton(data.singleton).history({
+      locale: params.locale,
+      page: params.page,
+      pageSize: params.page_size,
+      order: params.order,
+      desc: params.desc,
+    })
     const actors: ActorLabelMap = await resolveActorLabels(
       result.docs.map((item) => item.createdBy)
     )

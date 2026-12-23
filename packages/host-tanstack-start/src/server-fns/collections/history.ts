@@ -50,15 +50,13 @@ export const getCollectionDocumentHistory = createServerFn({ method: 'GET' })
     // of the read pipeline. When the actor's predicate excludes the
     // document, history returns an empty result rather than leaking
     // version metadata.
-    const result = await getAdminBylineClient()
-      .collection(path)
-      .history(id, {
-        locale: params.locale ?? 'en',
-        page: params.page,
-        pageSize: params.page_size,
-        order: params.order,
-        desc: params.desc,
-      })
+    const result = await getAdminBylineClient().collection(path).history(id, {
+      locale: params.locale,
+      page: params.page,
+      pageSize: params.page_size,
+      order: params.order,
+      desc: params.desc,
+    })
 
     const serialised = serialise(result)
     const { history } = getCollectionSchemasForPath(path)

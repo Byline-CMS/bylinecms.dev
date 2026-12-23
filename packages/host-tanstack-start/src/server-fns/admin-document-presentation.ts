@@ -30,7 +30,11 @@ export interface AdminDocumentReadInput {
 }
 
 export interface AdminDocumentReadOptions {
-  locale: string
+  /**
+   * The requested content locale. When absent, the client applies the
+   * configured default content locale, the same one the form saves under.
+   */
+  locale?: string
   populate?: PopulateSpec
   depth?: number
   status: 'any'
@@ -72,7 +76,7 @@ export function resolveAdminDocumentRead(
 
   return {
     options: {
-      locale: input.locale ?? 'en',
+      locale: input.locale,
       populate,
       depth,
       status: 'any',

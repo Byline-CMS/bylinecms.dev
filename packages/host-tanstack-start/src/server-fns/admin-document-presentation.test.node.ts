@@ -62,4 +62,12 @@ describe('resolveAdminDocumentRead without a registered admin config', () => {
     expect(options.populate).toBe('*')
     expect(options.depth).toBe(2)
   })
+
+  it('passes the requested locale through and names none of its own', () => {
+    // With no locale in the request the client applies the configured default
+    // content locale. A literal here would read the wrong locale on an
+    // installation whose default is not English.
+    expect(resolveAdminDocumentRead(bio, {}).options.locale).toBeUndefined()
+    expect(resolveAdminDocumentRead(bio, { locale: 'th' }).options.locale).toBe('th')
+  })
 })
