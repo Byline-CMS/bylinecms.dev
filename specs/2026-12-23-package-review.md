@@ -253,7 +253,7 @@ The decisions that phases 2 and 7 left open were taken after the work order was 
 | Unsupported sort keys and unknown `where` fields | `queryValidation: 'strict'` is available on the server configuration and the client, default `'permissive'`. See [strict query validation](./2026-12-23-strict-query-validation.md). Strict becomes the default in 8.0. |
 | Populate `_cycle` on repeated targets | Not implemented. Proposed in [populate ancestry](./2026-12-23-populate-ancestry.md). |
 
-Also fixed in this phase, found in review: a top-level `where: { path: { $in: [...] } }` joined its operand into one string, so it matched nothing; it now compiles to a document-column filter with the array intact. The admin list ignores a URL sort, and a configured default sort, that the collection cannot sort by.
+Also fixed in this phase, found in review: a top-level `where: { path: { $in: [...] } }` joined its operand into one string, so the filter failed or matched nothing; it now compiles to a document-column filter with the array intact. The admin list ignores a URL sort, and a configured default sort, that the collection cannot sort by.
 
 Compatibility notes for the release:
 
