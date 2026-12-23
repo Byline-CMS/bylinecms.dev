@@ -22,11 +22,11 @@ Two security findings are recorded outside this repository and are only summariz
 |---|---|---|---|
 | 1 | Fix both security findings and coordinate disclosure | Immediate | Done, reviewed and approved (`fe672e62..46d69c55`) |
 | 2 | Fix confirmed correctness bugs | High | Done, reviewed and approved (`46d69c55..546650c2`), except four items that need a decision (see phase 2 outcome) |
-| 3 | Verify the outstanding browser findings and fix accessibility issues | High | Done (see phase 3 outcome) |
-| 4 | Correct documentation | High | Done except the status lines on older specs (see phase 4 outcome) |
-| 5 | Remove the database adapters' dependency on admin | Medium | Done (see phase 5 outcome) |
-| 6 | Clean published packages, build output, dead code and CLI template drift | Medium | Not started |
-| 7 | Consolidate sorting contracts and fix pagination inconsistencies | Medium | Not started |
+| 3 | Verify the outstanding browser findings and fix accessibility issues | High | Done, reviewed and approved (`546650c2..fff0e7ac`; see phase 3 outcome) |
+| 4 | Correct documentation | High | Done, reviewed and approved (`c605183a..fff0e7ac`), except the status lines on older specs (see phase 4 outcome) |
+| 5 | Remove the database adapters' dependency on admin | Medium | Done; the reviewer asked for a packed-install check, which is now added (see phase 5 outcome) |
+| 6 | Clean published packages, build output, dead code and CLI template drift | Medium | Partly done; CLI template drift and most dead code remain (see phase 6 outcome) |
+| 7 | Consolidate sorting contracts and fix pagination inconsistencies | Medium | Done except the two compatibility decisions (see phase 7 outcome) |
 | 8 | Begin portable search | Next feature phase | Not started |
 
 ### Phase 1. Security
@@ -186,7 +186,7 @@ Do not split the whole admin package at this stage. This work matters more if a 
 
 The first option worked. The repository interfaces and row types, the `AdminStore` bundle, the admin user and role error modules, and the four passkey storage checks moved to a new entry, `@byline/auth/admin-store`. That entry imports nothing from core, React or a database driver. The files in `@byline/admin` remain as re-exports, so every existing import path still resolves and each error class has one definition. Both adapters now import from `@byline/auth/admin-store`, list `@byline/auth` as a dependency, and keep `@byline/admin` only as a development dependency for their tests.
 
-The acceptance test differs from the one described above. A tarball install needs the other `@byline` packages at the same unreleased version from a registry, so it cannot run before a release. `scripts/adapter-dependency-graph.test.mjs` instead walks the production dependency graph from each adapter through the workspace manifests and fails if it reaches `@byline/admin`, `@byline/ui`, the rich text package, React, a CodeMirror package or the diff viewer. It also fails if adapter source imports `@byline/admin`, or imports a `@byline` package the adapter does not declare. It runs under `pnpm test:scripts`, which CI already runs. It failed before the change and passes after it.
+There are two acceptance tests. `scripts/check-adapter-install.mjs` (`pnpm check:adapter-install`, run in CI after the package build) packs each adapter with every `@byline` package it depends on, installs only those tarballs into an empty project with production dependencies, fails if the installed tree holds the admin interface, the UI kit, the rich text package, React, Lexical, a CodeMirror package or the diff viewer, and imports the adapter's root and `/admin` entry points from the installed copy. PostgreSQL installs 41 packages and MySQL 36, from `@byline/auth`, `@byline/core` and the adapter. The check was confirmed to fail when a package that is installed is added to the forbidden list. An earlier version of this section said a tarball install could not run before a release; that was wrong, because unpublished sibling packages can be packed and installed as tarballs. The faster test, `scripts/adapter-dependency-graph.test.mjs`, walks the production dependency graph from each adapter through the workspace manifests and fails if it reaches `@byline/admin`, `@byline/ui`, the rich text package, React, a CodeMirror package or the diff viewer. It also fails if adapter source imports `@byline/admin`, or imports a `@byline` package the adapter does not declare. It runs under `pnpm test:scripts`, which CI already runs. It failed before the change and passes after it.
 
 `db-conformance` still depends on `@byline/admin`, for its service-level suites.
 
@@ -200,6 +200,22 @@ The acceptance test differs from the one described above. A tarball install need
 - **Local testing.** Only `packages/db-mysql/.env.test.example` carries `allowPublicKeyRetrieval=true`; the search and analytics MySQL examples omit it, and the testing guide says to copy them as they are. The first pass hit `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` on the root integration command for this reason.
 - **Specs.** About 45 of 86 documents in `specs/` have no status line.
 
+#### Phase 6 outcome
+
+Done:
+
+- **Package contents.** Every publishable package's `files` array excludes `**/*.test.*` and `**/*.stories.*`. The 23 packages now ship no test or story file, except the two tests that belong to the documentation importer the CLI scaffolds into a host, which the CLI re-includes on purpose. `scripts/check-package-contents.mjs` (`pnpm check:package-contents`) packs every package without writing a tarball and fails on a test or story file; CI runs it after the package build. Test helpers compiled into `dist` (for example `test-helper.js` in the adapters and client) still ship, because source files import them by those names and the globs do not match them.
+- **Stale build output.** The 16 packages built with `tsc` now empty `dist` first. This exposed an ordering fault: the root `pnpm test` builds each package's dependencies while tests run, and several tests read their own package's `dist`, so a test could find it empty. The `test` task now depends on the package's own build. The application's test task keeps its earlier dependencies, because it does not need a production build of the application.
+- **Dependencies.** `dotenv` moved to core's development dependencies.
+- **Dead code.** Removed `caretFromPoint.bak`, `core/src/utils/utils.general.ts` and eight `eslint-disable` comments on live code.
+- **Local testing.** The search and analytics MySQL test examples carry `allowPublicKeyRetrieval=true`.
+
+Not done:
+
+- **CLI template drift.** Adding `bylineLayerOrder()` to the template `vite.config.ts` and moving the `nitro` pin were tried and reverted. The CLI recognizes earlier canonical configs by hash and replaces them; changing the template makes the current one a predecessor, which needs a new recorded hash, a test and a clean-install check. That is a CLI release task with its own verification, and so is the manifest test that classifies all 143 templates. The docs importer drift is in the same group.
+- **Remaining dead code.** The unused rich text and UI modules, the sample images, the unused type guards, the unused Gemini schema and the unreferenced admin translation keys. Some UI modules are shared with the sibling kit and need a decision on each side.
+- **Specs.** Status lines on older specs.
+
 ### Phase 7. Sorting contracts and pagination
 
 Preserve the existing permissive sorting and filtering behaviour in the immediate patch releases. Both are pinned by tests as intentional (`parse-where.test.node.ts:231`, `:510`, `:938`). Treat stricter validation as an explicit compatibility decision.
@@ -208,6 +224,19 @@ Preserve the existing permissive sorting and filtering behaviour in the immediat
 - **Decide whether unsupported input throws.** `parseSort` uses only the first record key and returns creation order for anything it does not recognize. Unknown `where` fields are skipped, so a misspelt filter returns the whole collection. The strict validator used for `beforeRead` already rejects these.
 - **Zero-size pages.** Storage supports `pageSize: 0` as a count-only read. `find` and `findForEdit` divide by page size, giving `Infinity` or `NaN`, which serialize to `null` (`packages/client/src/collection-handle.ts:236`, `:325`). Centralize the calculation and return zero pages with the total.
 - **History ordering.** `HistoryOptions.order` is forwarded and ignored. Both adapters always order by `created_at` with no tiebreaker while reporting `updated_at` in the result metadata. Remove the option or implement an allowlist, match the metadata to the SQL, and use the version id as the final key. Add equal-timestamp conformance cases in both directions with a page size of one.
+
+#### Phase 7 outcome
+
+Done:
+
+- **One list of sortable document columns.** `packages/core/src/query/document-sort-columns.ts` holds the accepted names, the names a `defaultSort` or `itemViewSort` may use, and the columns storage can order by. The parser, boot validation, the host's list defaults and both adapters import it. Behaviour is unchanged, with one exception: the parser now looks a name up as an own property, so a sort key such as `constructor` falls back to creation order where it previously produced a non-string order column.
+- **Zero-size pages.** `find` and `findForEdit` use `pageCount()` in `packages/client/src/page-count.ts`, which returns zero pages for a count-only read. Both adapters' history queries apply the same rule.
+- **History ordering.** Both adapters order history by creation time and then version id in the same direction, and report `created_at` in the result metadata, where they reported the unused `order` argument (default `updated_at`). `HistoryOptions.order` is marked deprecated and still accepted. New conformance cases cover the metadata, a count-only read, and four versions forced to one creation instant paged one at a time in both directions. The tie case fails on PostgreSQL when the version id key is removed.
+
+Left for a decision, as the plan said:
+
+- **`path` as a sort.** It is accepted by the parser and by `defaultSort` validation and orders by creation time. Admin config validation runs before the logger exists, so there is no channel for the warning the plan proposed. Rejecting `path` would fail boot for a host that configures it.
+- **Unsupported sort and filter input.** `parseSort` still uses the first key only and falls back silently; unknown `where` fields are still skipped.
 
 ### Phase 8. Portable search
 
