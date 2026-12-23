@@ -310,8 +310,10 @@ describe('singleton server functions', () => {
       meta: { total: 0, page: 4, pageSize: 30, totalPages: 0 },
       actors: {},
     })
+    // No locale was requested, so none is named: the client applies the
+    // configured default content locale.
     expect(handle.history).toHaveBeenCalledWith({
-      locale: 'en',
+      locale: undefined,
       page: 4,
       pageSize: 30,
       order: undefined,
