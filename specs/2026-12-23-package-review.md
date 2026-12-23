@@ -23,8 +23,8 @@ Two security findings are recorded outside this repository and are only summariz
 | 1 | Fix both security findings and coordinate disclosure | Immediate | Done, reviewed and approved (`fe672e62..46d69c55`) |
 | 2 | Fix confirmed correctness bugs | High | Done, reviewed and approved (`46d69c55..546650c2`), except four items that need a decision (see phase 2 outcome) |
 | 3 | Verify the outstanding browser findings and fix accessibility issues | High | Done (see phase 3 outcome) |
-| 4 | Correct documentation | High | Not started |
-| 5 | Remove the database adapters' dependency on admin | Medium | Not started |
+| 4 | Correct documentation | High | Done except the status lines on older specs (see phase 4 outcome) |
+| 5 | Remove the database adapters' dependency on admin | Medium | Done (see phase 5 outcome) |
 | 6 | Clean published packages, build output, dead code and CLI template drift | Medium | Not started |
 | 7 | Consolidate sorting contracts and fix pagination inconsistencies | Medium | Not started |
 | 8 | Begin portable search | Next feature phase | Not started |
@@ -143,6 +143,16 @@ Section 4 lists the drift by document. The priorities are:
 
 Compile representative SDK snippets against the generated types so that drift is visible.
 
+#### Phase 4 outcome
+
+Every row of section 4 was checked against the code and corrected, except the last: the status lines missing from about 45 older specs were not added, because each needs a judgement about a past piece of work. All the reported drift was real. Three items were worse than reported and are now documented as current behaviour, without a code change:
+
+- `sort` reads only its first key, and an unknown key (or `status`, or `path`) falls back to `created_at` descending without an error.
+- `HistoryOptions.order` is accepted and ignored by both adapters.
+- `beforeUpdate` receives `originalData` as a document envelope on an ordinary update, a patch update and a restore, and as bare field values on copy-to-locale and delete-locale. This is the second of the four open decisions above.
+
+`packages/client/DESIGN.md` was cut from about 700 lines to a short design note. The path grammar document now states the patch path rules, as the phase 1 review asked. Two code comments repeat the drift and were left alone: the `SortSpec` comment in `packages/core/src/@types/query-predicate.ts` and the `HistoryOptions` comment in `packages/client/src/types.ts`.
+
 ### Phase 5. Remove the adapters' dependency on admin
 
 Both storage adapters depend on `@byline/admin` at runtime for repository interfaces and row types, two error factories (`ERR_ADMIN_USER_VERSION_CONFLICT`, `ERR_ADMIN_ROLE_VERSION_CONFLICT`) and four passkey validators. Nothing breaks at runtime: the server-side entry points load in Node without requesting React, UI or CSS modules. The cost is install weight and a confusing dependency graph, since an adapter install pulls in twelve CodeMirror packages, the diff viewer and a React peer dependency.
@@ -171,6 +181,14 @@ admin ────────┘
 **Acceptance test.** Pack each database adapter, install the tarball on its own into an empty project, and assert that `@byline/admin` and its editor dependencies (CodeMirror, the diff viewer, React) are absent from the production dependency graph. Run this in CI so the dependency cannot return.
 
 Do not split the whole admin package at this stage. This work matters more if a further database adapter, a headless deployment or a hosted installation goes ahead.
+
+#### Phase 5 outcome
+
+The first option worked. The repository interfaces and row types, the `AdminStore` bundle, the admin user and role error modules, and the four passkey storage checks moved to a new entry, `@byline/auth/admin-store`. That entry imports nothing from core, React or a database driver. The files in `@byline/admin` remain as re-exports, so every existing import path still resolves and each error class has one definition. Both adapters now import from `@byline/auth/admin-store`, list `@byline/auth` as a dependency, and keep `@byline/admin` only as a development dependency for their tests.
+
+The acceptance test differs from the one described above. A tarball install needs the other `@byline` packages at the same unreleased version from a registry, so it cannot run before a release. `scripts/adapter-dependency-graph.test.mjs` instead walks the production dependency graph from each adapter through the workspace manifests and fails if it reaches `@byline/admin`, `@byline/ui`, the rich text package, React, a CodeMirror package or the diff viewer. It also fails if adapter source imports `@byline/admin`, or imports a `@byline` package the adapter does not declare. It runs under `pnpm test:scripts`, which CI already runs. It failed before the change and passes after it.
+
+`db-conformance` still depends on `@byline/admin`, for its service-level suites.
 
 ### Phase 6. Packages, build output, dead code and CLI templates
 
