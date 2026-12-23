@@ -45,10 +45,18 @@ export function scanEnvAssignments(contents: string): EnvAssignment[] {
   return out
 }
 
-/** Keys assigned a non-empty value. `KEY=` (empty) counts as missing. */
+/**
+ * Keys whose value is non-empty when the file is loaded. `KEY=` (empty)
+ * counts as missing. A key declared more than once takes its last
+ * declaration, as it does when the file is loaded, so `KEY=value` followed
+ * by `KEY=` is missing.
+ */
 export function envKeysWithValues(contents: string): Set<string> {
   const keys = new Set<string>()
-  for (const a of scanEnvAssignments(contents)) if (a.hasValue) keys.add(a.key)
+  for (const a of scanEnvAssignments(contents)) {
+    if (a.hasValue) keys.add(a.key)
+    else keys.delete(a.key)
+  }
   return keys
 }
 

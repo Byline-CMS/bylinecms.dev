@@ -117,6 +117,49 @@ describe('env phase with existing files', () => {
     expect(readFileSync(ctx.resolve('.env.local'), 'utf8')).toBe(lines.join('\n'))
   })
 
+  it('treats a key as set or missing by its last declaration', async () => {
+    const complete = [
+      'BYLINE_JWT_SECRET=existing-secret',
+      'BYLINE_SUPERADMIN_PASSWORD=existing-password',
+      'BYLINE_DB_POSTGRES_CONNECTION_STRING=postgres://existing',
+    ]
+
+    // A value followed by an empty declaration loads as empty.
+    const cleared = context()
+    writeFileSync(cleared.resolve('.env'), 'VITE_SERVER_URL=http://localhost:3000/\n')
+    const clearedLines = [
+      'BYLINE_SUPERADMIN_EMAIL=first@byline.local',
+      ...complete,
+      'BYLINE_SUPERADMIN_EMAIL=',
+      '',
+    ]
+    writeFileSync(cleared.resolve('.env.local'), clearedLines.join('\n'))
+    expect(findMissingEnvKeys(cleared)).toContain('BYLINE_SUPERADMIN_EMAIL')
+
+    await runEnv(cleared)
+    // Only the final, empty declaration is filled; the earlier one is kept.
+    clearedLines[4] = 'BYLINE_SUPERADMIN_EMAIL=admin@byline.local'
+    const filled = readFileSync(cleared.resolve('.env.local'), 'utf8')
+    expect(filled).toBe(clearedLines.join('\n'))
+    expect(findMissingEnvKeys(cleared)).not.toContain('BYLINE_SUPERADMIN_EMAIL')
+    await runEnv(cleared)
+    expect(readFileSync(cleared.resolve('.env.local'), 'utf8')).toBe(filled)
+
+    // An empty declaration followed by a value loads with the value.
+    const set = context()
+    writeFileSync(set.resolve('.env'), 'VITE_SERVER_URL=http://localhost:3000/\n')
+    const setContents = [
+      'BYLINE_SUPERADMIN_EMAIL=',
+      ...complete,
+      'BYLINE_SUPERADMIN_EMAIL=last@byline.local',
+      '',
+    ].join('\n')
+    writeFileSync(set.resolve('.env.local'), setContents)
+    expect(findMissingEnvKeys(set)).not.toContain('BYLINE_SUPERADMIN_EMAIL')
+    await runEnv(set)
+    expect(readFileSync(set.resolve('.env.local'), 'utf8')).toBe(setContents)
+  })
+
   it('keeps CRLF line endings', async () => {
     const ctx = context()
     writeFileSync(ctx.resolve('.env'), 'VITE_SERVER_URL=http://localhost:3000/\r\n')
