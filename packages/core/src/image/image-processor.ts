@@ -61,11 +61,14 @@ export function isBypassMimeType(mimeType: string): boolean {
  * Returns nulls for non-image or unrecognised formats.
  */
 export async function extractImageMeta(buffer: Buffer, mimeType: string): Promise<ImageMeta> {
-  if (isBypassMimeType(mimeType)) {
+  if (mimeType === 'image/svg+xml') {
     // For SVGs, attempt a lightweight XML parse for width/height attributes.
     const svgMeta = tryParseSvgDimensions(buffer)
     return { width: svgMeta.width, height: svgMeta.height, format: 'svg' }
   }
+
+  // A GIF skips variant generation like an SVG does, but it is a raster image:
+  // its dimensions and format are read from the file as for any other.
 
   try {
     const metadata = await sharp(buffer).metadata()

@@ -265,9 +265,13 @@ export function selectS3Validator(source: ValidatorSource): StorageValidator | u
   return undefined
 }
 
-function isNotFound(err: unknown): boolean {
+export function isNotFound(err: unknown): boolean {
   const name = (err as { name?: string }).name
   const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode
+  // A missing bucket also answers 404. That is a configuration fault, not a
+  // missing file, so it is left to surface as an error. A HEAD request has no
+  // error body, so S3 names a missing bucket only on the other operations.
+  if (name === 'NoSuchBucket') return false
   return name === 'NotFound' || name === 'NoSuchKey' || status === 404
 }
 

@@ -10,7 +10,7 @@ import type { RequestContext } from '@byline/auth'
 
 import { isSingleton, resolveUploadHooks } from '../@types/index.js'
 import { assertActorCanPerform } from '../auth/assert-actor-can-perform.js'
-import { ERR_DATABASE, ERR_STORAGE, ERR_VALIDATION } from '../lib/errors.js'
+import { BylineError, ERR_DATABASE, ERR_STORAGE, ERR_VALIDATION } from '../lib/errors.js'
 import { withLogContext } from '../lib/logger.js'
 import { sha256Hex } from '../storage/content-hash.js'
 import { type FilenameSlugifierFn, resolveUploadFilename } from '../utils/slugify-filename.js'
@@ -599,6 +599,11 @@ export async function uploadField(
             logger.error({ err: cleanupErr, storagePath }, 'rollback: failed to delete file')
           }
         }
+
+        // A coded failure already says what went wrong: validation, a path
+        // conflict, a refused permission. Rewrapping it as a database error
+        // would hide that from the caller. The stored files are gone by now.
+        if (err instanceof BylineError) throw err
 
         throw ERR_DATABASE(
           {

@@ -23,6 +23,7 @@ import { runStorageProviderConformanceSuite } from '@byline/storage-conformance'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
+  isNotFound,
   S3_ETAG_KIND,
   S3_VERSION_KIND,
   s3StorageProvider,
@@ -400,3 +401,16 @@ if (!live) {
     })
   })
 }
+
+describe('isNotFound', () => {
+  it.each([
+    [{ name: 'NoSuchKey', $metadata: { httpStatusCode: 404 } }, true],
+    [{ name: 'NotFound', $metadata: { httpStatusCode: 404 } }, true],
+    [{ name: 'UnknownError', $metadata: { httpStatusCode: 404 } }, true],
+    // A missing bucket is a configuration fault, not a missing file.
+    [{ name: 'NoSuchBucket', $metadata: { httpStatusCode: 404 } }, false],
+    [{ name: 'AccessDenied', $metadata: { httpStatusCode: 403 } }, false],
+  ])('%j is %s', (error, expected) => {
+    expect(isNotFound(error)).toBe(expected)
+  })
+})

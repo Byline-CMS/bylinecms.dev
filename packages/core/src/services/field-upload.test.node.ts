@@ -741,6 +741,22 @@ describe('uploadField service', () => {
     expect(storedPaths.has('media/original.png')).toBe(true)
   })
 
+  it('keeps a coded creation failure as it was, after rolling the files back', async () => {
+    const { ctx, del } = buildCtx()
+    const conflict = new BylineError(ErrorCodes.PATH_CONFLICT, { message: 'path in use' })
+    ctx.db.commands.documents.createDocumentVersion = vi.fn().mockRejectedValue(conflict)
+    await expect(
+      uploadField(ctx, {
+        buffer: Buffer.from('png'),
+        originalFilename: 'hero.png',
+        mimeType: 'image/png',
+        fileSize: 3,
+        shouldCreateDocument: true,
+      })
+    ).rejects.toBe(conflict)
+    expect(del).toHaveBeenCalled()
+  })
+
   it('rolls back stored files when document creation fails', async () => {
     const { db } = createMockDb()
     db.commands.documents.createDocumentVersion = vi.fn().mockRejectedValue(new Error('db down'))
