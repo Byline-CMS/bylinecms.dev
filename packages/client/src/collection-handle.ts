@@ -58,6 +58,7 @@ import {
   updateDocument,
 } from '@byline/core'
 
+import { pageCount } from './page-count.js'
 import {
   getReadSecurityDomain,
   resolveReadRequestContext,
@@ -233,7 +234,7 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
         total: result.total,
         page,
         pageSize,
-        totalPages: Math.ceil(result.total / pageSize),
+        totalPages: pageCount(result.total, pageSize),
       },
     }
   }
@@ -322,7 +323,7 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
         total: result.total,
         page,
         pageSize,
-        totalPages: Math.ceil(result.total / pageSize),
+        totalPages: pageCount(result.total, pageSize),
       },
     }
   }

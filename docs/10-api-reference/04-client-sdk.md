@@ -266,7 +266,7 @@ handle.findByVersion<F = TFields>(
 ): Promise<ClientDocument<F> | null>
 ```
 
-`HistoryOptions` is `{ locale?, page?, pageSize?, order?, desc? }` plus trusted read controls. History is always ordered by each version's creation time. `desc` chooses the direction and defaults to `true`, which returns the newest version first. `order` is accepted by the type but the SQL adapters do not use it to choose a column. An empty slot returns `{ docs: [], meta: { total: 0, page, pageSize, totalPages: 0 } }`, using page `1` and page size `20` unless supplied.
+`HistoryOptions` is `{ locale?, page?, pageSize?, order?, desc? }` plus trusted read controls. History is always ordered by each version's creation time, then by version id, so versions that share a creation instant keep one order across pages. `desc` chooses the direction and defaults to `true`, which returns the newest version first. `order` is deprecated: the type accepts it and the SQL adapters do not use it. An empty slot returns `{ docs: [], meta: { total: 0, page, pageSize, totalPages: 0 } }`, using page `1` and page size `20` unless supplied.
 
 `FindByVersionOptions` is `{ select?, locale? }` plus trusted read controls. The requested version must belong to the currently mapped document; an unknown, hidden, orphaned, or unmaterialised version returns `null`. These editorial methods authorize reads in `any` mode. Their shared historical `ClientDocument` envelopes may contain the backing document's internal path metadata; it is not a singleton URL or identity.
 
@@ -516,7 +516,7 @@ interface ClientDocument<F> {
 | `_availableVersionLocales` | Derived locales structurally available on this returned version. |
 | `_localeAgnostic` | Indicates that the document has no localized content. |
 
-`find()` returns `{ docs, meta }`, where `meta` contains `total`, `page`, `pageSize`, and `totalPages`.
+`find()` returns `{ docs, meta }`, where `meta` contains `total`, `page`, `pageSize`, and `totalPages`. A `pageSize` of `0` is a count-only read: `docs` is empty, `total` is the full count, and `totalPages` is `0`.
 
 ## Population type helpers
 
@@ -681,7 +681,7 @@ handle.history<F>(documentId: string, options?: {
 
 Every historical version is independently scoped through `beforeRead` before pagination and totals are returned.
 
-Versions are always ordered by creation time. `desc` defaults to `true` (newest first); pass `desc: false` for oldest first. `order` remains in `HistoryOptions` and is forwarded to the adapter, but neither SQL adapter uses it to select a sort column, so setting it has no effect on the result order.
+Versions are always ordered by creation time. `desc` defaults to `true` (newest first); pass `desc: false` for oldest first. The version id is the second sort key in the same direction, so versions that share a creation instant page consistently. `order` remains in `HistoryOptions` as a deprecated option and has no effect on the result order.
 
 ### `findByVersion(versionId, options?)`
 

@@ -34,6 +34,7 @@ import {
   orderByContentLocale,
   reconstructStoredFields,
   resolveIdentityField,
+  resolveStorageSortColumn,
   resolveStoreTypes,
   type StoredMetaRow,
   unionRowsToFlattenedStores,
@@ -1430,7 +1431,6 @@ export class DocumentQueries implements IDocumentQueries {
     locale = 'all',
     page = 1,
     page_size = 20,
-    order = 'updated_at',
     desc = true,
     filters,
   }: {
@@ -1491,11 +1491,14 @@ export class DocumentQueries implements IDocumentQueries {
       .where(and(...conditions))
 
     const total = Number(totalResult[0]?.count) || 0
-    const total_pages = Math.ceil(total / page_size)
+    // A page size of zero is a count-only read and has no pages.
+    const total_pages = page_size > 0 ? Math.ceil(total / page_size) : 0
     const offset = (page - 1) * page_size
-    // History is per-document; path is sticky so every version row has the
-    // same value. `order === 'path'` is degenerate and was removed when
-    // path moved to byline_document_paths — fall back to created_at.
+    // History has one order: creation time, then version id. Two versions can
+    // share a creation instant, and without the second key their order may
+    // differ between pages, so a page can repeat one version and skip another.
+    // `order` is accepted for compatibility and not used; the metadata below
+    // reports the order the query applied.
     const orderColumn = documentVersions.created_at
     const orderFunc = desc === true ? sql`DESC` : sql`ASC`
 
@@ -1504,7 +1507,7 @@ export class DocumentQueries implements IDocumentQueries {
       .select(this.documentVersionsProjection(projectionLocale))
       .from(documentVersions)
       .where(and(...conditions))
-      .orderBy(sql`${orderColumn} ${orderFunc}`)
+      .orderBy(sql`${orderColumn} ${orderFunc}`, sql`${documentVersions.id} ${orderFunc}`)
       .limit(page_size)
       .offset(offset)
 
@@ -1512,7 +1515,7 @@ export class DocumentQueries implements IDocumentQueries {
 
     return {
       documents: history,
-      meta: { total, page, page_size, total_pages, order, desc },
+      meta: { total, page, page_size, total_pages, order: 'created_at', desc },
     }
   }
 
@@ -2888,12 +2891,9 @@ export class DocumentQueries implements IDocumentQueries {
         ? sql`d.order_key DESC NULLS LAST, d.created_at DESC, d.document_id DESC`
         : sql`d.order_key ASC NULLS LAST, d.created_at DESC, d.document_id DESC`
     }
-    const columnMap: Record<string, string> = {
-      document_id: 'd.document_id',
-      created_at: 'd.created_at',
-      updated_at: 'd.updated_at',
-    }
-    const col = columnMap[orderBy] ?? 'd.created_at'
+    // `order_key` is handled above; any name storage cannot sort by, `path`
+    // included, resolves to the fallback column.
+    const col = `d.${resolveStorageSortColumn(orderBy)}`
     // `document_id` (UUIDv7, unique) breaks ties in the same direction, so rows
     // sharing a timestamp have a defined order and pagination neither repeats
     // nor skips them. Ordering by `document_id` itself needs no tiebreaker.

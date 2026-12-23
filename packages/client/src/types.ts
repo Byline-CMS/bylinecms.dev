@@ -445,14 +445,18 @@ export interface FindByPathOptions<F = Record<string, any>>
 
 /**
  * Options for `CollectionHandle.history(documentId, options)`. The history
- * endpoint is paginated; `order` / `desc` mirror the storage adapter's
- * version-row sort axes. `_bypassBeforeRead` skips per-version row scoping
- * for admin tooling.
+ * endpoint is paginated and has one order: creation time, then version id.
+ * `desc` chooses the direction and defaults to newest first.
+ * `_bypassBeforeRead` skips per-version row scoping for admin tooling.
  */
 export interface HistoryOptions extends BeforeReadControls {
   locale?: string
   page?: number
   pageSize?: number
+  /**
+   * @deprecated Accepted and not used. History is always ordered by creation
+   * time, and the result metadata reports `created_at`.
+   */
   order?: string
   desc?: boolean
   /** @internal — see `_readContext` on read options. */

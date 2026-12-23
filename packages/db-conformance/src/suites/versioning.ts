@@ -356,5 +356,85 @@ export function versioningSuite(hooks: ConformanceHooks): void {
         })
       })
     })
+
+    describe('History order', () => {
+      async function createVersions(count: number) {
+        const docData = structuredClone(complexProductDocument)
+        docData.sku = `HIST-${Date.now()}-${Math.round(Math.random() * 1e6)}`
+        let documentId: string | undefined
+        const versionIds: string[] = []
+        for (let index = 0; index < count; index++) {
+          const created = await adapter.commands.documents.createDocumentVersion({
+            documentId,
+            collectionId: testCollection.id,
+            collectionVersion: 1,
+            collectionConfig: VersionsCollectionConfig,
+            action: documentId == null ? 'create' : 'update',
+            documentData: docData,
+            path: docData.sku,
+            locale: 'all',
+            status: 'draft',
+          })
+          documentId = created.document.document_id
+          versionIds.push(created.document.id as string)
+        }
+        return { documentId: documentId as string, versionIds }
+      }
+
+      async function pageThrough(documentId: string, desc: boolean, pages: number) {
+        const seen: string[] = []
+        for (let page = 1; page <= pages; page++) {
+          const result = await adapter.queries.documents.getDocumentHistory({
+            collection_id: testCollection.id,
+            document_id: documentId,
+            page,
+            page_size: 1,
+            desc,
+          })
+          expect(result.meta.total).toBe(pages)
+          expect(result.meta.total_pages).toBe(pages)
+          expect(result.documents).toHaveLength(1)
+          seen.push(result.documents[0].document_version_id)
+        }
+        return seen
+      }
+
+      it('reports the order the query applied, whatever order was asked for', async () => {
+        const { documentId } = await createVersions(1)
+        const result = await adapter.queries.documents.getDocumentHistory({
+          collection_id: testCollection.id,
+          document_id: documentId,
+          order: 'updated_at',
+        })
+        expect(result.meta.order).toBe('created_at')
+        expect(result.meta.desc).toBe(true)
+      })
+
+      it('returns the total and no pages for a count-only read', async () => {
+        const { documentId } = await createVersions(2)
+        const result = await adapter.queries.documents.getDocumentHistory({
+          collection_id: testCollection.id,
+          document_id: documentId,
+          page_size: 0,
+        })
+        expect(result.documents).toEqual([])
+        expect(result.meta.total).toBe(2)
+        expect(result.meta.total_pages).toBe(0)
+      })
+
+      if (hooks.setVersionCreatedAt) {
+        it('pages through versions created at one instant without repeating or skipping one', async () => {
+          const { documentId, versionIds } = await createVersions(4)
+          await hooks.setVersionCreatedAt?.(versionIds, new Date('2031-01-01T00:00:00.000Z'))
+          const byId = [...versionIds].sort()
+
+          const ascending = await pageThrough(documentId, false, 4)
+          expect(ascending).toEqual(byId)
+
+          const descending = await pageThrough(documentId, true, 4)
+          expect(descending).toEqual([...byId].reverse())
+        })
+      }
+    })
   })
 }
