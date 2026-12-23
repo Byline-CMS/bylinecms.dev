@@ -51,8 +51,9 @@ export function resolveAdminLocale(options: ResolveAdminLocaleOptions): LocaleCo
   }
 
   // Tier 2 — cookie.
-  if (cookie != null && locales.includes(cookie)) {
-    return cookie
+  if (cookie != null) {
+    const fromCookie = findLocale(locales, cookie)
+    if (fromCookie != null) return fromCookie
   }
 
   // Tier 3 — Accept-Language negotiation.
@@ -65,6 +66,25 @@ export function resolveAdminLocale(options: ResolveAdminLocaleOptions): LocaleCo
   return defaultLocale
 }
 
+/**
+ * Finds the configured locale that equals `candidate` when letter case is
+ * ignored, and returns it as configured. Language tags are case-insensitive.
+ */
+function findLocale(locales: readonly LocaleCode[], candidate: string): LocaleCode | null {
+  const wanted = candidate.trim().toLowerCase()
+  return locales.find((locale) => locale.toLowerCase() === wanted) ?? null
+}
+
+/** A tag the matcher accepts. Rejects the `*` wildcard and malformed tags. */
+function isLanguageTag(tag: string): boolean {
+  try {
+    Intl.getCanonicalLocales(tag)
+    return true
+  } catch {
+    return false
+  }
+}
+
 function negotiateAcceptLanguage(
   header: string,
   locales: readonly LocaleCode[],
@@ -74,10 +94,12 @@ function negotiateAcceptLanguage(
     const negotiator = new Negotiator({
       headers: { 'accept-language': header },
     })
-    const requested = negotiator.languages()
+    // In q-order. The wildcard and malformed tags are dropped one by one, so
+    // one of them does not discard the tags the matcher can use.
+    const requested = negotiator.languages().filter(isLanguageTag)
     if (requested.length === 0) return null
     const matched = match(requested, locales as LocaleCode[], defaultLocale)
-    return locales.includes(matched) ? matched : null
+    return findLocale(locales, matched)
   } catch {
     return null
   }

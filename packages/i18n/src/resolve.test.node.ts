@@ -78,7 +78,111 @@ describe('resolveAdminLocale — tier 2 (cookie)', () => {
   })
 })
 
+describe('resolveAdminLocale — tier 2 (cookie letter case)', () => {
+  const regional = ['en', 'en-GB', 'zh-CN']
+
+  it('matches the cookie without regard to letter case', () => {
+    const out = resolveAdminLocale({
+      locales: regional,
+      defaultLocale,
+      cookie: 'EN-gb',
+      acceptLanguage: 'zh-CN',
+    })
+    expect(out).toBe('en-GB')
+  })
+
+  it('returns the locale code as configured, not as sent', () => {
+    expect(resolveAdminLocale({ locales: regional, defaultLocale, cookie: 'zh-cn' })).toBe('zh-CN')
+    expect(resolveAdminLocale({ locales, defaultLocale, cookie: 'FR' })).toBe('fr')
+  })
+
+  it('agrees with the header for the same value', () => {
+    const value = 'EN-gb'
+    const fromCookie = resolveAdminLocale({
+      locales: regional,
+      defaultLocale: 'zh-CN',
+      cookie: value,
+    })
+    const fromHeader = resolveAdminLocale({
+      locales: regional,
+      defaultLocale: 'zh-CN',
+      acceptLanguage: value,
+    })
+    expect(fromCookie).toBe('en-GB')
+    expect(fromHeader).toBe('en-GB')
+  })
+
+  it('still falls through for a cookie that only resembles a locale', () => {
+    const out = resolveAdminLocale({
+      locales: regional,
+      defaultLocale,
+      cookie: 'en-G',
+      acceptLanguage: 'zh-CN',
+    })
+    expect(out).toBe('zh-CN')
+  })
+})
+
 describe('resolveAdminLocale — tier 3 (Accept-Language)', () => {
+  it('ignores the wildcard and matches the other tags', () => {
+    const out = resolveAdminLocale({ locales, defaultLocale, acceptLanguage: 'fr, *;q=0.1' })
+    expect(out).toBe('fr')
+  })
+
+  it('resolves a header that is only the wildcard to the default', () => {
+    expect(resolveAdminLocale({ locales, defaultLocale, acceptLanguage: '*' })).toBe(defaultLocale)
+    expect(resolveAdminLocale({ locales, defaultLocale: 'es', acceptLanguage: '*' })).toBe('es')
+  })
+
+  it('drops an invalid tag and matches the rest', () => {
+    const out = resolveAdminLocale({
+      locales: ['en', 'de'],
+      defaultLocale,
+      acceptLanguage: 'xx-invalid!!, de',
+    })
+    expect(out).toBe('de')
+  })
+
+  it('drops an invalid tag wherever it sits in the list', () => {
+    const out = resolveAdminLocale({
+      locales,
+      defaultLocale,
+      acceptLanguage: 'de;q=0.9, not_a_tag;q=0.8, es;q=0.7',
+    })
+    expect(out).toBe('es')
+  })
+
+  it('matches in q order, not header order', () => {
+    const out = resolveAdminLocale({
+      locales,
+      defaultLocale,
+      acceptLanguage: 'es;q=0.5, fr;q=0.9, en;q=0.1',
+    })
+    expect(out).toBe('fr')
+  })
+
+  it('keeps q order once the wildcard is dropped', () => {
+    const out = resolveAdminLocale({
+      locales,
+      defaultLocale,
+      acceptLanguage: '*;q=0.9, es;q=0.4, fr;q=0.8',
+    })
+    expect(out).toBe('fr')
+  })
+
+  it('matches the header without regard to letter case', () => {
+    expect(resolveAdminLocale({ locales, defaultLocale, acceptLanguage: 'FR-ca, EN;q=0.5' })).toBe(
+      'fr'
+    )
+    expect(
+      resolveAdminLocale({
+        locales: ['en', 'en-GB'],
+        defaultLocale,
+        acceptLanguage: 'EN-gb',
+      })
+    ).toBe('en-GB')
+  })
+
   it('picks the best match from the header', () => {
     const out = resolveAdminLocale({
       locales,
