@@ -24,9 +24,9 @@ Two security findings are recorded outside this repository and are only summariz
 | 2 | Fix confirmed correctness bugs | High | Done, reviewed and approved (`46d69c55..546650c2`), except four items that need a decision (see phase 2 outcome) |
 | 3 | Verify the outstanding browser findings and fix accessibility issues | High | Done, reviewed and approved (`546650c2..fff0e7ac`; see phase 3 outcome) |
 | 4 | Correct documentation | High | Done, reviewed and approved (`c605183a..fff0e7ac`), except the status lines on older specs (see phase 4 outcome) |
-| 5 | Remove the database adapters' dependency on admin | Medium | Done; the reviewer asked for a packed-install check, which is now added (see phase 5 outcome) |
+| 5 | Remove the database adapters' dependency on admin | Medium | Done, reviewed and approved (`704579c6..d7e834f1`; see phase 5 outcome) |
 | 6 | Clean published packages, build output, dead code and CLI template drift | Medium | Partly done; CLI template drift and most dead code remain (see phase 6 outcome) |
-| 7 | Consolidate sorting contracts and fix pagination inconsistencies | Medium | Done except the two compatibility decisions (see phase 7 outcome) |
+| 7 | Consolidate sorting contracts and fix pagination inconsistencies | Medium | Done, reviewed and approved (`7955efad..d7e834f1`), except the two compatibility decisions (see phase 7 outcome) |
 | 8 | Begin portable search | Next feature phase | Not started |
 
 ### Phase 1. Security
@@ -210,9 +210,11 @@ Done:
 - **Dead code.** Removed `caretFromPoint.bak`, `core/src/utils/utils.general.ts` and eight `eslint-disable` comments on live code.
 - **Local testing.** The search and analytics MySQL test examples carry `allowPublicKeyRetrieval=true`.
 
+- **CLI template manifest.** `packages/cli/template-manifest.json` lists all 143 templates against the reference application: 66 `exact`, 7 `forked` with a reason, 59 `unreviewed` and 11 `template-only`. `packages/cli/src/lib/template-manifest.test.ts` fails on an unlisted template, on an `exact` template that drifts, on a `forked` entry with no reason, and if the `unreviewed` count rises. `unreviewed` means the file differs and nobody has recorded whether that is intended; the differences sampled were hand edits, so there is no `transformed` class. The 66 exact templates are now pinned, where four were before.
+
 Not done:
 
-- **CLI template drift.** Adding `bylineLayerOrder()` to the template `vite.config.ts` and moving the `nitro` pin were tried and reverted. The CLI recognizes earlier canonical configs by hash and replaces them; changing the template makes the current one a predecessor, which needs a new recorded hash, a test and a clean-install check. That is a CLI release task with its own verification, and so is the manifest test that classifies all 143 templates. The docs importer drift is in the same group.
+- **CLI template drift.** Adding `bylineLayerOrder()` to the template `vite.config.ts` and moving the `nitro` pin were tried and reverted. The CLI recognizes earlier canonical configs by hash and replaces them; changing the template makes the current one a predecessor, which needs a new recorded hash, a test and a clean-install check. That is a CLI release task with its own verification. The docs importer drift is in the same group, and so is reviewing the 59 `unreviewed` templates.
 - **Remaining dead code.** The unused rich text and UI modules, the sample images, the unused type guards, the unused Gemini schema and the unreferenced admin translation keys. Some UI modules are shared with the sibling kit and need a decision on each side.
 - **Specs.** Status lines on older specs.
 
