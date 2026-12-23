@@ -20,7 +20,7 @@ Two security findings are recorded outside this repository and are only summariz
 
 | Phase | Work | Priority | Status |
 |---|---|---|---|
-| 1 | Fix both security findings and coordinate disclosure | Immediate | Not started |
+| 1 | Fix both security findings and coordinate disclosure | Immediate | Implemented, in review |
 | 2 | Fix confirmed correctness bugs | High | Not started |
 | 3 | Verify the outstanding browser findings and fix accessibility issues | High | Not started |
 | 4 | Correct documentation | High | Not started |
