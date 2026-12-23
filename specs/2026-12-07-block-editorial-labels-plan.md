@@ -6,6 +6,8 @@ summary: "Task-by-task plan for storing an editor's label on each block as reser
 
 # Editorial block labels — implementation plan
 
+**Current status — 2026-12-24:** Implemented and released in 7.1.0. The tasks below record the plan as written.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** An editor can set, change and clear a label on any block; the label is saved with the document version and shown in the block header and the AI assistant tree.

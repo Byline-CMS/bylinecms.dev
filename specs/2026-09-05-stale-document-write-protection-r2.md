@@ -13,6 +13,8 @@ Companions:
 - [R0 contracts](./2026-09-05-stale-document-write-protection-r0.md) defines the explicit editable methods and read-only facade.
 - [Client SDK API](../docs/10-api-reference/04-client-sdk.md) documents the implemented read surface and its current limits.
 
+**Current status — 2026-12-24:** Historical checkpoint record. It describes the state of the work on the date it was written. Stale-document write protection was implemented in `d78548a5` and released in 5.0.0; the [implementation plan](./2026-09-05-stale-document-write-protection-plan.md) records the final state.
+
 Date: 2026-09-05. Status: Task 4 implemented; R2 review requested, not passed. Task 5 has not started. The working tree also contains the previously reviewed R0/R1 work; no commit or release was created for this handoff.
 
 ## Scope and decisions

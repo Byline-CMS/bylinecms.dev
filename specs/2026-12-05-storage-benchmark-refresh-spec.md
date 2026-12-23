@@ -12,6 +12,8 @@ Companions:
 - [Benchmark task list](../benchmarks/storage/README.md#next-benchmark-and-read-path-review), [July summary](../benchmarks/storage/results/2026-07-21-storage-cold-summary.md) and [July 100k plans](../benchmarks/storage/results/2026-07-21-storage-cold-100k.md).
 - Issues [#40](https://github.com/Byline-CMS/bylinecms.dev/issues/40) (PostgreSQL list join before `LIMIT`) and [#53](https://github.com/Byline-CMS/bylinecms.dev/issues/53) (MySQL current-version view materialisation).
 
+**Current status — 2026-12-24:** Completed. The benchmark refresh run closed on 5 December 2026. Deferred work is tracked in [#114](https://github.com/Byline-CMS/bylinecms.dev/issues/114), [#115](https://github.com/Byline-CMS/bylinecms.dev/issues/115) and [#116](https://github.com/Byline-CMS/bylinecms.dev/issues/116); [#40](https://github.com/Byline-CMS/bylinecms.dev/issues/40) remains open and #53 is closed.
+
 Revision 3.
 
 - Revision 1 was the reviewer's untracked draft.

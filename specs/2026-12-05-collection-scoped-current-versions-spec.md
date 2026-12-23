@@ -12,6 +12,8 @@ Companions:
 - [Read-path trace](../benchmarks/storage/results/2026-12-05-read-path-trace.md), finding 3 and experiment E1.
 - [Benchmark refresh spec](./2026-12-05-storage-benchmark-refresh-spec.md). Its scope rule applies here: changes are weighed at 20,000 documents or fewer.
 
+**Current status — 2026-12-24:** Decided and implemented. Option A shipped in v6.16.0 (`ac6cbf02`). Option B is deferred in [issue #114](https://github.com/Byline-CMS/bylinecms.dev/issues/114). The "decision requested" wording below is the state at the time of writing.
+
 Revision 2, revised after the checkpoint 9 review. This is a decision document. Tony must choose between options A and B (§4) before checkpoint 10 starts.
 
 ## 1. Problem

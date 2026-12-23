@@ -12,6 +12,8 @@ Companions:
 - [Task 8 evidence](./2026-09-05-stale-document-write-protection-task8.md)
 - [Approved specification](./2026-09-05-stale-document-write-protection-spec.md)
 
+**Current status — 2026-12-24:** Historical checkpoint record. It describes the state of the work on the date it was written. Stale-document write protection was implemented in `d78548a5` and released in 5.0.0; the [implementation plan](./2026-09-05-stale-document-write-protection-plan.md) records the final state.
+
 Date: 2026-09-06. Tasks 8–9 are implemented and submitted for R4 review. This is implementation evidence, not an independent review pass. Tasks 10–11, release, and migration squashing remain outstanding.
 
 ## Behavior and review targets

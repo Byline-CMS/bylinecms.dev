@@ -19,6 +19,8 @@ Companions:
 - [Search API](../docs/06-search/03-search-api.md) describes ranked search, authorization after ranking, and index limits.
 - [Passkey implementation plan](./2026-09-10-passkeys-phase-1-plan.md#shared-authentication-decisions) records the shared account-security revocation policy and separates native proof from delegated consent.
 
+**Current status — 2026-12-24:** Not implemented. The specification is reviewed and no MCP server code has shipped. [Issue #12](https://github.com/Byline-CMS/bylinecms.dev/issues/12) tracks the work.
+
 Date: 2026-10-10. Status: reviewed specification; implementation contracts remain subject to its compatibility proofs. Original repository baseline: `44ff4d56`. Reclassified from the original plan on 2026-10-16 without changing its product or security requirements. The companion implementation plan is proposed; implementation has not started.
 
 This specification describes how you could connect ChatGPT Desktop, Claude Desktop, and other Model Context Protocol (MCP) clients to a Byline installation to discover, draft, revise, and publish content. It preserves Byline's existing document lifecycle and assigns orchestration across Byline and social services to the client application.

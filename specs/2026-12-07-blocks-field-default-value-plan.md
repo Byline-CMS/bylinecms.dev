@@ -6,6 +6,8 @@ summary: "Task-by-task plan for adding defaultValue to blocks fields, normalised
 
 # Default blocks for a blocks field — implementation plan
 
+**Current status — 2026-12-24:** Implemented and released in 7.1.0. The tasks below record the plan as written.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A `blocks` field can declare `defaultValue`, and a document created in the admin starts with those blocks, each with a durable `_id`.

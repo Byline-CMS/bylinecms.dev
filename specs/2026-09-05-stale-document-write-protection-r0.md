@@ -12,6 +12,8 @@ Companions:
 - [Approved specification](./2026-09-05-stale-document-write-protection-spec.md) defines the required behavior.
 - [Transactions](../docs/03-architecture/03-transactions.md) describes current ambient transaction limits.
 
+**Current status — 2026-12-24:** Historical checkpoint record. It describes the state of the work on the date it was written. Stale-document write protection was implemented in `d78548a5` and released in 5.0.0; the [implementation plan](./2026-09-05-stale-document-write-protection-plan.md) records the final state.
+
 Date: 2026-09-05
 
 Status: R0 passed on 2026-09-05. The user approved R0-1; R0-2 and R0-3 are closed with implementation obligations tracked. All signatures below are proposed contracts for implementation, not shipped APIs. No migration, application code, or database has changed in this stage.

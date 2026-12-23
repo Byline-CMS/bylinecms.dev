@@ -13,6 +13,8 @@ Companions:
 - [R0 decisions](./2026-09-05-stale-document-write-protection-r0.md) define transaction ownership and maintenance replacement requirements.
 - [R2 evidence](./2026-09-05-stale-document-write-protection-r2.md) covers coherent editable observations.
 
+**Current status — 2026-12-24:** Historical checkpoint record. It describes the state of the work on the date it was written. Stale-document write protection was implemented in `d78548a5` and released in 5.0.0; the [implementation plan](./2026-09-05-stale-document-write-protection-plan.md) records the final state.
+
 Task 5 is implemented. This is implementation evidence, not an R3a review verdict or release approval. Task 6 remains pending. The earlier R0, R1, and R2 review records are preserved.
 
 ## Implemented behavior

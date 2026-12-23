@@ -12,6 +12,8 @@ Companions:
 - [Search overview](../docs/06-search/index.md) — Phases 3 and 4 extend the search contract.
 - [Recurring tasks](../docs/11-scheduling/01-recurring-tasks.md) — Phase 5 builds on the scheduler.
 
+**Current status — 2026-12-24:** Living roadmap. Phases 0, 1 and 4 are released (v6.12.0 and v6.13.0). The native MCP server phase has not started. The planning order below is dated 23 November 2026.
+
 ## Purpose and ground rules
 
 A downstream research library is evaluating extraction and retrieval against a real corpus. Byline provides shared contracts and SQL providers. The host owns its collection policy and pilot evaluation.

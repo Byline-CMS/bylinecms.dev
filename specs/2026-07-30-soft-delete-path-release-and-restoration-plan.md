@@ -1,5 +1,7 @@
 # Soft-delete path release, restoration, and media retention — implementation plan
 
+**Current status — 2026-12-24:** Implemented. The work merged in pull request #71 and [issue #69](https://github.com/Byline-CMS/bylinecms.dev/issues/69) is closed. The "Draft for review" status below is the status at the time of writing.
+
 **Status:** Draft for review, revised after repository feedback
 
 **Date:** 2026-07-30

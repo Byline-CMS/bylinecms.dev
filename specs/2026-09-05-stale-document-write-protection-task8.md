@@ -12,6 +12,8 @@ Companions:
 - [Approved specification](./2026-09-05-stale-document-write-protection-spec.md) defines the concurrency contract.
 - [Task 7 evidence](./2026-09-05-stale-document-write-protection-task7.md) records the preceding enforcement checkpoint.
 
+**Current status — 2026-12-24:** Historical checkpoint record. It describes the state of the work on the date it was written. Stale-document write protection was implemented in `d78548a5` and released in 5.0.0; the [implementation plan](./2026-09-05-stale-document-write-protection-plan.md) records the final state.
+
 Task 8 is implemented and verified. This is implementation evidence, not an independent R4 pass. Task 9 still owns persistent editor state, recovery, structural notices and browser evidence.
 
 ## Changes

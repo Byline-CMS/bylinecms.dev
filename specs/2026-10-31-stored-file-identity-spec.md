@@ -13,6 +13,8 @@ Companions:
 - [File and media uploads](../docs/04-collections/06-file-media-uploads.md) — the present-state upload reference this work extends.
 - Issue #85 — the tracking issue. Issue #72 (media retention) is related only where it touches hashing.
 
+**Current status — 2026-12-24:** Implemented and released in v6.12.0. [Issue #85](https://github.com/Byline-CMS/bylinecms.dev/issues/85) records the close-out; [issue #108](https://github.com/Byline-CMS/bylinecms.dev/issues/108) tracks upload receipts.
+
 ## 1. Purpose
 
 A stored file in Byline is the original object an upload field writes to a

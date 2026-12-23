@@ -11,6 +11,8 @@ Companions:
 - [Specification](./2026-09-25-advertised-locale-visibility-spec.md) defines each contract named below.
 - [Implementation plan](./2026-09-25-advertised-locale-visibility-plan.md) defines the contract IDs, the phases, and the manual walkthrough.
 
+**Current status — 2026-12-24:** Historical test report for the branch named below. The work was released in v6.7.0 and [issue #102](https://github.com/Byline-CMS/bylinecms.dev/issues/102) is closed.
+
 This report maps each contract ID in the plan (R1–R7, then L1 through C3) to the tests and browser observations that verify it on branch `feat/advertised-locale-visibility`. Read it when you review the #102 implementation or need to find the test that pins a particular rule. Each checkpoint was reviewed by a second agent against a pinned snapshot. The red evidence cited for each checkpoint means the named tests failed when the checkpoint's source was reverted or a regression was injected.
 
 ## Commits

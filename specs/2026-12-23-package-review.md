@@ -216,7 +216,7 @@ Not done:
 
 - **CLI template drift.** Adding `bylineLayerOrder()` to the template `vite.config.ts` and moving the `nitro` pin were tried and reverted. The CLI recognizes earlier canonical configs by hash and replaces them; changing the template makes the current one a predecessor, which needs a new recorded hash, a test and a clean-install check. That is a CLI release task with its own verification. The docs importer drift is in the same group, and so is reviewing the 59 `unreviewed` templates.
 - **Remaining dead code.** The unused rich text and UI modules, the sample images, the unused type guards, the unused Gemini schema and the unreferenced admin translation keys. Some UI modules are shared with the sibling kit and need a decision on each side.
-- **Specs.** Status lines on older specs.
+- **Specs.** Done afterwards, on 24 December 2026. The count of about 45 came from a search that recognised one form of status line; most of those documents already stated their status in another form. The 25 that stated none, or stated one that had gone out of date, now carry a dated `Current status` line. Each was written from the changelogs, the issue tracker and the commit history, not from a re-review of the work.
 
 ### Phase 7. Sorting contracts and pagination
 

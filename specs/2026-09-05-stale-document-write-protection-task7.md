@@ -12,6 +12,8 @@ Companions:
 - [Approved specification](./2026-09-05-stale-document-write-protection-spec.md) defines the release contract.
 - [Task 6 evidence](./2026-09-05-stale-document-write-protection-task6.md) records the preceding R3a implementation.
 
+**Current status — 2026-12-24:** Historical checkpoint record. It describes the state of the work on the date it was written. Stale-document write protection was implemented in `d78548a5` and released in 5.0.0; the [implementation plan](./2026-09-05-stale-document-write-protection-plan.md) records the final state.
+
 Task 7 passed independent R3b review on 2026-09-05 with no blocking findings. The implementation plan records the independent verdict; this document preserves implementation evidence and does not claim release authorization.
 
 ## Implementation and coverage

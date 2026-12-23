@@ -15,6 +15,8 @@ Companions:
 - [Caching](../docs/05-reading-and-delivery/06-caching.md) describes the current application and HTTP cache boundaries.
 - [Indexing and reindexing](../docs/06-search/02-indexing-and-reindexing.md) describes public search projections.
 
+**Current status — 2026-12-24:** Implemented and released in v6.7.0. [Issue #102](https://github.com/Byline-CMS/bylinecms.dev/issues/102) is closed.
+
 Date: 2026-09-25. Status updated 2026-10-17: implemented. The [test report](./2026-09-25-advertised-locale-visibility-test-report.md) records the implementation commits, coverage, and browser observations for [issue #102](https://github.com/Byline-CMS/bylinecms.dev/issues/102). The original planning baseline was `1ac9287a`.
 
 This specification incorporates the comparison with the independent implementing agent's analysis and the user's decisions to accept cache parity with unpublish and potentially stale saved rich-text snapshots. The revised implementation plan and test report cover public `empty` reads, resolved-locale metadata, caching, and snapshot requirements. Current delivery behavior is documented in the companion developer references.

@@ -13,6 +13,8 @@ Companions:
 - [Path grammar](../docs/03-architecture/04-path-grammar.md)
 - [Default blocks specification](./2026-12-07-blocks-field-default-value-spec.md), the independent feature that ships first.
 
+**Current status — 2026-12-24:** Implemented and released in 7.1.0. See [blocks](../docs/04-collections/02-blocks.md#editorial-labels).
+
 Tony approved this design for planning on 7 December 2026. Section 5 records the choices he made.
 
 ## 1. Intent

@@ -14,6 +14,8 @@ Companions:
 - [Transactions](../docs/03-architecture/03-transactions.md) explains transaction ownership and savepoints.
 - [Testing](../docs/13-testing.md) describes the database test environments.
 
+**Current status — 2026-12-24:** Historical checkpoint record. It describes the state of the work on the date it was written. Stale-document write protection was implemented in `d78548a5` and released in 5.0.0; the [implementation plan](./2026-09-05-stale-document-write-protection-plan.md) records the final state.
+
 ## Review scope and status
 
 Tasks 2–3 are implemented and ready for R1 review. **The reviewer verdict is pending.** Task 4 has not started. The implementation is an uncommitted working-tree diff against `0cc70cbfcf6117dcc4b20818ed5f6bc229a8bdd4`; include untracked files when reviewing it.

@@ -11,6 +11,8 @@ Companions:
 - [Specification](./2026-12-05-storage-benchmark-refresh-spec.md) — revision 3. This plan argues from it.
 - Coordinated run `2026-12-05-storage-benchmark-refresh`. Claude Code implements and Codex reviews. Each task below ends at one checkpoint.
 
+**Current status — 2026-12-24:** Completed. The coordinated run named below closed on 5 December 2026. Deferred work is tracked in [#114](https://github.com/Byline-CMS/bylinecms.dev/issues/114), [#115](https://github.com/Byline-CMS/bylinecms.dev/issues/115) and [#116](https://github.com/Byline-CMS/bylinecms.dev/issues/116).
+
 ## Ground rules
 
 - **Scope rule.** Weigh everything at 20,000 documents or fewer (spec §1). The reviewer flags scope growth instead of asking for more.

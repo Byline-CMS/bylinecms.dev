@@ -12,6 +12,8 @@ Companions:
 - [Approved specification](./2026-09-05-stale-document-write-protection-spec.md)
 - [Task 10 evidence](./2026-09-05-stale-document-write-protection-task10.md)
 
+**Current status — 2026-12-24:** Historical checkpoint record. It describes the state of the work on the date it was written. Stale-document write protection was implemented in `d78548a5` and released in 5.0.0; the [implementation plan](./2026-09-05-stale-document-write-protection-plan.md) records the final state.
+
 Date: 2026-09-06. Tasks 10–11 are prepared for R5 review. R0 through
 R4 passed independent review. This record reports repository release readiness
 separately from authorization to publish packages or execute a production

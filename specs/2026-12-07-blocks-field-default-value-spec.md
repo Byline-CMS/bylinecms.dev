@@ -12,6 +12,8 @@ Companions:
 - [Fields](../docs/04-collections/01-fields.md)
 - [Editorial block labels specification](./2026-12-07-block-editorial-labels-spec.md), the independent follow-up feature.
 
+**Current status — 2026-12-24:** Implemented and released in 7.1.0.
+
 This is a short design for a small change. Tony approved it on 7 December 2026.
 
 ## 1. Intent

@@ -13,6 +13,8 @@ Companions:
 - [Task 5 evidence](./2026-09-05-stale-document-write-protection-task5.md) records the atomic save implementation and T5-1 correction.
 - [R0 decisions](./2026-09-05-stale-document-write-protection-r0.md) define transaction ownership and the media replacement.
 
+**Current status — 2026-12-24:** Historical checkpoint record. It describes the state of the work on the date it was written. Stale-document write protection was implemented in `d78548a5` and released in 5.0.0; the [implementation plan](./2026-09-05-stale-document-write-protection-plan.md) records the final state.
+
 Task 6 is implemented and verified; The reviewer resolved R3a-1/2/3 and closed T5-1. R3a passed independent review on 2026-09-05, including the deterministic R3a-4(a) storage-race correction below. The final verdict and carried items are recorded in the implementation plan. This note is implementation evidence, not an independent R3a verdict. R1-1 and R2-1 remain assigned to later tasks.
 
 ## Implementation and coverage

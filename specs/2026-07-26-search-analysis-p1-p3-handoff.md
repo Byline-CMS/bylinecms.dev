@@ -1,5 +1,7 @@
 # Search analysis P1–P3 handoff
 
+**Current status — 2026-12-24:** Historical handoff. Portable search analysis shipped in v4.9.0, so the "unreleased" wording below is out of date. The email pattern in P1 is bounded in the current `packages/search-analysis/src/identifiers.ts`; the other findings were not rechecked when this line was added.
+
 Review findings from PRs #60–#65 (portable search analysis), all merged to
 `develop` and **unreleased** — three pending changesets, so a fingerprint change
 costs nothing beyond a rebuild of the two owned installations.

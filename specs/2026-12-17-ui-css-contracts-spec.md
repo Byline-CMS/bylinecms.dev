@@ -14,6 +14,8 @@ Companions:
 - [CSS layer tests](../packages/ui/tests/css-layers.test.mjs)
 - [Popover stacking tests](../packages/ui/tests/popover-stacking.test.mjs)
 
+**Current status — 2026-12-24:** Implemented and released in v7.1.2. The follow-ups listed in section 6 remain open.
+
 ## 1. Scope and decision
 
 Use this specification to port the shared components from the sibling kit into
