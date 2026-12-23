@@ -45,3 +45,12 @@ export function useDrawer(): DrawerContextType {
   }
   return context
 }
+
+/**
+ * Per-drawer context. `headingId` is the id the drawer's dialog points
+ * `aria-labelledby` at; `Drawer.Header` puts it on the heading it finds among
+ * its children, which gives the dialog its accessible name. A reference that
+ * resolves to nothing is ignored by name computation, so a drawer with no
+ * header is no worse off than before.
+ */
+export const DrawerLabelContext = createContext<{ headingId?: string }>({})

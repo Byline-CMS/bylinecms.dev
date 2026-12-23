@@ -131,7 +131,9 @@ export function DatePicker({
   const [isOpen, setIsOpen] = useState(false)
   const [date, setDate] = useState<Date | null>(() => {
     if (initialValue) {
-      return initialValue
+      // A form can pass a serialized date at runtime, whatever the prop's
+      // type says. Everything below calls `Date` methods on this value.
+      return initialValue instanceof Date ? initialValue : new Date(initialValue)
     }
     if (initialValue == null && required === true) {
       return new Date()
@@ -202,11 +204,7 @@ export function DatePicker({
     const before = openedWith.current
     setIsOpen(false)
     if (before == null) return
-    // A form may pass the initial value as a date string at runtime, so the
-    // two are compared as instants rather than through `Date` methods.
-    const instant = (value: Date | null): number | null =>
-      value == null ? null : new Date(value).getTime()
-    const unchanged = before.time === time && instant(before.date) === instant(date)
+    const unchanged = before.time === time && before.date?.getTime() === date?.getTime()
     if (unchanged) return
     setDate(before.date)
     setTime(before.time)

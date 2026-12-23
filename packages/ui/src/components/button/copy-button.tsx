@@ -92,6 +92,9 @@ export function CopyButton({
             className
           )}
           onClick={handleCopied}
+          // The button holds only an icon, so it takes its name from the hover
+          // text unless the caller passes an `aria-label` of its own.
+          aria-label={hoverText}
           {...rest}
         >
           <svg

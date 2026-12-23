@@ -1,10 +1,13 @@
 'use client'
 
 import type * as React from 'react'
+import { useContext } from 'react'
 
 import cx from 'clsx'
 
+import { labelHeading } from '../../utils/label-heading.js'
 import { drawerClasses } from './drawer.classes.js'
+import { DrawerLabelContext } from './drawer-context'
 
 type DrawerHeaderIntrinsicProps = React.JSX.IntrinsicElements['div']
 export interface DrawerHeaderProps extends DrawerHeaderIntrinsicProps {
@@ -19,10 +22,11 @@ export const DrawerHeader = function DrawerHeader({
 }: DrawerHeaderProps & {
   ref?: React.RefObject<HTMLDivElement>
 }) {
+  const { headingId } = useContext(DrawerLabelContext)
   const classes = cx(drawerClasses.header, className)
   return (
     <div style={{ overflowWrap: 'anywhere' }} ref={ref} {...rest} className={classes}>
-      {children}
+      {headingId == null ? children : labelHeading(children, headingId)}
     </div>
   )
 }

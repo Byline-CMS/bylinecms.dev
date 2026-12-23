@@ -765,6 +765,9 @@ function TableCellActionMenuContainer({
           <button
             type="button"
             className="table-cell-action-button chevron-down"
+            aria-label="Table cell actions"
+            aria-haspopup="menu"
+            aria-expanded={isMenuOpen}
             onClick={(e) => {
               e.stopPropagation()
               setIsMenuOpen(!isMenuOpen)
