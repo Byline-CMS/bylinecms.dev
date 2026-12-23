@@ -1,6 +1,6 @@
 # Byline package review, 23 December 2026
 
-**Status:** Consolidated review and agreed work order, for triage. No implementation changes were made. Baseline `fe672e62` (7.1.3 plus one webapp fix).
+**Status:** Consolidated review and agreed work order. Phases 1 to 3 are implemented on `develop`; the table below and the outcome notes under each phase say what was done. Baseline `fe672e62` (7.1.3 plus one webapp fix).
 
 This document merges two independent reviews of all 27 packages. The first pass sampled implementation paths, tests and package contents, and ran the unit and database integration suites. The second pass assigned ten reviewers to package clusters and re-checked the first pass's claims. The work order in section 1 follows the first reviewer's sequencing of the combined findings.
 
@@ -22,7 +22,7 @@ Two security findings are recorded outside this repository and are only summariz
 |---|---|---|---|
 | 1 | Fix both security findings and coordinate disclosure | Immediate | Done, reviewed and approved (`fe672e62..46d69c55`) |
 | 2 | Fix confirmed correctness bugs | High | Done except four items that need a decision (see phase 2 outcome) |
-| 3 | Verify the outstanding browser findings and fix accessibility issues | High | Not started |
+| 3 | Verify the outstanding browser findings and fix accessibility issues | High | Done (see phase 3 outcome) |
 | 4 | Correct documentation | High | Not started |
 | 5 | Remove the database adapters' dependency on admin | Medium | Not started |
 | 6 | Clean published packages, build output, dead code and CLI template drift | Medium | Not started |
@@ -104,6 +104,32 @@ The adapters' own `locale = 'en'` parameter defaults in `getDocumentById`, `getD
 - **The drawer has no accessible name** and no prop to set one; Modal already solves this. The table cell menu trigger and the copy button are icon-only with no name. Reported.
 
 Use `aria-label`, assert names by role in component tests, and add every new admin key to all bundled locales.
+
+#### Phase 3 outcome
+
+Each browser finding was reproduced in Chrome against the reference application before it was changed, and checked again afterwards. There is no automated browser suite, so these checks were manual.
+
+| Finding | Result in the browser | Fix |
+|---|---|---|
+| Required rich text passes when cleared | Confirmed. An untouched empty field was caught; a field that was filled, saved and then cleared saved successfully. | Core's required check treats a rich text document with no content as missing. |
+| Consent-gated analytics script never runs | Confirmed. A script that React creates in the browser is added to the page and never fetched. | The component renders the script only on the server and adds it to the document itself on a client mount. The agent keeps its state per document, so a second evaluation neither installs twice nor recounts the page. |
+| Coded errors after client-side navigation | Confirmed. A missing document showed the unexpected error screen after client-side navigation and the not-found page on a full load. | The document read and the route error screen test the error's code, through one helper, on both sides of the transport. |
+| Save disabled after a mount-time write | Not reproduced in the reference application, which has no field that writes while mounting. | Fixed from the code: the form chrome reads its change state through `useFormMeta`. Save was checked to enable and disable correctly afterwards. |
+| DatePicker "Cancel" does not cancel | Confirmed. | Cancel reports the value the picker opened with. The picker can show an error state. A serialized initial value is converted to a date; without that, picking a time before a day threw. |
+| Misspelt `aria-label` on eleven icon buttons | Confirmed. | Corrected, with translated labels in all eight locales for the admin ones. |
+| Block-type picker not keyboard operable | Confirmed. | The cards are buttons with a tab stop and respond to Enter and Space. |
+| Document actions trigger unnamed; hidden `no action` buttons | Confirmed. | The trigger is named. The eleven hidden buttons are removed; initial focus goes to the close or cancel control. |
+| Drawer, table cell menu trigger and copy button unnamed | Confirmed from the code; the table trigger was checked in the browser. | The drawer is named by its header's heading or by an `ariaLabel` prop. The other two carry labels. |
+
+The phase 2 rich text fixes were also checked in the browser: the link shortcut, the table size dialog rejecting a fractional count, and inserting as many rows as are selected.
+
+Not done, and worth a follow-up:
+
+- The shared confirm modal suggested above was not built. Each dialog was corrected where it stands.
+- The rich text editor's own labels are English only. That includes the table cell menu trigger and the four modal close buttons corrected here.
+- Cancelling the link dialog that the link shortcut opens leaves a link with an empty address on the selected text. Observed, not changed.
+- The style rules for the removed hidden buttons remain in four CSS modules.
+- The inline code tooltip was not checked in the browser, and no check was made in Firefox or Safari.
 
 ### Phase 4. Documentation
 
