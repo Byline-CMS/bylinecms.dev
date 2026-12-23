@@ -193,20 +193,36 @@
       "reference": "apps/webapp/byline/scripts/generate-types.ts"
     },
     "byline-examples/scripts/import-docs.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/scripts/import-docs.ts"
     },
+    "byline-examples/scripts/lib/build-doc-payload.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/lib/build-doc-payload.ts"
+    },
     "byline-examples/scripts/lib/frontmatter.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/scripts/lib/frontmatter.ts"
     },
+    "byline-examples/scripts/lib/import-docs-cli.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/lib/import-docs-cli.ts"
+    },
+    "byline-examples/scripts/lib/import-docs-tree.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/lib/import-docs-tree.ts"
+    },
     "byline-examples/scripts/lib/mdast-to-lexical.test.node.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/scripts/lib/mdast-to-lexical.test.node.ts"
     },
     "byline-examples/scripts/lib/mdast-to-lexical.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/scripts/lib/mdast-to-lexical.ts"
+    },
+    "byline-examples/scripts/lib/media-ingest.ts": {
+      "status": "exact",
+      "reference": "apps/webapp/byline/scripts/lib/media-ingest.ts"
     },
     "byline-examples/scripts/lib/parse-markdown.ts": {
       "status": "exact",
@@ -217,15 +233,15 @@
       "reference": "apps/webapp/byline/scripts/lib/rewrite-doc-links.ts"
     },
     "byline-examples/scripts/lib/strip-leading-h1.test.node.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/scripts/lib/strip-leading-h1.test.node.ts"
     },
     "byline-examples/scripts/lib/strip-leading-h1.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/scripts/lib/strip-leading-h1.ts"
     },
     "byline-examples/scripts/lib/walk-document-status.ts": {
-      "status": "unreviewed",
+      "status": "exact",
       "reference": "apps/webapp/byline/scripts/lib/walk-document-status.ts"
     },
     "byline-examples/scripts/regenerate-media-operation.ts": {

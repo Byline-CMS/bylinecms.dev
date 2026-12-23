@@ -13,6 +13,12 @@ import { walkToStatus } from './lib/walk-document-status.js'
 // pnpm tsx byline/scripts/import-docs.ts ../../docs/**/*.md --verbose
 // pnpm tsx byline/scripts/import-docs.ts '../../docs/*.md' --dry-run --verbose
 // pnpm tsx byline/scripts/import-docs.ts ../../docs/**/*.md
+// pnpm tsx byline/scripts/import-docs.ts ../../docs/**/*.md --tree
+//
+// Run tests...
+//
+// pnpm vitest run --mode=node byline/scripts/lib/
+
 /**
  * Import markdown files into the `docs` collection.
  *
@@ -27,10 +33,15 @@ import { walkToStatus } from './lib/walk-document-status.js'
  *      tree-aware `/docs/<ancestor-path>/<imported-path>` URL using a
  *      sourcePath→publicPath map built from a frontmatter pre-pass.
  *      Targets outside the batch are stripped to plain text.
- *   4. Convert mdast → Lexical SerializedEditorState.
+ *   4. Ingest every referenced markdown image into the `media` collection
+ *      (downloading remote URLs first), deduped on a filename-derived media
+ *      path, then convert mdast → Lexical SerializedEditorState — images
+ *      become full-width `inline-image` nodes (see lib/media-ingest.ts).
  *   5. Resolve `featureImage` (a `media` path) to a relation envelope.
- *   6. `findByPath` to decide create vs update. On update, status and
- *      publishedOn are preserved — editorial state in Byline wins.
+ *   6. `findByPath` to decide create vs update. A live occupant is updated;
+ *      when none exists, a new logical document is created even if deleted
+ *      tombstones retain the path. On update, status and publishedOn are
+ *      preserved — editorial state in Byline wins.
  *
  * Flags:
  *   --dry-run     Parse + log, no DB writes.
@@ -53,48 +64,39 @@ import '../server.config.js'
 
 import { readFileSync } from 'node:fs'
 import { glob } from 'node:fs/promises'
-import { basename, dirname, join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 
-import { createSuperAdminContext } from '@byline/auth'
-import { type BylineClient, type CollectionHandle, createBylineClient } from '@byline/client'
-import { getCollectionDefinition, getServerConfig, slugify } from '@byline/core'
+import { createSuperAdminContext, type RequestContext } from '@byline/auth'
+import { type CollectionHandle, createBylineClient } from '@byline/client'
+import {
+  getCollectionDefinition,
+  getDocumentFieldValidationDetails,
+  getServerConfig,
+  slugify,
+} from '@byline/core'
 
+import {
+  buildDocPayload,
+  carryForwardPublishedOn,
+  type ResolvedFeatureImage,
+} from './lib/build-doc-payload.js'
 import { type DocFrontmatter, parseDocFile } from './lib/frontmatter.js'
+import {
+  exitImportDocsWithFailure,
+  type ImportDocsFlags,
+  parseImportDocsFlags,
+} from './lib/import-docs-cli.js'
+import { buildCanonicalSourcePathMap, placeTreeFromDirectories } from './lib/import-docs-tree.js'
 import { type MdastToLexicalWarning, mdastToLexical } from './lib/mdast-to-lexical.js'
+import { ingestImages, type MediaIngestWarning } from './lib/media-ingest.js'
 import { parseBodyToMdast } from './lib/parse-markdown.js'
 import { type DocLinkRewriteWarning, rewriteDocLinks } from './lib/rewrite-doc-links.js'
 import { stripLeadingH1IfMatches } from './lib/strip-leading-h1.js'
-import type { DocsFields } from '@byline/generated-types'
 
 const DOCS_COLLECTION = 'docs'
 const MEDIA_COLLECTION = 'media'
 const DOCS_URL_PREFIX = '/docs'
 const DEFAULT_IMPORT_STATUS = 'published'
-
-type AppBylineClient = BylineClient
-type DocsHandle = CollectionHandle<DocsFields>
-
-interface Flags {
-  dryRun: boolean
-  verbose: boolean
-  tree: boolean
-  patterns: string[]
-}
-
-function parseFlags(argv: string[]): Flags {
-  const flags: Flags = { dryRun: false, verbose: false, tree: false, patterns: [] }
-  for (const arg of argv) {
-    if (arg === '--dry-run') flags.dryRun = true
-    else if (arg === '--verbose') flags.verbose = true
-    else if (arg === '--tree') flags.tree = true
-    else if (arg.startsWith('--')) throw new Error(`unknown flag: ${arg}`)
-    else flags.patterns.push(arg)
-  }
-  if (flags.patterns.length === 0) {
-    throw new Error('import-docs: provide at least one file path or glob (e.g. "docs/**/*.md")')
-  }
-  return flags
-}
 
 async function expandPatterns(patterns: string[]): Promise<string[]> {
   const out = new Set<string>()
@@ -130,13 +132,16 @@ function logLinkWarnings(filePath: string, warnings: DocLinkRewriteWarning[]): v
   }
 }
 
-interface ResolvedFeatureImage {
-  targetCollectionId: string
-  targetDocumentId: string
+function logMediaWarnings(filePath: string, warnings: MediaIngestWarning[]): void {
+  if (warnings.length === 0) return
+  console.warn(`  - ${warnings.length} media warning(s) for ${filePath}:`)
+  for (const w of warnings) {
+    console.warn(`      [${w.kind}] ${w.detail}`)
+  }
 }
 
 async function resolveFeatureImage(
-  client: AppBylineClient,
+  client: ReturnType<typeof createBylineClient>,
   path: string
 ): Promise<ResolvedFeatureImage | null> {
   const mediaCollectionId = await client.resolveCollectionId(MEDIA_COLLECTION)
@@ -148,45 +153,10 @@ async function resolveFeatureImage(
   return { targetCollectionId: mediaCollectionId, targetDocumentId: doc.id }
 }
 
-interface BuildPayloadArgs {
-  frontmatter: DocFrontmatter
-  lexicalState: unknown
-  featureImage: ResolvedFeatureImage | null
-}
-
-function buildDocPayload({
-  frontmatter,
-  lexicalState,
-  featureImage,
-}: BuildPayloadArgs): Record<string, unknown> {
-  const payload: Record<string, unknown> = {
-    title: frontmatter.title,
-    content: [
-      {
-        _type: 'richTextBlock',
-        richText: lexicalState,
-        constrainedWidth: frontmatter.constrainedWidth ?? true,
-      },
-    ],
-  }
-  if (frontmatter.summary !== undefined) payload.summary = frontmatter.summary
-  if (frontmatter.publishedOn !== undefined) payload.publishedOn = frontmatter.publishedOn
-  if (featureImage) payload.featureImage = featureImage
-  return payload
-}
-
 function derivePath(frontmatter: DocFrontmatter, locale: string): string {
   if (frontmatter.path) return frontmatter.path
   return slugify(frontmatter.title, { locale, collectionPath: DOCS_COLLECTION })
 }
-
-/**
- * Walk a document's status forward to `targetStatus`. The workflow only
- * permits ±1 step transitions, so jumping draft → published has to step
- * through any intermediate statuses (e.g. needs_review). No-op when the
- * workflow doesn't include the target or when already at/past it.
- */
-
 
 interface ProcessResult {
   filePath: string
@@ -214,34 +184,16 @@ function buildSourcePathMap(files: string[], defaultLocale: string): Map<string,
       // Skip — pass 2 will surface the parse error against this file.
     }
   }
-
-  const documentByFile = new Map(documents.map((document) => [document.filePath, document]))
-  const canonicalByFile = new Map<string, string>()
-  const resolveCanonicalPath = (document: (typeof documents)[number]): string => {
-    const cached = canonicalByFile.get(document.filePath)
-    if (cached != null) return cached
-    const [markdownIndex, longMarkdownIndex] = parentIndexFiles(document.filePath)
-    const parent =
-      documentByFile.get(markdownIndex) ?? documentByFile.get(longMarkdownIndex) ?? null
-    const ownPath = document.path.replace(/^\/+|\/+$/g, '')
-    const canonicalPath =
-      parent != null && parent.filePath !== document.filePath
-        ? `${resolveCanonicalPath(parent)}/${ownPath}`
-        : ownPath
-    canonicalByFile.set(document.filePath, canonicalPath)
-    return canonicalPath
-  }
-
-  for (const document of documents) resolveCanonicalPath(document)
-  return canonicalByFile
+  return buildCanonicalSourcePathMap(documents)
 }
 
 async function processFile(
   filePath: string,
-  client: AppBylineClient,
-  handle: DocsHandle,
-  flags: Flags,
-  pathMap: Map<string, string>
+  client: ReturnType<typeof createBylineClient>,
+  handle: CollectionHandle,
+  flags: ImportDocsFlags,
+  pathMap: Map<string, string>,
+  requestContext: RequestContext
 ): Promise<ProcessResult> {
   const source = readFileSync(filePath, 'utf8')
   const parsed = parseDocFile(source, filePath)
@@ -257,7 +209,27 @@ async function processFile(
     ? linkWarnings
     : linkWarnings.filter((warning) => warning.kind !== 'rewritten-doc-link')
   logLinkWarnings(filePath, visibleLinkWarnings)
-  const { state, warnings } = mdastToLexical(mdast)
+
+  // Pre-pass: every markdown image referenced by this document is ensured
+  // to exist in the `media` collection before conversion, because the
+  // converter is pure and synchronous while ingestion is neither. The
+  // resulting URL → relation-envelope map is what lets it emit inline-image
+  // nodes instead of dropping them.
+  const media = await ingestImages({
+    root: mdast,
+    sourceFilePath: filePath,
+    client,
+    requestContext,
+    dryRun: flags.dryRun,
+  })
+  logMediaWarnings(filePath, media.warnings)
+  if (media.created > 0 || media.reused > 0) {
+    console.log(
+      `  - media: ${media.created} ingested, ${media.reused} reused from '${MEDIA_COLLECTION}'`
+    )
+  }
+
+  const { state, warnings } = mdastToLexical(mdast, { images: media.images })
   if (flags.verbose) logWarnings(filePath, warnings)
 
   const featureImage = parsed.frontmatter.featureImage
@@ -287,6 +259,9 @@ async function processFile(
   // afterwards; `create` accepts an initial status directly.
   const desiredStatus = parsed.frontmatter.status ?? DEFAULT_IMPORT_STATUS
   const definition = getCollectionDefinition(DOCS_COLLECTION)
+  if (definition == null) {
+    throw new Error(`import-docs: collection '${DOCS_COLLECTION}' is not registered`)
+  }
   const workflowStatuses = definition?.workflow?.statuses ?? []
   const defaultStatus = workflowStatuses[0]?.name ?? 'draft'
 
@@ -296,25 +271,44 @@ async function processFile(
     _bypassBeforeRead: true,
   })
 
-  const existing = selected == null ? null : await handle.findByIdForEdit(selected.id, { locale, _bypassBeforeRead: true })
-  if (selected != null && existing == null) throw new Error('Import target is no longer available; rerun the import.')
+  const existing =
+    selected == null
+      ? null
+      : await handle.findByIdForEdit(selected.id, { locale, _bypassBeforeRead: true })
+  if (selected != null && existing == null)
+    throw new Error('Import target is no longer available; rerun the import.')
 
-  if (existing) {
-    // Don't clobber publishedOn if Byline already has one.
-    if (existing.fields?.publishedOn) {
-      delete payload.publishedOn
-    }
-    const result = await handle.update(existing.id, payload, {
-      expectedRevision: existing.revision,
+  const updateExisting = async (document: NonNullable<typeof existing>): Promise<ProcessResult> => {
+    // Editorial state wins: keep the publication date Byline already holds.
+    carryForwardPublishedOn(payload, document)
+    const result = await handle.update(document.id, payload, {
+      expectedRevision: document.revision,
       locale,
       // Advertise the imported locale (editorial available-locales set), merged
       // with whatever is already advertised so a later-locale re-import doesn't
       // clobber an earlier one. The public set is still gated by the version
       // completeness ledger (intersection). See docs/08-internationalization/index.md.
-      availableLocales: [...new Set([...(existing.availableLocales ?? []), locale])],
+      availableLocales: [...new Set([...(document.availableLocales ?? []), locale])],
     })
-    const revision = await walkToStatus(handle, result.documentId, workflowStatuses, defaultStatus, desiredStatus, result.revision)
-    return { filePath, action: 'updated', documentId: result.documentId, revision, path: docPath }
+    const revision = await walkToStatus(
+      handle,
+      result.documentId,
+      workflowStatuses,
+      defaultStatus,
+      desiredStatus,
+      result.revision
+    )
+    return {
+      filePath,
+      action: 'updated',
+      documentId: result.documentId,
+      revision,
+      path: docPath,
+    }
+  }
+
+  if (existing) {
+    return updateExisting(existing)
   }
 
   const result = await handle.create(payload, {
@@ -325,81 +319,17 @@ async function processFile(
     // intersection of this editorial set with the completeness ledger.
     availableLocales: [locale],
   })
-  return { filePath, action: 'created', documentId: result.documentId, revision: result.revision, path: docPath }
-}
-
-/**
- * Resolve the source file of a node's parent under the "folder + index.md"
- * convention: a flat `D/leaf.md` is a child of `D/index.md`; a `D/index.md` (a
- * node that owns a folder) is a child of the grandparent's index,
- * `dirname(D)/index.md`. The returned path may not exist (e.g. the docs root
- * has no `index.md`); the caller treats a miss as "this node is a root".
- */
-function parentIndexFiles(filePath: string): [string, string] {
-  const dir = dirname(filePath)
-  const base = basename(filePath)
-  const isIndex = base === 'index.md' || base === 'index.markdown'
-  const parentDir = isIndex ? dirname(dir) : dir
-  return [join(parentDir, 'index.md'), join(parentDir, 'index.markdown')]
-}
-
-/**
- * Build the document tree from the source directory layout, after every file
- * has been imported (so all parent documents exist). A node's parent is the
- * `index.md` or `index.markdown` resolved by {@link parentIndexFiles}; a node whose parent index is
- * not in the batch is a root. Structure is filesystem-derived (not name-matched
- * to paths), so directory names are free and `NN-` prefixes only affect order.
- *
- * Siblings are appended after the previous sibling in their group so they get
- * distinct, monotonically-increasing per-parent keys (placing with no
- * neighbours would mint the same first key for every sibling). Files are
- * processed in sorted order, so prefix order carries straight through.
- */
-async function placeTreeFromDirectories(
-  handle: DocsHandle,
-  results: ProcessResult[]
-): Promise<void> {
-  const placeable = results.filter(
-    (r): r is ProcessResult & { documentId: string } => r.documentId != null
-  )
-  // Index nodes by source file so a child resolves its parent's `index.md`
-  // structurally (by path on disk), not by matching directory names to slugs.
-  const idByFile = new Map(placeable.map((r) => [r.filePath, r.documentId]))
-
-  const ROOT_GROUP = '__root__'
-  const lastSiblingByGroup = new Map<string, string>()
-
-  let rooted = 0
-  let placed = 0
-  let failed = 0
-  for (const r of placeable) {
-    const [markdownIndex, longMarkdownIndex] = parentIndexFiles(r.filePath)
-    const parentId = idByFile.get(markdownIndex) ?? idByFile.get(longMarkdownIndex)
-    const parentDocumentId = parentId != null && parentId !== r.documentId ? parentId : null
-    const groupKey = parentDocumentId ?? ROOT_GROUP
-    const beforeDocumentId = lastSiblingByGroup.get(groupKey) ?? null
-    try {
-      if (r.revision == null) throw new Error('Imported document has no observed revision')
-      await handle.placeTreeNode(r.documentId, { expectedRevision: r.revision, parentDocumentId, beforeDocumentId })
-      lastSiblingByGroup.set(groupKey, r.documentId)
-      if (parentDocumentId != null) {
-        placed += 1
-        console.log(`  ↳ placed   ${r.path}  under  ${basename(dirname(r.filePath))}`)
-      } else {
-        rooted += 1
-      }
-    } catch (err) {
-      failed += 1
-      console.error(`  ✗ tree     ${r.path}: ${err instanceof Error ? err.message : err}`)
-    }
+  return {
+    filePath,
+    action: 'created',
+    documentId: result.documentId,
+    revision: result.revision,
+    path: docPath,
   }
-  console.log(
-    `import-docs: tree — ${rooted} root(s), ${placed} child placement(s), ${failed} failed.`
-  )
 }
 
 async function run(): Promise<void> {
-  const flags = parseFlags(process.argv.slice(2))
+  const flags = parseImportDocsFlags(process.argv.slice(2))
   const files = await expandPatterns(flags.patterns)
   if (files.length === 0) {
     console.error('import-docs: no .md files matched the provided patterns.')
@@ -425,7 +355,7 @@ async function run(): Promise<void> {
 
   for (const file of files) {
     try {
-      const result = await processFile(file, client, handle, flags, pathMap)
+      const result = await processFile(file, client, handle, flags, pathMap, requestContext)
       results.push(result)
       if (result.action === 'created') created += 1
       else if (result.action === 'updated') updated += 1
@@ -435,6 +365,11 @@ async function run(): Promise<void> {
       failed += 1
       console.error(`  ✗ failed   ${file}`)
       console.error(err instanceof Error ? `      ${err.message}` : err)
+      // A field-validation refusal names the offending fields in its details;
+      // the message alone ('Some document fields are invalid.') does not.
+      for (const issue of getDocumentFieldValidationDetails(err)?.issues ?? []) {
+        console.error(`      [${issue.kind}] ${issue.field}: ${issue.message}`)
+      }
     }
   }
 
@@ -458,7 +393,8 @@ async function run(): Promise<void> {
 run()
   .then(() => process.exit(0))
   .catch((err) => {
-    console.error('import-docs: fatal error')
-    console.error(err)
-    process.exit(1)
+    exitImportDocsWithFailure(err, {
+      error: (value) => console.error(value),
+      exit: (code) => process.exit(code),
+    })
   })
