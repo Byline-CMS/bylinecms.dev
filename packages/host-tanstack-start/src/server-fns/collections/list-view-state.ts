@@ -82,22 +82,43 @@ export function defaultSortFieldNames(fields: Array<{ name?: string }>): string[
 export function resolveConfiguredSort(
   adminConfig: Pick<CollectionAdminConfig, 'defaultSort'> | null,
   requested: { order?: unknown; desc?: unknown } | null | undefined,
-  allowedFields: string[]
+  allowedFields: string[],
+  isSortable: (name: string) => boolean = () => true
 ): { order: string; desc: boolean } | undefined {
+  // Boot validation accepts any top-level field name as a default sort,
+  // including a group, array or blocks field that storage cannot order by.
+  // Such a default is dropped here, on a warm and a cold server alike, so it
+  // can neither show a sort the list is not using nor fail the read under
+  // strict query validation.
   if (adminConfig?.defaultSort != null) {
-    return {
-      order: String(adminConfig.defaultSort.field),
-      desc: adminConfig.defaultSort.direction === 'desc',
-    }
+    const order = String(adminConfig.defaultSort.field)
+    if (!isSortable(order)) return undefined
+    return { order, desc: adminConfig.defaultSort.direction === 'desc' }
   }
   if (
     requested != null &&
     typeof requested.order === 'string' &&
-    allowedFields.includes(requested.order)
+    allowedFields.includes(requested.order) &&
+    isSortable(requested.order)
   ) {
     return { order: requested.order, desc: requested.desc === true }
   }
   return undefined
+}
+
+/**
+ * The list params with an unusable sort removed. A URL can name anything; an
+ * order the collection cannot sort by is discarded here, with its direction,
+ * so an outdated or hand-edited link falls through to the stored preference
+ * and the configured default. The list read applies this before it decides
+ * whether to load the stored preference: a discarded order counts as absent.
+ */
+export function usableListParams<T extends { order?: string; desc?: boolean }>(
+  params: T,
+  isSortable: (name: string) => boolean
+): T {
+  if (params.order == null || isSortable(params.order)) return params
+  return { ...params, order: undefined, desc: undefined }
 }
 
 export interface ListViewPreferenceValue {
@@ -112,11 +133,6 @@ export interface ResolveListViewStateInput {
   orderable: boolean
   /** Field names valid as a sort column (collection fields + system columns). */
   sortableFields: string[]
-  /**
-   * Whether the collection can sort by a name taken from the URL. Omitted in
-   * tests that do not exercise it, in which case every name is accepted.
-   */
-  isSortable?: (name: string) => boolean
   configuredSort?: { order: string; desc: boolean }
 }
 
@@ -148,12 +164,9 @@ export function resolveListViewState(input: ResolveListViewStateInput): Resolved
   // inline code: an omitted `desc` alongside an explicit `order` sorts
   // descending, and the meta echo passes the raw param values through.
   //
-  // A URL can name anything. An order the collection cannot sort by is
-  // ignored here, so an outdated or hand-edited link falls through to the
-  // stored preference and the configured default. Without this the read
-  // would order by creation time while the header showed the bogus column,
-  // and under strict query validation it would fail.
-  if (params.order && (input.isSortable == null || input.isSortable(params.order))) {
+  // The caller passes params through `usableListParams` first, so an order
+  // the collection cannot sort by never reaches this point.
+  if (params.order) {
     return {
       pageSize,
       sort: { [params.order]: params.desc === false ? 'asc' : 'desc' },

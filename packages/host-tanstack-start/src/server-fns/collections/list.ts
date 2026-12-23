@@ -33,6 +33,7 @@ import {
   resolveConfiguredSort,
   resolveListViewState,
   sortableFieldNames,
+  usableListParams,
 } from './list-view-state.js'
 import { serialise } from './utils'
 import type { ListViewPreferenceValue } from './list-view-state.js'
@@ -103,21 +104,30 @@ export const getCollectionDocuments = createServerFn({ method: 'GET' })
     // `defaultSort` → the storage fallback (`created_at desc`). The
     // effective sort is echoed through `meta.order`/`meta.desc` below so
     // the list header renders the right indicator on a params-less landing.
+    const isSortable = (name: string) => isSortableName(config.definition, name)
     const configuredSort =
       config.definition.orderable === true
         ? undefined
         : resolveConfiguredSort(
             getCollectionAdminConfig(path),
             params.default_sort,
-            defaultSortFieldNames(config.definition.fields)
+            defaultSortFieldNames(config.definition.fields),
+            isSortable
           )
+
+    // A URL sort the collection cannot sort by is discarded before anything
+    // else looks at it, so it counts as absent below.
+    const listParams = usableListParams(
+      { page_size: params.page_size, order: params.order, desc: params.desc },
+      isSortable
+    )
 
     // Per-user preference — read only when it could matter (some param
     // absent). Failures (headless context, unauthenticated preview, DB
     // hiccup) log and fall through: preferences can never break the list.
     let preference: ListViewPreferenceValue | null = null
     const adminStore = bylineCore().adminStore
-    if (adminStore != null && (params.page_size == null || params.order == null)) {
+    if (adminStore != null && (listParams.page_size == null || listParams.order == null)) {
       try {
         const context = await getAdminRequestContext()
         const res = await getPreferenceCommand(
@@ -135,11 +145,10 @@ export const getCollectionDocuments = createServerFn({ method: 'GET' })
     }
 
     const viewState = resolveListViewState({
-      params: { page_size: params.page_size, order: params.order, desc: params.desc },
+      params: listParams,
       preference,
       orderable: config.definition.orderable === true,
       sortableFields: sortableFieldNames(config.definition.fields),
-      isSortable: (name) => isSortableName(config.definition, name),
       configuredSort,
     })
     const pageSize = viewState.pageSize

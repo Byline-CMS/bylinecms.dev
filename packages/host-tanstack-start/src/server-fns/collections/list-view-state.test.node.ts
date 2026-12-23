@@ -13,6 +13,7 @@ import {
   resolveConfiguredSort,
   resolveListViewState,
   sortableFieldNames,
+  usableListParams,
 } from './list-view-state.js'
 
 const base = {
@@ -43,30 +44,40 @@ describe('resolveListViewState', () => {
     })
   })
 
-  it('ignores a URL order the collection cannot sort by and falls through', () => {
+  describe('a URL order the collection cannot sort by', () => {
     const isSortable = (name: string) => name === 'title' || name === 'summary'
-    const result = resolveListViewState({
-      ...base,
-      isSortable,
-      params: { order: 'no-such-field', desc: false },
-      preference: { order: 'summary', desc: true },
-    })
-    expect(result).toEqual({
-      pageSize: 15,
-      sort: { summary: 'desc' },
-      metaOrder: 'summary',
-      metaDesc: true,
+
+    it('is discarded with its direction, and a usable one is kept', () => {
+      expect(usableListParams({ page_size: 20, order: 'path', desc: false }, isSortable)).toEqual({
+        page_size: 20,
+        order: undefined,
+        desc: undefined,
+      })
+      const usable = { page_size: 20, order: 'title', desc: false }
+      expect(usableListParams(usable, isSortable)).toBe(usable)
+      expect(usableListParams({ page_size: 20 }, isSortable)).toEqual({ page_size: 20 })
     })
 
-    // With nothing to fall through to, the read gets no sort at all.
-    expect(resolveListViewState({ ...base, isSortable, params: { order: 'path' } })).toEqual({
-      pageSize: 15,
+    // The list read loads the stored preference only when a param is absent.
+    // With a page size and an unusable order both in the URL, the order must
+    // count as absent so the preference is loaded and applied.
+    it('counts as absent, so the stored preference is loaded and wins over the configured default', () => {
+      const params = usableListParams({ page_size: 20, order: 'path' }, isSortable)
+      expect(params.page_size == null || params.order == null).toBe(true)
+      expect(
+        resolveListViewState({
+          ...base,
+          params,
+          preference: { order: 'title', desc: false },
+          configuredSort: { order: 'createdAt', desc: true },
+        })
+      ).toEqual({ pageSize: 20, sort: { title: 'asc' }, metaOrder: 'title', metaDesc: false })
     })
 
-    // A sortable URL order still wins.
-    expect(
-      resolveListViewState({ ...base, isSortable, params: { order: 'title', desc: false } }).sort
-    ).toEqual({ title: 'asc' })
+    it('falls through to no sort when nothing else is set', () => {
+      const params = usableListParams({ order: 'no-such-field' }, isSortable)
+      expect(resolveListViewState({ ...base, params })).toEqual({ pageSize: 15 })
+    })
   })
 
   it('preserves the pre-existing "omitted desc means descending" param semantics', () => {
@@ -189,6 +200,38 @@ describe('resolveConfiguredSort', () => {
       order: 'title',
       desc: false,
     })
+  })
+
+  // Boot validation accepts any top-level field as a default sort, so a
+  // group, array or blocks field can be configured. Storage cannot order by
+  // one, and strict query validation would refuse it.
+  it('drops a configured default the collection cannot sort by, warm and cold', () => {
+    const isSortable = (name: string) => name !== 'content'
+    const withStructure = defaultSortFieldNames([{ name: 'title' }, { name: 'content' }])
+    expect(withStructure).toContain('content')
+
+    const warm = resolveConfiguredSort(
+      { defaultSort: { field: 'content', direction: 'asc' } },
+      null,
+      withStructure,
+      isSortable
+    )
+    const cold = resolveConfiguredSort(
+      null,
+      { order: 'content', desc: false },
+      withStructure,
+      isSortable
+    )
+    expect(warm).toBeUndefined()
+    expect(cold).toBeUndefined()
+
+    // A sortable default is unaffected.
+    expect(
+      resolveConfiguredSort({ defaultSort: { field: 'title' } }, null, withStructure, isSortable)
+    ).toEqual({ order: 'title', desc: false })
+    expect(
+      resolveConfiguredSort(null, { order: 'title', desc: true }, withStructure, isSortable)
+    ).toEqual({ order: 'title', desc: true })
   })
 
   it('ignores a loader-sent default of path, which boot validation rejects', () => {
