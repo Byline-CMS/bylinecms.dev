@@ -67,10 +67,13 @@ Fixed and committed on `develop`, each with regression tests: the SQL `LIKE` esc
 
 Compatibility notes from these fixes:
 
-- Analytics rows written after this change store decoded paths. Rows written before it stay percent-encoded, so one non-Latin page appears under two strings across the upgrade. There is no backfill.
+- Analytics rows written after this change store decoded paths. Rows written before it stay percent-encoded, so one non-Latin page appears under two strings across the upgrade. The daily aggregates built before the upgrade keep the encoded form too, so a report that spans the upgrade shows such a page as two entries with split counts. There is no backfill.
 - `AI_DEFAULT_PROVIDER` with an invalid value now disables the assistant and logs why, where it used to fall back on one path and throw on the other.
 - With `minimumShouldMatch`, the MySQL search provider now also applies the query's operator, as the PostgreSQL provider does.
 - `byline setup` and `byline doctor` now treat `KEY=""` and `KEY= # comment` as missing, the same as the env phase.
+- A key declared more than once in an env file is read by its last declaration, as it is when the file is loaded.
+- The AI assistant's failure log records the error's class name, status, code and request id. It never records the provider's message.
+- Both SQL adapters use the installation's default content locale for `getDocumentById`, `getDocumentByPath` and `findDocuments` when the caller names no locale. On an installation whose default is not `en`, a direct adapter read that named no locale used to return English.
 
 Left unchanged, because each is a contract decision rather than a defect with one obvious fix:
 
