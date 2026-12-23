@@ -357,6 +357,7 @@ export function DocumentActions({
           <DropdownComponent.Root>
             <DropdownComponent.Trigger
               disabled={disabled}
+              aria-label={t('documentActions.triggerAriaLabel')}
               render={<IconButton variant="text" intent="noeffect" size="sm" />}
             >
               <EllipsisIcon
@@ -494,7 +495,7 @@ export function DocumentActions({
               {t('documentActions.delete.title')}
             </h3>
             <IconButton
-              arial-label={t('common.actions.close')}
+              aria-label={t('common.actions.close')}
               size="xs"
               onClick={() => {
                 setShowDeleteConfirm(false)
@@ -551,7 +552,7 @@ export function DocumentActions({
               {t('documentActions.duplicate.title')}
             </h3>
             <IconButton
-              arial-label={t('common.actions.close')}
+              aria-label={t('common.actions.close')}
               size="xs"
               onClick={() => {
                 if (!duplicateBusy) setShowDuplicateConfirm(false)
@@ -642,7 +643,7 @@ export function DocumentActions({
               {t('documentActions.copyToLocale.title')}
             </h3>
             <IconButton
-              arial-label={t('common.actions.close')}
+              aria-label={t('common.actions.close')}
               size="xs"
               onClick={() => {
                 if (!copyToLocaleBusy) setShowCopyToLocaleConfirm(false)
@@ -756,7 +757,7 @@ export function DocumentActions({
               {t('documentActions.deleteLocale.title')}
             </h3>
             <IconButton
-              arial-label={t('common.actions.close')}
+              aria-label={t('common.actions.close')}
               size="xs"
               onClick={() => {
                 if (!deleteLocaleBusy) setShowDeleteLocaleConfirm(false)

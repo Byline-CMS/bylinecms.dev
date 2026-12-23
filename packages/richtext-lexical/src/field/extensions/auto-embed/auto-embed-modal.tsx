@@ -68,7 +68,7 @@ export function AutoEmbedModal({
       <Modal.Container className="auto-embed-modal-container byline-lexical">
         <Modal.Header className="auto-embed-modal-header">
           <h3>{embedConfig.contentName}</h3>
-          <IconButton arial-label="Close" size="sm" onClick={handleOnClose}>
+          <IconButton aria-label="Close" size="sm" onClick={handleOnClose}>
             <CloseIcon width="16px" height="16px" svgClassName="white-icon" />
           </IconButton>
         </Modal.Header>

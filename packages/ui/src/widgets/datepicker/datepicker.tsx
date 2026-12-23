@@ -80,6 +80,8 @@ export interface DatePickerProps extends React.InputHTMLAttributes<HTMLInputElem
   errorText?: string
   ariaLabelForSearch?: string
   ariaLabelForClear?: string
+  /** Accessible name of the button that opens the calendar. */
+  ariaLabelForOpen?: string
   onClear?: () => void
   onDateChange?: (value: Date | null) => void
   /**
@@ -122,7 +124,8 @@ export function DatePicker({
   errorText,
   placeHolderText = '',
   ariaLabelForSearch = 'date',
-  ariaLabelForClear = 'clear',
+  ariaLabelForClear = 'Clear date',
+  ariaLabelForOpen = 'Open calendar',
   ...rest
 }: DatePickerProps): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false)
@@ -238,7 +241,7 @@ export function DatePicker({
                 role="button"
                 intent="noeffect"
                 variant="text"
-                arial-label={ariaLabelForClear}
+                aria-label={ariaLabelForClear}
                 size="xs"
                 onClick={() => {
                   handleClear()
@@ -250,7 +253,7 @@ export function DatePicker({
                 role="button"
                 intent="noeffect"
                 variant="text"
-                arial-label={ariaLabelForClear}
+                aria-label={ariaLabelForOpen}
                 size="xs"
                 onClick={() => {
                   setIsOpen(true)

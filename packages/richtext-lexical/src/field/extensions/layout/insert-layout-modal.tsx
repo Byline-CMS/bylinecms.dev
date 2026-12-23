@@ -60,7 +60,7 @@ export function InsertLayoutModal({
       <Modal.Container className="insert-layout-modal-container byline-lexical">
         <Modal.Header>
           <h3>Insert Layout</h3>
-          <IconButton arial-label="Close" size="sm" onClick={handleOnCancel}>
+          <IconButton aria-label="Close" size="sm" onClick={handleOnCancel}>
             <CloseIcon width="16px" height="16px" svgClassName="white-icon" />
           </IconButton>
         </Modal.Header>

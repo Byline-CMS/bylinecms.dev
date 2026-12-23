@@ -86,7 +86,7 @@ export function TableModal({
       <Modal.Container className="table-modal-container byline-lexical">
         <Modal.Header className="table-modal-header">
           <h3>Insert Table</h3>
-          <IconButton arial-label="Close" size="sm" onClick={handleOnCancel}>
+          <IconButton aria-label="Close" size="sm" onClick={handleOnCancel}>
             <CloseIcon width="16px" height="16px" svgClassName="white-icon" />
           </IconButton>
         </Modal.Header>

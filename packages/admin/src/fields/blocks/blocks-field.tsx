@@ -448,7 +448,7 @@ export const BlocksField = ({
               {t('fields.blocks.modalTitle')}
             </h3>
             <IconButton
-              arial-label={t('common.actions.close')}
+              aria-label={t('common.actions.close')}
               size="xs"
               onClick={() => {
                 setShowAddBlockModal(false)

@@ -101,7 +101,7 @@ export function AdmonitionModal({
       <Modal.Container className="admonition-modal-container byline-lexical">
         <Modal.Header className="admonition-modal-header">
           <h3>Admonition</h3>
-          <IconButton arial-label="Close" size="xs" onClick={handleOnCancel}>
+          <IconButton aria-label="Close" size="xs" onClick={handleOnCancel}>
             <CloseIcon width="15px" height="15px" svgClassName="white-icon" />
           </IconButton>
         </Modal.Header>

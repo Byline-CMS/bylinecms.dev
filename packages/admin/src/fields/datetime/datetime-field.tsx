@@ -7,6 +7,7 @@
  */
 
 import type { DateTimeField as FieldType } from '@byline/core'
+import { useTranslation } from '@byline/i18n/react'
 import { DatePicker, ErrorText } from '@byline/ui/react'
 import cx from 'clsx'
 
@@ -30,6 +31,7 @@ export const DateTimeField = ({
   id?: string
   path?: string
 }) => {
+  const { t } = useTranslation('byline-admin')
   const fieldPath = path ?? field.name
   const htmlId = useScopedDomId(fieldPath, id)
   const fieldError = useFieldError(fieldPath)
@@ -45,6 +47,8 @@ export const DateTimeField = ({
         name={field.name}
         label={field.label}
         required={!field.optional}
+        ariaLabelForClear={t('fields.datetime.clearAriaLabel')}
+        ariaLabelForOpen={t('fields.datetime.openCalendarAriaLabel')}
         initialValue={incomingValue}
         mode={field.mode || 'datetime'}
         yearsInFuture={field.yearsInFuture || 1}

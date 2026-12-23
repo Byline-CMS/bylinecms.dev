@@ -518,6 +518,8 @@ function ScheduleModal({
               name="scheduled-publication-at"
               label={t('scheduledPublication.form.dateTime')}
               mode="datetime"
+              ariaLabelForClear={t('fields.datetime.clearAriaLabel')}
+              ariaLabelForOpen={t('fields.datetime.openCalendarAriaLabel')}
               inputSize="sm"
               // Today is the earliest selectable day. Deliberately day-grained:
               // a later slot today is a perfectly good schedule, so the day
