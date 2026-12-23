@@ -20,8 +20,8 @@ Two security findings are recorded outside this repository and are only summariz
 
 | Phase | Work | Priority | Status |
 |---|---|---|---|
-| 1 | Fix both security findings and coordinate disclosure | Immediate | Implemented, in review |
-| 2 | Fix confirmed correctness bugs | High | Not started |
+| 1 | Fix both security findings and coordinate disclosure | Immediate | Done, reviewed and approved (`fe672e62..46d69c55`) |
+| 2 | Fix confirmed correctness bugs | High | Done except four items that need a decision (see phase 2 outcome) |
 | 3 | Verify the outstanding browser findings and fix accessibility issues | High | Not started |
 | 4 | Correct documentation | High | Not started |
 | 5 | Remove the database adapters' dependency on admin | Medium | Not started |
@@ -60,6 +60,28 @@ Decide the disclosure approach before publishing the fixes: whether to publish a
 | Storage | The PostgreSQL pool has no `'error'` listener. An idle client failure would raise an unhandled event. | `packages/db-postgres/src/index.ts:148` | verified that no listener exists; the crash is plausible |
 | Host | `preview/disable.ts` is documented as needing no authentication so that a lapsed session can clear its cookie, but it carries the session middleware. Decide which is intended. `getCollectionDocumentVersion` discards the document id, so a version id from another document in the same collection loads in the diff modal. | `packages/host-tanstack-start/src/server-fns/preview/disable.ts:24`, `collections/get.ts:264` | verified |
 | AI | An invalid `AI_DEFAULT_PROVIDER` makes one configuration path throw while the policy path treats it as a fallback, so the panel is offered and every run fails. Provider exceptions are reduced to a generic error and the cause is never logged. | `packages/ai/src/config/ai-config.ts:72`, `assist/execute.ts:203` | reported |
+
+#### Phase 2 outcome
+
+Fixed and committed on `develop`, each with regression tests: the SQL `LIKE` escaping and the PostgreSQL pool listener, the admin default content locale and the version read's document check, the five rich text items (and the same selection test in the floating toolbar), both CLI items, both i18n items, both analytics items, both AI items, the MySQL mixed-script search predicate, GIF metadata, coded upload failures and the S3 missing-bucket case. The patch item was fixed in phase 1.
+
+Compatibility notes from these fixes:
+
+- Analytics rows written after this change store decoded paths. Rows written before it stay percent-encoded, so one non-Latin page appears under two strings across the upgrade. There is no backfill.
+- `AI_DEFAULT_PROVIDER` with an invalid value now disables the assistant and logs why, where it used to fall back on one path and throw on the other.
+- With `minimumShouldMatch`, the MySQL search provider now also applies the query's operator, as the PostgreSQL provider does.
+- `byline setup` and `byline doctor` now treat `KEY=""` and `KEY= # comment` as missing, the same as the env phase.
+
+Left unchanged, because each is a contract decision rather than a defect with one obvious fix:
+
+| Item | Why it was left | Recommendation |
+|---|---|---|
+| Populate marks any already-read target as `_cycle`, including sibling rows of one list read | The request-wide visited set is deliberate: it is also the re-read guard that `afterRead` hooks rely on. Telling a true cycle from a repeat needs per-leaf ancestry, and a repeat cannot simply reuse the earlier document because each leaf may carry its own `select`. | Design it as its own change: track ancestry for the `_cycle` stub and fetch repeats again within the read budget. |
+| `beforeUpdate` and `afterUpdate` receive a document envelope as `originalData` from update and restore, and bare fields from copy-to-locale and delete-locale | Either direction changes what existing hooks read. The fields guide's own example reads `originalData.files`, which is the bare shape. | Decide the one shape, then change the other callers and the guide together in a minor release. |
+| `preview/disable` carries the session middleware while its comment and the client SDK guide say it needs no authentication | The middleware arrived with the session renewal work, so it may be deliberate. | Decide which is intended and correct the other. |
+| Upload fields are resolved by leaf name | A unit test pins selection "by its unique upload leaf", so this is the current contract. Resolving by path changes the upload server function's input. | Take it with the uploads follow-up work. |
+
+The adapters' own `locale = 'en'` parameter defaults in `getDocumentById`, `getDocumentByPath` and `findDocuments` were also left. Every caller in the client passes a locale, and an adapter has no access to the content locale configuration.
 
 ### Phase 3. Browser verification and accessibility
 
