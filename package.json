@@ -23,6 +23,7 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint --continue",
     "knip": "knip --no-config-hints",
+    "check:package-contents": "node scripts/check-package-contents.mjs",
     "knip:exports": "node scripts/check-public-exports.mjs",
     "knip:exports:update": "node scripts/check-public-exports.mjs --update",
     "knip:exports:report": "knip --config knip.exports.json --workspace './packages/*' --no-config-hints --no-exit-code --max-show-issues 100",

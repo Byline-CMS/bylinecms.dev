@@ -30,7 +30,7 @@
   "sideEffects": false,
   "scripts": {
     "dev": "chokidar 'src/**/*' -c 'npm-run-all build'",
-    "build": "tsc -p tsconfig.json && node scripts/build-agent.js",
+    "build": "node scripts/clean.js dist && tsc -p tsconfig.json && node scripts/build-agent.js",
     "clean": "node scripts/clean.js node_modules dist build .turbo",
     "lint": "biome check --write --unsafe --diagnostic-level=error",
     "test": "node scripts/build-agent.js && vitest run --mode=node",
@@ -52,7 +52,9 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "!**/*.test.*",
+    "!**/*.stories.*"
   ],
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

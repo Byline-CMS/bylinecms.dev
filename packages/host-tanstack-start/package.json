@@ -45,7 +45,9 @@
   "main": "./dist/index.js",
   "files": [
     "dist/",
-    "src/"
+    "src/",
+    "!**/*.test.*",
+    "!**/*.stories.*"
   ],
   "exports": {
     ".": {

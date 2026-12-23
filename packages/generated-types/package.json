@@ -40,7 +40,9 @@
   },
   "files": [
     "index.d.ts",
-    "index.js"
+    "index.js",
+    "!**/*.test.*",
+    "!**/*.stories.*"
   ],
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

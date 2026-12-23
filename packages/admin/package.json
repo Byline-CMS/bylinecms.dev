@@ -177,7 +177,9 @@
   },
   "files": [
     "dist/",
-    "src/"
+    "src/",
+    "!**/*.test.*",
+    "!**/*.stories.*"
   ],
   "dependencies": {
     "@byline/analytics": "workspace:*",

@@ -29,7 +29,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "dev": "chokidar 'src/**/*' -c 'npm-run-all build'",
-    "build": "tsc -p tsconfig.json && tsc-alias",
+    "build": "node scripts/clean.js dist && tsc -p tsconfig.json && tsc-alias",
     "clean": "node scripts/clean.js node_modules dist build .turbo",
     "lint": "biome check --write --unsafe --diagnostic-level=error",
     "skip": "tsx ./scripts/task-watch.js",
@@ -45,7 +45,9 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "!**/*.test.*",
+    "!**/*.stories.*"
   ],
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",

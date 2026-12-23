@@ -30,7 +30,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc-alias && node ./scripts/copy-templates.js && chmod +x dist/cli.js",
+    "build": "node scripts/clean.js dist && tsc -p tsconfig.json && tsc-alias && node ./scripts/copy-templates.js && chmod +x dist/cli.js",
     "dev": "tsc -w -p tsconfig.json",
     "clean": "node scripts/clean.js node_modules dist .turbo",
     "check:postgres-compatibility": "node scripts/check-storage-compatibility.mjs postgres",
@@ -44,7 +44,10 @@
     "check:storage-release": "node scripts/check-storage-release.mjs"
   },
   "files": [
-    "dist"
+    "dist",
+    "!**/*.test.*",
+    "!**/*.stories.*",
+    "dist/templates/**"
   ],
   "dependencies": {
     "@byline/db-mysql": "workspace:*",

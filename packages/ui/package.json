@@ -43,7 +43,9 @@
   ],
   "files": [
     "dist/",
-    "src/"
+    "src/",
+    "!**/*.test.*",
+    "!**/*.stories.*"
   ],
   "exports": {
     "./react": {

@@ -54,7 +54,9 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "!**/*.test.*",
+    "!**/*.stories.*"
   ],
   "peerDependencies": {
     "react": "^19.0.0",

@@ -30,7 +30,7 @@
   "sideEffects": false,
   "scripts": {
     "dev": "chokidar 'src/**/*' -c 'npm-run-all build'",
-    "build": "tsc -p tsconfig.json && tsc-alias",
+    "build": "node scripts/clean.js dist && tsc -p tsconfig.json && tsc-alias",
     "clean": "node scripts/clean.js node_modules dist build .turbo",
     "lint": "biome check --write --unsafe --diagnostic-level=error",
     "test": "vitest run --mode=node",
@@ -50,7 +50,9 @@
     "dist",
     "fixtures",
     "scripts/generate-fixtures.mjs",
-    "!dist/**/*.test.node.*"
+    "!dist/**/*.test.node.*",
+    "!**/*.test.*",
+    "!**/*.stories.*"
   ],
   "dependencies": {
     "@byline/core": "workspace:*"

@@ -63,11 +63,15 @@
       ]
     },
     "test": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
+    "@byline/webapp#test": {
       "dependsOn": ["^build"],
       "outputs": []
     },
     "@byline/storage-s3#test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["build"],
       "outputs": [],
       "env": ["BYLINE_S3_TEST_*", "CI"],
       "cache": false

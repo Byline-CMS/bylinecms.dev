@@ -103,6 +103,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm build:packages
+      # Pack every publishable package without writing a tarball and fail if a
+      # test or story file would be published. Needs the build output above.
+      - run: pnpm check:package-contents
       # Source guards and emitted CSS order, including the TS helper on Node 22.
       - run: pnpm --filter @byline/ui test:css-build
 
