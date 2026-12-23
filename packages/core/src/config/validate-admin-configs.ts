@@ -12,6 +12,7 @@ import {
   resolveDeclarationPath,
   walkFieldDeclarations,
 } from '../paths/index.js'
+import { CONFIGURABLE_DOCUMENT_SORT_NAMES } from '../query/document-sort-columns.js'
 import type {
   AdminResourceConfig,
   Block,
@@ -358,7 +359,7 @@ function validateOne(
   ): void => {
     if (spec == null) return
     const { field, direction } = spec
-    const documentColumns = new Set(['createdAt', 'updatedAt', 'path'])
+    const documentColumns = new Set<string>(CONFIGURABLE_DOCUMENT_SORT_NAMES)
     if (!isSingleton(collection) && collection.orderable === true) {
       fail(
         `${optionName} is not allowed on an orderable collection — manual ordering owns the sort (order_key asc).`
@@ -369,7 +370,7 @@ function validateOne(
     }
     if (!topLevelFieldNames.has(field as string) && !documentColumns.has(field as string)) {
       fail(
-        `${optionName}.field "${String(field)}" is not a top-level schema field or a document column (createdAt, updatedAt, path).`
+        `${optionName}.field "${String(field)}" is not a top-level schema field or a document column (${CONFIGURABLE_DOCUMENT_SORT_NAMES.join(', ')}).`
       )
     }
     if (direction != null && direction !== 'asc' && direction !== 'desc') {

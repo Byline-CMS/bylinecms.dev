@@ -104,6 +104,10 @@ export { AsyncRegistry, type RegisteredServices, Registry } from './lib/registry
 export * from './patches/index.js'
 export * from './paths/index.js'
 export {
+  CONFIGURABLE_DOCUMENT_SORT_NAMES,
+  resolveStorageSortColumn,
+} from './query/document-sort-columns.js'
+export {
   mergePredicates,
   type ParseContext,
   type ParsedSort,

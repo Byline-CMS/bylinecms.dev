@@ -25,7 +25,7 @@
  */
 
 import type { CollectionAdminConfig } from '@byline/core'
-import { fieldTypeToStore } from '@byline/core'
+import { CONFIGURABLE_DOCUMENT_SORT_NAMES, fieldTypeToStore } from '@byline/core'
 
 /**
  * Store types whose value column supports ORDER BY. Structure fields
@@ -65,9 +65,7 @@ export function sortableFieldNames(fields: Array<{ name: string; type: string }>
 export function defaultSortFieldNames(fields: Array<{ name?: string }>): string[] {
   return [
     ...fields.flatMap((f) => (typeof f.name === 'string' ? [f.name] : [])),
-    'createdAt',
-    'updatedAt',
-    'path',
+    ...CONFIGURABLE_DOCUMENT_SORT_NAMES,
   ]
 }
 

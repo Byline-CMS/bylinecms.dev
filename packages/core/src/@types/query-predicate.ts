@@ -109,7 +109,9 @@ export type SortDirection = 'asc' | 'desc'
 
 /**
  * A sort specification — `{ fieldName: direction }`. Field names resolve
- * through `field-store-map` to a LATERAL JOIN; document-level columns
- * (`createdAt`, `updatedAt`, `path`) compile to a direct `ORDER BY`.
+ * through `field-store-map` to a LATERAL JOIN; the document-level columns
+ * `createdAt` and `updatedAt` compile to a direct `ORDER BY`. Only the first
+ * key is used. `path` and unknown names are accepted and order by creation
+ * time; see `query/document-sort-columns.ts`.
  */
 export type SortSpec = Record<string, SortDirection>

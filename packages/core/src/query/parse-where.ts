@@ -8,6 +8,7 @@
 
 import { ERR_VALIDATION } from '../lib/errors.js'
 import { fieldTypeToStore } from '../storage/field-store-map.js'
+import { DOCUMENT_SORT_COLUMNS } from './document-sort-columns.js'
 import type {
   CombinatorFilter,
   DocumentColumnFilter,
@@ -105,15 +106,8 @@ export interface ParsedSort {
 // Document-level sort columns
 // ---------------------------------------------------------------------------
 
-const DOCUMENT_SORT_COLUMNS: Record<string, string> = {
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
-  path: 'path',
-  created_at: 'created_at',
-  updated_at: 'updated_at',
-  orderKey: 'order_key',
-  order_key: 'order_key',
-}
+// The list lives in `document-sort-columns.ts`, shared with validation, the
+// host and the storage adapters.
 
 // ---------------------------------------------------------------------------
 // Parse functions
@@ -694,7 +688,9 @@ export function parseSort(
   const [fieldName, direction] = entries[0]!
 
   // Check if it's a document-level column
-  const docColumn = DOCUMENT_SORT_COLUMNS[fieldName]
+  const docColumn = Object.hasOwn(DOCUMENT_SORT_COLUMNS, fieldName)
+    ? DOCUMENT_SORT_COLUMNS[fieldName]
+    : undefined
   if (docColumn) {
     return { orderBy: docColumn, orderDirection: direction }
   }
