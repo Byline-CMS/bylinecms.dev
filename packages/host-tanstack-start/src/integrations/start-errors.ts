@@ -75,6 +75,18 @@ function isCodedError(value: unknown): value is Error & { code: string } {
   return typeof code === 'string'
 }
 
+/**
+ * The stable code of a coded error, on either side of the transport.
+ *
+ * A coded error thrown on the server reaches the browser as a
+ * `BylineCodedError`, not as an instance of the class that was thrown, so
+ * `instanceof BylineError` holds during server rendering and fails after a
+ * client-side navigation. Test the code through this function instead.
+ */
+export function codedErrorCode(error: unknown): string | undefined {
+  return isCodedError(error) ? error.code : undefined
+}
+
 export const bylineCodedErrorAdapter = createSerializationAdapter({
   key: 'BylineCodedError',
   test: isCodedError,

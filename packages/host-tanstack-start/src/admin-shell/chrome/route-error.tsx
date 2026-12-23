@@ -24,13 +24,14 @@ import { type ReactNode, useContext } from 'react'
 import type { ErrorComponentProps, NotFoundRouteProps } from '@tanstack/react-router'
 import { useRouter } from '@tanstack/react-router'
 
-import { BylineError, ErrorCodes, getAdminConfig } from '@byline/core'
+import { ErrorCodes, getAdminConfig } from '@byline/core'
 import type { TranslationBundle } from '@byline/i18n'
 import type { UseTranslationReturn } from '@byline/i18n/react'
 import { I18nContext, I18nProvider, useTranslation } from '@byline/i18n/react'
 import { Alert, Button, Container, Section } from '@byline/ui/react'
 import cx from 'clsx'
 
+import { codedErrorCode } from '../../integrations/start-errors.js'
 import styles from './route-error.module.css'
 
 // Static map from ErrorCode → translation key. Resolved to a localised
@@ -50,16 +51,14 @@ const ERROR_TITLE_KEYS: Record<string, string> = {
 type Translate = UseTranslationReturn['t']
 
 function getErrorTitle(error: unknown, t: Translate): string {
-  if (error instanceof BylineError) {
-    return t(ERROR_TITLE_KEYS[error.code] ?? 'routeError.titles.unhandled')
+  const code = codedErrorCode(error)
+  if (code != null) {
+    return t(ERROR_TITLE_KEYS[code] ?? 'routeError.titles.unhandled')
   }
   return t('routeError.titles.unhandled')
 }
 
 function getErrorMessage(error: unknown, t: Translate): string {
-  if (error instanceof BylineError) {
-    return error.message
-  }
   if (error instanceof Error) {
     return error.message
   }

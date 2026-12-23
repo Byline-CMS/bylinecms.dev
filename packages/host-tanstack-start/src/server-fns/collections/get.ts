@@ -10,7 +10,6 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { getAdminBylineClient, getAdminRequestContext } from '@byline/client/server'
 import {
-  BylineError,
   documentAbilityKey,
   ERR_NOT_FOUND,
   ErrorCodes,
@@ -22,6 +21,7 @@ import {
 
 import { ensureCollection } from '../../integrations/api-utils.js'
 import { adminSessionMiddleware } from '../../integrations/session-middleware.js'
+import { codedErrorCode } from '../../integrations/start-errors.js'
 import { resolveAdminDocumentRead } from '../admin-document-presentation.js'
 import { withEditableRevision } from '../editable-revision.js'
 import { serialise } from './utils'
@@ -256,7 +256,7 @@ export async function getCollectionDocument(
       data: { collection, id, locale, depth, populateRelations, relationProjections },
     })
   } catch (err) {
-    if (err instanceof BylineError && err.code === ErrorCodes.NOT_FOUND) return null
+    if (codedErrorCode(err) === ErrorCodes.NOT_FOUND) return null
     throw err
   }
 }
@@ -276,7 +276,7 @@ export async function getCollectionDocumentVersion(
       data: { collection, documentId, versionId, locale },
     })
   } catch (err) {
-    if (err instanceof BylineError && err.code === ErrorCodes.NOT_FOUND) return null
+    if (codedErrorCode(err) === ErrorCodes.NOT_FOUND) return null
     throw err
   }
 }
