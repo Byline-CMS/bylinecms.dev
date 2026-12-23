@@ -11,6 +11,7 @@ import {
   type DocumentRevisionReceipt,
   ERR_NOT_FOUND,
   ERR_VALIDATION,
+  getLogger,
   type IDbAdapter,
   parseDocumentRevision,
 } from '@byline/core'
@@ -106,6 +107,17 @@ export interface PgAdapter extends IDbAdapter {
   >
 }
 
+/** Log an idle-client failure. The pool recovers on its own. */
+function reportIdleClientError(error: Error): void {
+  const message = 'PostgreSQL pool: an idle client failed and was discarded'
+  try {
+    getLogger().error({ err: error }, message)
+  } catch {
+    // The adapter can be built before the logger is initialised.
+    console.error(message, error)
+  }
+}
+
 export const pgAdapter = ({
   connectionString,
   collections,
@@ -151,6 +163,12 @@ export const pgAdapter = ({
     idleTimeoutMillis,
     connectionTimeoutMillis,
   })
+
+  // node-postgres emits `error` on the pool when an idle client fails, for
+  // example when the server restarts or a proxy drops the connection. The pool
+  // has already discarded that client. Without a listener Node treats the
+  // event as an uncaught exception and stops the process.
+  pool.on('error', reportIdleClientError)
 
   const db: NodePgDatabase<typeof schema> = drizzle(pool, { schema })
 

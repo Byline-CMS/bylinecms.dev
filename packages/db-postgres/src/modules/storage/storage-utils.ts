@@ -25,3 +25,14 @@ export const getFirstOrThrow =
     }
     return value
   }
+
+/**
+ * Build the pattern for a "contains" match, with the value's own wildcards
+ * escaped so they match literally. Pair it with `ESCAPE '!'` in the predicate.
+ *
+ * `!` is the escape character rather than a backslash because a backslash in a
+ * SQL string literal means different things under different server settings.
+ */
+export function containsPattern(value: string): string {
+  return `%${value.replace(/[!%_]/g, '!$&')}%`
+}

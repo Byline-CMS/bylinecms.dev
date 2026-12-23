@@ -56,6 +56,15 @@ const TieCollectionConfig: CollectionDefinition = {
   ],
 }
 
+const LiteralCollectionConfig: CollectionDefinition = {
+  path: `find-list-literal-${timestamp}`,
+  labels: { singular: 'FindListLiteral', plural: 'FindListLiterals' },
+  fields: [
+    { name: 'title', type: 'text' },
+    { name: 'rank', type: 'integer' },
+  ],
+}
+
 const storageFilter = {
   kind: 'field',
   fieldName: 'title',
@@ -142,6 +151,7 @@ export function findDocumentsListSuite(hooks: ConformanceHooks): void {
         ListCollectionConfig,
         OtherCollectionConfig,
         TieCollectionConfig,
+        LiteralCollectionConfig,
       ])
 
       const [list] = await adapter.commands.collections.create(
@@ -357,6 +367,63 @@ export function findDocumentsListSuite(hooks: ConformanceHooks): void {
         })
       })
     }
+
+    describe('text matching treats the search text literally', () => {
+      // `%`, `_` and the adapters' own escape character are ordinary text in a
+      // title, so a search for them must not behave as a pattern.
+      let literalId = ''
+
+      beforeAll(async () => {
+        const [created] = await adapter.commands.collections.create(
+          LiteralCollectionConfig.path,
+          LiteralCollectionConfig
+        )
+        if (created == null) throw new Error('Failed to create literal collection')
+        literalId = created.id
+        const titles = ['100% cotton', '1000 threads', 'snake_case', 'snakeXcase', 'Sale! now']
+        for (const [rank, title] of titles.entries()) {
+          await create(literalId, LiteralCollectionConfig, { title, rank }, 'draft')
+        }
+      })
+
+      afterAll(async () => {
+        try {
+          if (literalId) await adapter.commands.collections.delete(literalId)
+        } catch (error) {
+          console.error('Failed to cleanup test collection:', error)
+        }
+      })
+
+      async function titles(options: Record<string, unknown>): Promise<string[]> {
+        const result = await adapter.queries.documents.findDocuments({
+          collection_id: literalId,
+          locale: 'en',
+          page: 1,
+          pageSize: 50,
+          ...options,
+        })
+        expect(result.total).toBe(result.documents.length)
+        return result.documents.map((d: any) => d.fields.title).sort()
+      }
+
+      it.each([
+        ['100%', ['100% cotton']],
+        ['_', ['snake_case']],
+        ['e_c', ['snake_case']],
+        ['!', ['Sale! now']],
+        ['%', ['100% cotton']],
+      ])('a field filter for %j', async (value, expected) => {
+        expect(await titles({ filters: [{ ...storageFilter, value }] })).toEqual(expected)
+      })
+
+      it.each([
+        ['100%', ['100% cotton']],
+        ['e_c', ['snake_case']],
+        ['!', ['Sale! now']],
+      ])('the list quick search for %j', async (query, expected) => {
+        expect(await titles({ query })).toEqual(expected)
+      })
+    })
 
     describe('no matches', () => {
       it('returns no documents and a zero total on the first page', async () => {

@@ -91,7 +91,7 @@ import {
   storeSelectList,
   storeTableNames,
 } from './storage-store-manifest.js'
-import { toDate } from './storage-utils.js'
+import { containsPattern, toDate } from './storage-utils.js'
 
 /**
  * SQL references to the columns the predicate compiler may need from the
@@ -2449,7 +2449,8 @@ export class DocumentQueries implements IDocumentQueries {
           ? definition.listSearch
           : [resolveIdentityField(definition) ?? 'title']
       const searchConditions = searchFields.map(
-        (fieldName) => sql`(field_name = ${fieldName} AND value LIKE ${`%${query}%`})`
+        (fieldName) =>
+          sql`(field_name = ${fieldName} AND value LIKE ${containsPattern(query)} ESCAPE '!')`
       )
       conditions.push(sql`EXISTS (
         SELECT 1 FROM byline_store_text
@@ -2928,7 +2929,7 @@ export class DocumentQueries implements IDocumentQueries {
       case '$lte':
         return sql`${column} <= ${value}`
       case '$contains':
-        return sql`${column} LIKE ${`%${String(value)}%`}`
+        return sql`${column} LIKE ${containsPattern(String(value))} ESCAPE '!'`
       case '$in': {
         const arr = value as Array<string | number>
         // Empty `$in` matches nothing — explicit FALSE avoids generating
