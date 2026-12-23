@@ -65,6 +65,33 @@ describe('Vite config safety', () => {
     }
   })
 
+  it('names the root-route step until the root route renders the layer order', async () => {
+    const ctx = fixture()
+    mkdirSync(ctx.resolve('src/routes'), { recursive: true })
+    writeFileSync(ctx.resolve('src/routes/__root.tsx'), 'export const Route = {}\n')
+
+    const before = await wireViteConfig.preview(ctx)
+    expect(before.status).toBe('done')
+    expect(before.message).toContain('<style>{BYLINE_LAYER_ORDER}</style>')
+    expect(before.message).toContain('src/routes/__root.tsx')
+    expect(before.message).toContain('@byline/ui/css-layers')
+
+    // The step does not change the outcome, and the note stays after the
+    // config is written, until the root route is edited.
+    expect(await wireViteConfig.apply(ctx, before.writes)).toMatchObject({ status: 'done' })
+    const stillOwed = await wireViteConfig.preview(ctx)
+    expect(stillOwed.status).toBe('skipped')
+    expect(stillOwed.message).toContain('BYLINE_LAYER_ORDER')
+
+    writeFileSync(
+      ctx.resolve('src/routes/__root.tsx'),
+      "import { BYLINE_LAYER_ORDER } from '@byline/ui/css-layers'\nexport const Route = {}\n"
+    )
+    const settled = await wireViteConfig.preview(ctx)
+    expect(settled.status).toBe('skipped')
+    expect(settled.message).not.toContain('BYLINE_LAYER_ORDER')
+  })
+
   it('leaves a target changed after preview untouched', async () => {
     const ctx = fixture()
     const preview = await wireViteConfig.preview(ctx)
@@ -105,6 +132,22 @@ describe('Vite config safety', () => {
     expect(preview.writes?.find((write) => write.path.endsWith('vite.config.ts'))?.before).toBe(
       predecessor
     )
+    expect(await wireViteConfig.apply(ctx, preview.writes)).toMatchObject({ status: 'done' })
+    expect(readBackup(ctx)).toBe(predecessor)
+    expect(readFileSync(ctx.resolve('vite.config.ts'), 'utf8')).toBe(canonical)
+  })
+
+  it('replaces the canonical predecessor from before the CSS layer order', async () => {
+    const ctx = fixture()
+    const canonical = readFileSync(`${ctx.templatesDir()}/host/vite.config.ts`, 'utf8')
+    const predecessor = withoutLayerOrder(canonical)
+    expect(canonical).toContain('bylineLayerOrder()')
+    expect(predecessor).not.toContain('bylineLayerOrder')
+    expect(predecessor).not.toMatch(/^\s*css:/m)
+    writeFileSync(ctx.resolve('vite.config.ts'), predecessor)
+
+    const preview = await wireViteConfig.preview(ctx)
+    expect(preview.message).toContain('recognized canonical predecessor')
     expect(await wireViteConfig.apply(ctx, preview.writes)).toMatchObject({ status: 'done' })
     expect(readBackup(ctx)).toBe(predecessor)
     expect(readFileSync(ctx.resolve('vite.config.ts'), 'utf8')).toBe(canonical)
@@ -360,8 +403,18 @@ describe('customized Byline settings', () => {
 
 /** The canonical config before `bylineNitroFeatures()` disabled srvx FastResponse. */
 /** The canonical config as it was while `@byline/ai` shipped per-field plugins. */
-function withPerFieldAiPlugins(canonical: string): string {
+/** The canonical config as it was before `bylineLayerOrder()` was added. */
+function withoutLayerOrder(canonical: string): string {
   return canonical
+    .replace("import { bylineLayerOrder } from '@byline/ui/css-layers'\n", '')
+    .replace(
+      /\n {2}\/\/ Reserves Byline's cascade layers[\s\S]*?plugins: \[bylineLayerOrder\(\)\] \} \},/,
+      ''
+    )
+}
+
+function withPerFieldAiPlugins(canonical: string): string {
+  return withoutLayerOrder(canonical)
     .replace(
       `        // @byline/ai/assistant and @byline/ai/i18n, the AI assistant's two
         // browser entries, are pre-bundled for the same reason — the published

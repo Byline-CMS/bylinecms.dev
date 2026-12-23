@@ -383,6 +383,37 @@ links are never replaced: the linked workspace package must resolve locally
 and satisfy the same range, otherwise the dependency phase blocks for manual
 repair.
 
+### CSS layer order
+
+Byline's styles and your own resolve in a fixed order of cascade layers. A browser fixes that order the first time it meets a layer name, so every Byline host reserves the order in two places before any other CSS loads.
+
+The first place is `vite.config.ts`. The installer's `wire` phase adds the `bylineLayerOrder()` PostCSS plugin, which writes the layer statement at the top of every stylesheet the bundler emits:
+
+```ts
+// vite.config.ts
+import { bylineLayerOrder } from '@byline/ui/css-layers'
+
+export default defineConfig({
+  css: { postcss: { plugins: [bylineLayerOrder()] } },
+})
+```
+
+When your config already has a `css` key, the `wire` phase leaves it in place and reports it. Add `bylineLayerOrder()` to your own `css.postcss.plugins` array, and the next run accepts the value.
+
+The second place is the document head, for CSS that is injected at runtime. The installer does not edit your root route, so this step is yours. The `wire` phase reminds you until it is done. Render the statement as the first element of the `<head>` in `src/routes/__root.tsx`:
+
+```tsx
+// src/routes/__root.tsx
+import { BYLINE_LAYER_ORDER } from '@byline/ui/css-layers'
+
+<head>
+  <style>{BYLINE_LAYER_ORDER}</style>
+  <HeadContent />
+</head>
+```
+
+[UI kit](../09-admin-ui/01-ui-kit.md) lists the layers and explains how to place your own styles among them.
+
 ### Nitro features in `vite.config.ts`
 
 Every Byline host must pass the `features` option of the `nitro()` Vite plugin

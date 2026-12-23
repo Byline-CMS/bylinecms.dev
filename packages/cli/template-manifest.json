@@ -347,8 +347,9 @@
       "reference": "apps/webapp/byline/server.config.ts"
     },
     "host/vite.config.ts": {
-      "status": "unreviewed",
-      "reference": "apps/webapp/vite.config.ts"
+      "status": "forked",
+      "reference": "apps/webapp/vite.config.ts",
+      "reason": "A published consumer pre-bundles @byline/ui, @byline/i18n and @byline/ai, which a workspace reads from source; the template names both database adapters; the reference application also carries a bundle visualizer and a development shim for Markdown routes that the CLI does not scaffold."
     },
     "routes/_byline/admin/account/index.tsx": {
       "status": "exact",

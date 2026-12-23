@@ -33,7 +33,29 @@ function backupStamp(): string {
 function backupNote(backupPath: string): string {
   return `Your existing ${REL} will be backed up to ${basename(backupPath)}.`
 }
+const ROOT_ROUTE_REL = 'src/routes/__root.tsx'
+
+/**
+ * The Vite config reserves Byline's cascade layers in every bundled
+ * stylesheet. The document head needs the same statement for CSS injected at
+ * runtime, and the head belongs to the host's root route, which the installer
+ * does not edit. This says so once, on the line that reports the Vite config,
+ * until the root route renders the statement.
+ */
+function rootLayerOrderNote(ctx: Context): string {
+  const rootPath = ctx.resolve(ROOT_ROUTE_REL)
+  if (!existsSync(rootPath)) return ''
+  if (readFileSync(rootPath, 'utf8').includes('BYLINE_LAYER_ORDER')) return ''
+  return (
+    ` One step is left to you: render <style>{BYLINE_LAYER_ORDER}</style> first in the <head> of ` +
+    `${ROOT_ROUTE_REL}, importing BYLINE_LAYER_ORDER from '@byline/ui/css-layers'.`
+  )
+}
+
 const PREDECESSOR_HASHES = new Set([
+  // Canonical config immediately before the CSS layer-order plugin
+  // (bylineLayerOrder()) was added.
+  '94fb9d808cef667ccb9925031fc8bfb578c24b9243853cde6c961a6f869b0e9d',
   // Canonical config immediately before the AI assistant replaced the
   // per-field AI plugins and their pre-bundled entries.
   '76182735f63faed746412578b553c1cc00caae7b1219dc6b6e3c3bcd884967ef',
@@ -78,14 +100,17 @@ function inspect(ctx: Context): SubEditResult {
   if (!existsSync(path)) {
     return {
       status: 'done',
-      message: `${REL}: will create canonical Byline config`,
+      message: `${REL}: will create canonical Byline config.${rootLayerOrderNote(ctx)}`,
       writes: [{ path, contents: canonical, mode: 'create' }],
     }
   }
 
   const userText = readFileSync(path, 'utf8')
   if (normalize(userText) === normalize(canonical)) {
-    return { status: 'skipped', message: `${REL}: already matches the canonical Byline config` }
+    return {
+      status: 'skipped',
+      message: `${REL}: already matches the canonical Byline config.${rootLayerOrderNote(ctx)}`,
+    }
   }
 
   // Timestamped so a second run never collides with an earlier backup. The
@@ -95,7 +120,7 @@ function inspect(ctx: Context): SubEditResult {
   if (PREDECESSOR_HASHES.has(hashConfig(userText))) {
     return {
       status: 'done',
-      message: `${REL}: recognized canonical predecessor; will replace it. ${backupNote(backupPath)}`,
+      message: `${REL}: recognized canonical predecessor; will replace it. ${backupNote(backupPath)}${rootLayerOrderNote(ctx)}`,
       writes: [
         { path: backupPath, contents: userText, mode: 'create' },
         { path, contents: canonical, mode: 'patch', before: userText },
@@ -119,7 +144,10 @@ function inspect(ctx: Context): SubEditResult {
   }
 
   if (analysis.kind === 'canonical') {
-    return { status: 'skipped', message: `${REL}: already provides Byline's required settings` }
+    return {
+      status: 'skipped',
+      message: `${REL}: already provides Byline's required settings.${rootLayerOrderNote(ctx)}`,
+    }
   }
 
   if (analysis.kind === 'customized') {
@@ -156,7 +184,8 @@ function inspect(ctx: Context): SubEditResult {
       status: unplaced.length > 0 ? 'manual' : 'done',
       message:
         `${REL}: will ${analysis.plan.changes.join(', ')}. ${backupNote(backupPath)}` +
-        (unplaced.length > 0 ? ` ${handMergeNote(unplaced)}` : ''),
+        (unplaced.length > 0 ? ` ${handMergeNote(unplaced)}` : '') +
+        rootLayerOrderNote(ctx),
       writes: [
         { path: backupPath, contents: userText, mode: 'create' },
         { path, contents: merged, mode: 'patch', before: userText },

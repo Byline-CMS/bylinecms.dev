@@ -23,6 +23,7 @@ export type ManagedKey =
   | 'environments'
   | 'ssr'
   | 'optimizeDeps'
+  | 'css'
   | 'nitro.noExternals'
   | 'nitro.rolldownConfig'
   | 'nitro.features'
@@ -44,6 +45,8 @@ export const KNOWN_MANAGED_VALUES: Readonly<Record<ManagedKey, readonly string[]
     '38a7b8b3963c2d94', // 8f1b250d 2026-05-04
     '64eccb3ce1e0c72e', // ca756eba 2026-05-04
   ],
+  // First shipped in 7.2. A config from an earlier release has no `css` key.
+  css: [],
   'nitro.noExternals': [
     '77049b458ee9a15d', // ca756eba 2026-05-04
   ],
@@ -63,6 +66,7 @@ export const CURRENT_MANAGED_VALUES: Readonly<Record<ManagedKey, string>> = {
   environments: '7bcb0e2229a043e1',
   ssr: 'cc13e6456f315cde',
   optimizeDeps: 'd6735dd480e8b5de',
+  css: '510c5044ecc2a254',
   'nitro.noExternals': 'ca65f9d7f863e1b4',
   'nitro.rolldownConfig': '75d7e4182c816520',
   'nitro.features': 'f10af2cc672233dc',

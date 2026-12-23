@@ -58,7 +58,7 @@ describe('canonical extraction', () => {
       'bylineSsrNoExternal',
       'ssrExternal',
     ])
-    expect([...pieces.configProps.keys()]).toEqual(['environments', 'ssr', 'optimizeDeps'])
+    expect([...pieces.configProps.keys()]).toEqual(['environments', 'ssr', 'optimizeDeps', 'css'])
     expect([...pieces.nitroProps.keys()]).toEqual(['noExternals', 'rolldownConfig', 'features'])
   })
 
@@ -101,7 +101,7 @@ describe('merging into a host config', () => {
 
     expect(analysis.plan.unplaced).toEqual([])
     expect(analysis.plan.changes.join('\n')).toContain('browserAsyncHooksShim')
-    expect(analysis.plan.changes.join('\n')).toContain('environments, ssr, optimizeDeps')
+    expect(analysis.plan.changes.join('\n')).toContain('environments, ssr, optimizeDeps, css')
     expect(analysis.plan.changes.join('\n')).toContain(
       'nitro noExternals, rolldownConfig, features'
     )
@@ -121,6 +121,9 @@ describe('merging into a host config', () => {
     expect(merged).toContain('rolldownConfig')
     // Status-critical: srvx FastResponse turns thrown Responses into 200s.
     expect(merged).toContain('features: bylineNitroFeatures()')
+    // Layer-order-critical: reserves Byline's cascade layers in every stylesheet.
+    expect(merged).toContain('css: { postcss: { plugins: [bylineLayerOrder()] } }')
+    expect(merged).toMatch(/import \{ bylineLayerOrder \} from ["']@byline\/ui\/css-layers["']/)
     // Imports the inserted code depends on.
     expect(merged).toMatch(
       /import \{ bylineNitroFeatures \} from ["']@byline\/host-tanstack-start\/vite["']/
@@ -226,6 +229,60 @@ describe('merging into a host config', () => {
       /import \{ bylineNitroFeatures \} from ["']@byline\/host-tanstack-start\/vite["']/
     )
     expect(analyzeUserConfig(upgraded, canonical).kind).toBe('canonical')
+  })
+
+  it('adds the layer-order plugin to a config merged before it existed', () => {
+    const merged = (() => {
+      const first = analyzeUserConfig(STOCK_STARTER, canonical)
+      if (first.kind !== 'mergeable') throw new Error('expected mergeable')
+      return first.plan.apply()
+    })()
+    const predecessor = merged
+      .replace(/^\s*css: \{ postcss: \{ plugins: \[bylineLayerOrder\(\)\] \} \},?\n/m, '')
+      .replace(/^import \{ bylineLayerOrder \} from ["']@byline\/ui\/css-layers["'];?\n/m, '')
+    expect(predecessor).not.toContain('bylineLayerOrder')
+    expect(predecessor).toContain('features: bylineNitroFeatures()')
+
+    const analysis = analyzeUserConfig(predecessor, canonical)
+    if (analysis.kind !== 'mergeable') throw new Error('expected mergeable')
+    expect(analysis.plan.changes).toEqual(['set css'])
+    expect(analysis.plan.unplaced).toEqual([])
+    const upgraded = analysis.plan.apply()
+    expect(upgraded).toContain('css: { postcss: { plugins: [bylineLayerOrder()] } }')
+    expect(upgraded).toMatch(/import \{ bylineLayerOrder \} from ["']@byline\/ui\/css-layers["']/)
+    expect(analyzeUserConfig(upgraded, canonical).kind).toBe('canonical')
+  })
+
+  it("keeps the host's own css settings and says how to add the layer-order plugin", () => {
+    const withCss = STOCK_STARTER.replace(
+      'const config = defineConfig({',
+      'const config = defineConfig({\n  css: { devSourcemap: true },'
+    )
+    expect(withCss).not.toBe(STOCK_STARTER)
+    const analysis = analyzeUserConfig(withCss, canonical)
+    if (analysis.kind !== 'mergeable') throw new Error('expected mergeable')
+
+    const unplaced = analysis.plan.unplaced.join(' ')
+    expect(unplaced).toContain('`css` is already set')
+    expect(unplaced).toContain('bylineLayerOrder()')
+    expect(unplaced).toContain('@byline/ui/css-layers')
+    const merged = analysis.plan.apply()
+    expect(merged).toContain('css: { devSourcemap: true }')
+    expect(merged).not.toContain('bylineLayerOrder')
+  })
+
+  it("accepts the host's own css settings once they include the layer-order plugin", () => {
+    const merged = (() => {
+      const first = analyzeUserConfig(STOCK_STARTER, canonical)
+      if (first.kind !== 'mergeable') throw new Error('expected mergeable')
+      return first.plan.apply()
+    })()
+    const hostOwned = merged.replace(
+      'css: { postcss: { plugins: [bylineLayerOrder()] } }',
+      'css: { devSourcemap: true, postcss: { plugins: [hostPlugin(), bylineLayerOrder()] } }'
+    )
+    expect(hostOwned).not.toBe(merged)
+    expect(analyzeUserConfig(hostOwned, canonical).kind).toBe('canonical')
   })
 
   it('gives each property it adds to a one-line nitro object its own line', () => {

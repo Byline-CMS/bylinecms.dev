@@ -1,5 +1,6 @@
 import { devtools } from '@tanstack/devtools-vite'
 import { bylineClientHookBoundary, bylineNitroFeatures } from '@byline/host-tanstack-start/vite'
+import { bylineLayerOrder } from '@byline/ui/css-layers'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -71,6 +72,12 @@ const config = defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  // Reserves Byline's cascade layers at the top of every stylesheet, before
+  // the bundler hashes it, so Byline's styles and the host's always resolve
+  // in the same order. The document head needs the same statement for CSS
+  // injected at runtime: render `BYLINE_LAYER_ORDER` from
+  // `@byline/ui/css-layers` in a `<style>` element in the root route.
+  css: { postcss: { plugins: [bylineLayerOrder()] } },
   environments: {
     // In Vite 8's environments API, per-environment `optimizeDeps` and
     // `resolve` take precedence over root-level equivalents. TanStack Start's

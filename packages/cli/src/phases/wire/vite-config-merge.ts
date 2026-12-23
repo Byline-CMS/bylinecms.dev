@@ -39,7 +39,7 @@ const CANONICAL_STATEMENTS = [
 ] as const
 
 /** Top-level `defineConfig({...})` keys Byline owns. */
-const CANONICAL_CONFIG_KEYS = ['environments', 'ssr', 'optimizeDeps'] as const
+const CANONICAL_CONFIG_KEYS = ['environments', 'ssr', 'optimizeDeps', 'css'] as const
 
 /** Keys Byline adds to the `nitro({...})` plugin call. */
 const CANONICAL_NITRO_KEYS = ['noExternals', 'rolldownConfig', 'features'] as const
@@ -47,6 +47,13 @@ const CANONICAL_NITRO_KEYS = ['noExternals', 'rolldownConfig', 'features'] as co
 /** Where `bylineNitroFeatures`, the canonical `features` value, is imported from. */
 const NITRO_FEATURES_MODULE = '@byline/host-tanstack-start/vite'
 const NITRO_FEATURES_HELPER = 'bylineNitroFeatures'
+
+/**
+ * Where `bylineLayerOrder`, the PostCSS plugin in the canonical `css` value,
+ * is imported from.
+ */
+const LAYER_ORDER_MODULE = '@byline/ui/css-layers'
+const LAYER_ORDER_HELPER = 'bylineLayerOrder'
 
 /** The plugin Byline prepends to the `plugins` array. */
 const BYLINE_PLUGIN_CALL = 'browserAsyncHooksAlias()'
@@ -64,6 +71,7 @@ const KEY_MARKERS: Record<string, string> = {
   environments: 'bylineSsrNoExternal',
   ssr: 'bylineSsrNoExternal',
   optimizeDeps: 'ssrExternal',
+  css: LAYER_ORDER_HELPER,
   noExternals: '@byline/',
   rolldownConfig: '@byline/',
   features: NITRO_FEATURES_HELPER,
@@ -130,6 +138,12 @@ function classifyManagedValue(
   ) {
     return 'current'
   }
+  // A host that has its own `css` settings and has added the layer-order
+  // plugin to them has done what Byline asks. The rest of the value is the
+  // host's and is not compared.
+  if (key === 'css' && initializer.getText().includes(`${LAYER_ORDER_HELPER}(`)) {
+    return 'current'
+  }
   const fingerprint = fingerprintValue(initializer)
   if (fingerprint === canonicalFingerprint) return 'current'
   if (KNOWN_MANAGED_VALUES[key].includes(fingerprint)) return 'known'
@@ -151,6 +165,9 @@ function customizedNote(key: ManagedKey): string {
 function hostOwnedNote(key: ManagedKey): string {
   if (key === 'nitro.features') {
     return `nitro \`features\` is already set; pass your features through \`${NITRO_FEATURES_HELPER}({ ... })\` from ${NITRO_FEATURES_MODULE} so Byline can turn off srvx FastResponse (h3js/srvx#343)`
+  }
+  if (key === 'css') {
+    return `\`css\` is already set; add \`${LAYER_ORDER_HELPER}()\` from ${LAYER_ORDER_MODULE} to its \`postcss.plugins\` so Byline's cascade layers are reserved in every stylesheet`
   }
   return `${managedLabel(key)} is already set`
 }
@@ -446,6 +463,9 @@ export function analyzeUserConfig(userSource: string, canonical: CanonicalPieces
         // invalidate the nitro object node those edits hold.
         if ([...nitroKeysToReplace, ...nitroKeysToAdd].includes('features')) {
           ensureNamedImport(applySource, NITRO_FEATURES_MODULE, NITRO_FEATURES_HELPER)
+        }
+        if ([...configKeysToReplace, ...configKeysToAdd].includes('css')) {
+          ensureNamedImport(applySource, LAYER_ORDER_MODULE, LAYER_ORDER_HELPER)
         }
 
         applySource.formatText({ indentSize: 2 })
