@@ -21,7 +21,7 @@ Two security findings are recorded outside this repository and are only summariz
 | Phase | Work | Priority | Status |
 |---|---|---|---|
 | 1 | Fix both security findings and coordinate disclosure | Immediate | Done, reviewed and approved (`fe672e62..46d69c55`) |
-| 2 | Fix confirmed correctness bugs | High | Done except four items that need a decision (see phase 2 outcome) |
+| 2 | Fix confirmed correctness bugs | High | Done, reviewed and approved (`46d69c55..546650c2`), except four items that need a decision (see phase 2 outcome) |
 | 3 | Verify the outstanding browser findings and fix accessibility issues | High | Done (see phase 3 outcome) |
 | 4 | Correct documentation | High | Not started |
 | 5 | Remove the database adapters' dependency on admin | Medium | Not started |
