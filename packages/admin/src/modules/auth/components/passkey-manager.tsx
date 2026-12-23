@@ -347,9 +347,6 @@ export function PasskeyManager({
           className={`byline-passkey-drawer-body ${styles['drawer-body']}`}
         >
           <Drawer.TopActions>
-            <button type="button" tabIndex={0} className={styles['drawer-skip']}>
-              no action
-            </button>
             <IconButton aria-label={t('common.actions.close')} size="sm" onClick={close}>
               <CloseIcon width="14px" height="14px" svgClassName="white-icon stroke-white" />
             </IconButton>

@@ -120,14 +120,6 @@ export function RestoreVersionModal({
         </p>
       </div>
       <div className={cx('byline-coll-restore-actions', styles.actions)}>
-        <button
-          data-autofocus
-          type="button"
-          tabIndex={0}
-          className={cx('byline-form-actions-sr-only', styles['sr-only'])}
-        >
-          no action
-        </button>
         <Button
           type="button"
           style={{ minWidth: '80px' }}

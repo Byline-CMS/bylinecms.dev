@@ -508,14 +508,6 @@ export function DocumentActions({
             <p>{t('documentActions.delete.warning')}</p>
           </Modal.Content>
           <Modal.Actions>
-            <button
-              data-autofocus
-              type="button"
-              tabIndex={0}
-              className={cx('byline-form-actions-sr-only', styles['sr-only'])}
-            >
-              no action
-            </button>
             <Button
               size="sm"
               style={{ minWidth: '80px' }}
@@ -596,14 +588,6 @@ export function DocumentActions({
             )}
           </Modal.Content>
           <Modal.Actions>
-            <button
-              data-autofocus
-              type="button"
-              tabIndex={0}
-              className={cx('byline-form-actions-sr-only', styles['sr-only'])}
-            >
-              no action
-            </button>
             <Button
               size="sm"
               style={{ minWidth: '80px' }}
@@ -710,14 +694,6 @@ export function DocumentActions({
             </div>
           </Modal.Content>
           <Modal.Actions>
-            <button
-              data-autofocus
-              type="button"
-              tabIndex={0}
-              className={cx('byline-form-actions-sr-only', styles['sr-only'])}
-            >
-              no action
-            </button>
             <Button
               size="sm"
               style={{ minWidth: '80px' }}
@@ -797,14 +773,6 @@ export function DocumentActions({
             </p>
           </Modal.Content>
           <Modal.Actions>
-            <button
-              data-autofocus
-              type="button"
-              tabIndex={0}
-              className={cx('byline-form-actions-sr-only', styles['sr-only'])}
-            >
-              no action
-            </button>
             <Button
               size="sm"
               style={{ minWidth: '80px' }}

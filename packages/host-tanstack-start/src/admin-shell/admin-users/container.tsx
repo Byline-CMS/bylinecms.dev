@@ -350,9 +350,6 @@ export function AccountContainer({ user, allRoles, initialUserRoles }: AccountCo
       >
         <Drawer.Container aria-hidden={!isDrawerOpen} className="p-2">
           <Drawer.TopActions>
-            <button type="button" tabIndex={0} className="sr-only">
-              no action
-            </button>
             <IconButton aria-label={t('common.actions.close')} size="sm" onClick={closeDrawer}>
               <CloseIcon width="14px" height="14px" svgClassName="white-icon stroke-white" />
             </IconButton>

@@ -311,9 +311,6 @@ export function AdminUsersListView({ data }: { data: AdminUserListResponse }) {
       >
         <Drawer.Container aria-hidden={!isCreateDrawerOpen} className="p-2">
           <Drawer.TopActions>
-            <button type="button" tabIndex={0} className="sr-only">
-              no action
-            </button>
             <IconButton
               aria-label={t('common.actions.close')}
               size="sm"

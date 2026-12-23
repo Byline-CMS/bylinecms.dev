@@ -249,13 +249,6 @@ export function AccountSelfContainer({ account }: AccountSelfContainerProps) {
           className={cx('byline-account-drawer-body', styles['drawer-body'])}
         >
           <Drawer.TopActions>
-            <button
-              type="button"
-              tabIndex={0}
-              className={cx('byline-account-drawer-skip', styles['drawer-skip'])}
-            >
-              no action
-            </button>
             <IconButton aria-label={t('common.actions.close')} size="sm" onClick={closeDrawer}>
               <CloseIcon width="14px" height="14px" svgClassName="white-icon stroke-white" />
             </IconButton>
