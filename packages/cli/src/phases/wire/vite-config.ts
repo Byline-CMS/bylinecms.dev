@@ -158,7 +158,7 @@ function inspect(ctx: Context): SubEditResult {
       status: 'manual',
       message:
         `${REL}: left untouched — ${analysis.notes.join('; ')}. Compare with the canonical ` +
-        'config below, then re-run: byline init --from wire',
+        `config below, then re-run: byline init --from wire.${rootLayerOrderNote(ctx)}`,
       snippet: canonical,
     }
   }

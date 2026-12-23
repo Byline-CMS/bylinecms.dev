@@ -141,13 +141,42 @@ function classifyManagedValue(
   // A host that has its own `css` settings and has added the layer-order
   // plugin to them has done what Byline asks. The rest of the value is the
   // host's and is not compared.
-  if (key === 'css' && initializer.getText().includes(`${LAYER_ORDER_HELPER}(`)) {
-    return 'current'
-  }
+  if (key === 'css' && callsLayerOrderPlugin(initializer)) return 'current'
   const fingerprint = fingerprintValue(initializer)
   if (fingerprint === canonicalFingerprint) return 'current'
   if (KNOWN_MANAGED_VALUES[key].includes(fingerprint)) return 'known'
   return marked ? 'customized' : 'host'
+}
+
+/**
+ * Whether a `css` value registers the layer-order plugin: a call to it among
+ * the elements of `postcss.plugins`. The check reads the syntax tree, so a
+ * commented-out call does not count. The plugin may be imported under another
+ * name, so the names the file imports it as count too.
+ */
+function callsLayerOrderPlugin(cssValue: Node): boolean {
+  if (!Node.isObjectLiteralExpression(cssValue)) return false
+  const postcss = initializerOf(cssValue.getProperty('postcss'))
+  if (!postcss || !Node.isObjectLiteralExpression(postcss)) return false
+  const plugins = initializerOf(postcss.getProperty('plugins'))
+  if (!plugins || !Node.isArrayLiteralExpression(plugins)) return false
+  const names = new Set([LAYER_ORDER_HELPER])
+  for (const declaration of cssValue.getSourceFile().getImportDeclarations()) {
+    if (declaration.getModuleSpecifierValue() !== LAYER_ORDER_MODULE) continue
+    for (const named of declaration.getNamedImports()) {
+      const alias = named.getAliasNode()
+      if (named.getName() === LAYER_ORDER_HELPER && alias) names.add(alias.getText())
+    }
+  }
+  return plugins
+    .getElements()
+    .some(
+      (element) => Node.isCallExpression(element) && names.has(element.getExpression().getText())
+    )
+}
+
+function initializerOf(property: Node | undefined): Node | undefined {
+  return property && Node.isPropertyAssignment(property) ? property.getInitializer() : undefined
 }
 
 function baseKey(key: ManagedKey): string {
@@ -222,7 +251,10 @@ export interface MergePlan {
 export type MergeAnalysis =
   | { kind: 'canonical' }
   | { kind: 'mergeable'; plan: MergePlan }
-  /** Nothing to apply, but some managed values were customized by the host. */
+  /**
+   * Nothing to apply, but some managed values are the host's own or were
+   * customized by the host, and need a hand merge.
+   */
   | { kind: 'customized'; notes: string[] }
   | { kind: 'unrecognized'; reason: string }
 
@@ -396,6 +428,15 @@ export function analyzeUserConfig(userSource: string, canonical: CanonicalPieces
     return customized.length === 0
       ? { kind: 'canonical' }
       : { kind: 'customized', notes: customized }
+  }
+  // Nothing to write, and what is left is a value the host owns under a key
+  // Byline manages. The config has a shape Byline can work with, so this is a
+  // hand merge for the developer and not a config Byline cannot read. It is
+  // the state a second run finds after the first one merged around a host
+  // value.
+  const shapeIsUsable = pluginsArray != null && nitroCall != null && nitroObject != null
+  if (changes.length === 0 && shapeIsUsable) {
+    return { kind: 'customized', notes: [...unplaced, ...customized] }
   }
   if (changes.length === 0) {
     return {
@@ -580,14 +621,31 @@ function pluginsArrayHasByline(plugins: ArrayLiteralExpression): boolean {
     .some((element) => element.getText().includes('browserAsyncHooksAlias'))
 }
 
+/**
+ * Make `name` usable as a value under that exact local name.
+ *
+ * An existing import of the module does not always provide that: the host may
+ * import the name under an alias (`{ name as other }`), import it as a type,
+ * or import the module as a namespace. Code the merge inserts calls the bare
+ * name, so each of those needs a plain named import beside it. A named import
+ * cannot be added to a namespace import or to an `import type` declaration,
+ * so those get a declaration of their own.
+ */
 function ensureNamedImport(source: SourceFile, moduleSpecifier: string, name: string): void {
-  const existing = source
+  const declarations = source
     .getImportDeclarations()
-    .find((d) => d.getModuleSpecifierValue() === moduleSpecifier)
-  if (existing) {
-    if (!existing.getNamedImports().some((n) => n.getName() === name)) {
-      existing.addNamedImport(name)
-    }
+    .filter((d) => d.getModuleSpecifierValue() === moduleSpecifier)
+  const provides = declarations.some(
+    (d) =>
+      !d.isTypeOnly() &&
+      d
+        .getNamedImports()
+        .some((n) => n.getName() === name && n.getAliasNode() == null && !n.isTypeOnly())
+  )
+  if (provides) return
+  const extendable = declarations.find((d) => !d.isTypeOnly() && d.getNamespaceImport() == null)
+  if (extendable) {
+    extendable.addNamedImport(name)
     return
   }
   source.insertImportDeclaration(source.getImportDeclarations().length, {

@@ -285,6 +285,95 @@ describe('merging into a host config', () => {
     expect(analyzeUserConfig(hostOwned, canonical).kind).toBe('canonical')
   })
 
+  it('does not accept a commented-out layer-order plugin', () => {
+    const merged = (() => {
+      const first = analyzeUserConfig(STOCK_STARTER, canonical)
+      if (first.kind !== 'mergeable') throw new Error('expected mergeable')
+      return first.plan.apply()
+    })()
+    for (const css of [
+      'css: { postcss: { plugins: [/* bylineLayerOrder() */] } }',
+      'css: { postcss: { plugins: [] }, note: "bylineLayerOrder()" }',
+      'css: { postcss: { plugins: [bylineLayerOrder] } }',
+    ]) {
+      const commented = merged.replace('css: { postcss: { plugins: [bylineLayerOrder()] } }', css)
+      expect(commented).not.toBe(merged)
+      const analysis = analyzeUserConfig(commented, canonical)
+      expect(analysis.kind, css).toBe('customized')
+      if (analysis.kind !== 'customized') continue
+      expect(analysis.notes.join(' ')).toContain('differs from every value Byline has shipped')
+    }
+  })
+
+  it('accepts the layer-order plugin under the name the host imports it as', () => {
+    const merged = (() => {
+      const first = analyzeUserConfig(STOCK_STARTER, canonical)
+      if (first.kind !== 'mergeable') throw new Error('expected mergeable')
+      return first.plan.apply()
+    })()
+    const aliased = merged
+      .replace(
+        /import \{ bylineLayerOrder \} from (["'])@byline\/ui\/css-layers\1/,
+        "import { bylineLayerOrder as layers } from '@byline/ui/css-layers'"
+      )
+      .replace('plugins: [bylineLayerOrder()]', 'plugins: [layers()]')
+    expect(aliased).toContain('plugins: [layers()]')
+    expect(analyzeUserConfig(aliased, canonical).kind).toBe('canonical')
+  })
+
+  for (const [label, existingImport, kept] of [
+    [
+      'an alias',
+      "import { bylineLayerOrder as layers } from '@byline/ui/css-layers'",
+      'bylineLayerOrder as layers',
+    ],
+    ['a namespace', "import * as layers from '@byline/ui/css-layers'", '* as layers'],
+    [
+      'a type',
+      "import type { BylineLayers } from '@byline/ui/css-layers'",
+      'import type { BylineLayers }',
+    ],
+  ] as const) {
+    it(`imports the layer-order plugin by name when the host already imports it as ${label}`, () => {
+      const host = `${existingImport}\n${STOCK_STARTER}`
+      const analysis = analyzeUserConfig(host, canonical)
+      if (analysis.kind !== 'mergeable') throw new Error('expected mergeable')
+      const merged = analysis.plan.apply()
+
+      expect(merged).toContain('css: { postcss: { plugins: [bylineLayerOrder()] } }')
+      // The host's import is kept, and the bare name the inserted code calls
+      // is bound as a value.
+      expect(merged).toContain(kept)
+      const bound =
+        /import \{[^}]*(?<![\w$] as )(?<!type )\bbylineLayerOrder\b(?! as)[^}]*\} from ["']@byline\/ui\/css-layers["']/
+      const valueImports = merged
+        .split('\n')
+        .filter((line) => line.startsWith('import ') && !line.startsWith('import type '))
+      expect(
+        valueImports.some((line) => bound.test(line)),
+        merged.slice(0, 600)
+      ).toBe(true)
+      expect(analyzeUserConfig(merged, canonical).kind).toBe('canonical')
+    })
+  }
+
+  it('asks for a hand merge, and does not refuse the config, when only a host value is left', () => {
+    const withCss = STOCK_STARTER.replace(
+      'const config = defineConfig({',
+      'const config = defineConfig({\n  css: { devSourcemap: true },'
+    )
+    const first = analyzeUserConfig(withCss, canonical)
+    if (first.kind !== 'mergeable') throw new Error('expected mergeable')
+    const merged = first.plan.apply()
+
+    // The second run finds everything else in place and one host value left.
+    const second = analyzeUserConfig(merged, canonical)
+    expect(second.kind).toBe('customized')
+    if (second.kind !== 'customized') return
+    expect(second.notes.join(' ')).toContain('`css` is already set')
+    expect(second.notes.join(' ')).toContain('bylineLayerOrder()')
+  })
+
   it('gives each property it adds to a one-line nitro object its own line', () => {
     // The stock starter writes `nitro({ rollupConfig: { ... } })` on one line.
     // The values Byline adds span many lines, so appending them to that line

@@ -249,6 +249,58 @@ export default config
     expect(readFileSync(ctx.resolve(backups[0] as string), 'utf8')).toBe(host)
   })
 
+  it("reports a host's own css value as a hand merge on every run, with the root-route step", async () => {
+    const ctx = fixture()
+    mkdirSync(ctx.resolve('src/routes'), { recursive: true })
+    writeFileSync(ctx.resolve('src/routes/__root.tsx'), 'export const Route = {}\n')
+    const host = `import { defineConfig } from 'vite'
+import { nitro } from 'nitro/vite'
+
+const config = defineConfig({
+  css: { devSourcemap: true },
+  plugins: [nitro({ rollupConfig: { external: [/^@sentry\\//] } })],
+})
+
+export default config
+`
+    writeFileSync(ctx.resolve('vite.config.ts'), host)
+
+    // First run: everything else is merged, and css is reported.
+    const first = await wireViteConfig.preview(ctx)
+    expect(first.status).toBe('manual')
+    expect(first.message).toContain('`css` is already set')
+    expect(await wireViteConfig.apply(ctx, first.writes)).toMatchObject({ status: 'manual' })
+    const merged = readFileSync(ctx.resolve('vite.config.ts'), 'utf8')
+    expect(merged).toContain('css: { devSourcemap: true }')
+    expect(merged).toContain('noExternal: bylineSsrNoExternal')
+
+    // Second run: nothing to write. The config is still a hand merge, not a
+    // config the installer refuses, and the same two steps are named.
+    const second = await wireViteConfig.preview(ctx)
+    expect(second.status).toBe('manual')
+    expect(second.writes ?? []).toHaveLength(0)
+    expect(second.message).toContain('`css` is already set')
+    expect(second.message).toContain('bylineLayerOrder()')
+    expect(second.message).toContain('<style>{BYLINE_LAYER_ORDER}</style>')
+    expect(second.message).not.toContain('ERR_UNKNOWN_FILE_EXTENSION')
+    expect(readFileSync(ctx.resolve('vite.config.ts'), 'utf8')).toBe(merged)
+
+    // Once the host adds the plugin to its own value, the config is accepted.
+    writeFileSync(
+      ctx.resolve('vite.config.ts'),
+      merged
+        .replace(
+          'css: { devSourcemap: true }',
+          'css: { devSourcemap: true, postcss: { plugins: [bylineLayerOrder()] } }'
+        )
+        .replace(
+          "import { nitro } from 'nitro/vite'",
+          "import { nitro } from 'nitro/vite'\nimport { bylineLayerOrder } from '@byline/ui/css-layers'"
+        )
+    )
+    expect((await wireViteConfig.preview(ctx)).status).toBe('skipped')
+  })
+
   it('blocks, without editing, on a config it cannot place settings into', async () => {
     // No inline `defineConfig({ ... })` to work with. This must block rather
     // than warn: `init` treats anything short of `blocked` as a soft warning and
