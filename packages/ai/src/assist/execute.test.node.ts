@@ -587,13 +587,17 @@ describe('runAiAssist — failure causes', () => {
           paths: ['title', 'summary'],
           code: 'provider-error',
           errorName: 'FakeSdkError',
-          errorMessage: SECRET_DETAIL,
           status: 401,
           errorCode: 'authentication_error',
           requestId: 'req_123',
         },
       },
     ])
+    // Nothing of the provider's message reaches the log through either method.
+    const logged = JSON.stringify([deps.errors, deps.logs])
+    for (const forbidden of ['upstream said', 'sk-test-123', 'Original title text']) {
+      expect(logged).not.toContain(forbidden)
+    }
     // The run's own record is unchanged and still written once.
     expect(deps.logs).toHaveLength(1)
     expect(deps.logs[0]?.fields).toMatchObject({ results: 0, failed: 2 })
@@ -622,15 +626,32 @@ describe('runAiAssist — failure causes', () => {
     }
   })
 
-  it('bounds the logged message', async () => {
+  it('drops metadata that is not identifier-like', async () => {
+    class LeakyError extends Error {
+      status = 99999
+      code = `rejected key sk-test-123 for ${SECRET_DETAIL}`
+      requestID = 'req 123 "Original title text"'
+      constructor() {
+        super(SECRET_DETAIL)
+        this.name = 'Leaky: sk-test-123'
+      }
+    }
     const { provider } = fakeProvider({
       async editTextNodes() {
-        throw new Error('x'.repeat(5000))
+        throw new LeakyError()
       },
     })
     const deps = makeDeps(provider)
     await collect(runAiAssist(request({ targets: ['body'] }), deps))
-    expect(deps.errors[0]?.fields.errorMessage).toHaveLength(500)
+    expect(deps.errors[0]?.fields).toEqual({
+      collectionPath: 'pages',
+      provider: 'anthropic',
+      model: 'model-a',
+      unit: 1,
+      paths: ['body'],
+      code: 'provider-error',
+      errorName: 'Error',
+    })
   })
 
   it('logs the cause when a rich-text create fails', async () => {
@@ -653,7 +674,6 @@ describe('runAiAssist — failure causes', () => {
       code: 'generation-failed',
       paths: ['body'],
       errorName: 'Error',
-      errorMessage: 'bad structure',
     })
   })
 
@@ -674,7 +694,8 @@ describe('runAiAssist — failure causes', () => {
     expect(ofType(events, 'failed').map((f) => [f.path, f.code])).toEqual([
       ['summary', 'provider-error'],
     ])
-    expect(deps.errors.map((e) => e.fields.errorMessage)).toEqual(['retry refused'])
+    expect(deps.errors.map((e) => e.fields.code)).toEqual(['provider-error'])
+    expect(JSON.stringify([deps.errors, deps.logs, events])).not.toContain('retry refused')
   })
 
   it('does not log a cancelled run or a model response that fails its checks', async () => {
@@ -700,7 +721,7 @@ describe('runAiAssist — failure causes', () => {
     expect(deps.errors).toEqual([])
   })
 
-  it('records the cause through info when the logger has no error method', async () => {
+  it('records the failure through info, without its message, when the logger has no error method', async () => {
     const { provider } = fakeProvider({
       async editTextNodes() {
         throw new Error('stream ended unexpectedly')
@@ -712,7 +733,8 @@ describe('runAiAssist — failure causes', () => {
     })
     await collect(runAiAssist(request({ targets: ['body'] }), deps))
     expect(logs.map((entry) => entry.message)).toEqual(['ai assist unit failed', 'ai assist run'])
-    expect(logs[0]?.fields.errorMessage).toBe('stream ended unexpectedly')
+    expect(logs[0]?.fields.errorName).toBe('Error')
+    expect(JSON.stringify(logs)).not.toContain('stream ended unexpectedly')
   })
 })
 

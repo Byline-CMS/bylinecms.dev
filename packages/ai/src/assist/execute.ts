@@ -236,25 +236,33 @@ function classify(
   return 'generation-failed'
 }
 
-const CAUSE_MESSAGE_CHARS = 500
+/** Identifier-like metadata only: a short token with no spaces or quotes. */
+const CAUSE_TOKEN = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/
+
+function causeToken(value: unknown): string | undefined {
+  return typeof value === 'string' && CAUSE_TOKEN.test(value) ? value : undefined
+}
 
 /**
- * What the server log keeps of a thrown value: its name, a bounded message,
- * and the status, code and request id a provider SDK error carries. The
- * error object itself is not logged, because an SDK error also holds
- * response headers and a response body.
+ * What the server log keeps of a thrown value: the error's class name and
+ * the status, code and request id a provider SDK error carries, each
+ * accepted only in an identifier-like shape. The message is never logged,
+ * not even shortened: a provider's message can repeat the API key or the
+ * document text it was sent. The error object itself is not logged either,
+ * because an SDK error also holds response headers and a response body.
  */
 function describeCause(error: unknown): Record<string, unknown> {
   const cause = error instanceof ProviderFailure ? error.cause : error
   if (!(cause instanceof Error)) return { errorName: typeof cause }
   const extra = cause as Error & { status?: unknown; code?: unknown; requestID?: unknown }
-  const out: Record<string, unknown> = {
-    errorName: cause.name,
-    errorMessage: cause.message.slice(0, CAUSE_MESSAGE_CHARS),
+  const out: Record<string, unknown> = { errorName: causeToken(cause.name) ?? 'Error' }
+  if (typeof extra.status === 'number' && Number.isInteger(extra.status)) {
+    if (extra.status >= 100 && extra.status <= 599) out.status = extra.status
   }
-  if (typeof extra.status === 'number') out.status = extra.status
-  if (typeof extra.code === 'string' || typeof extra.code === 'number') out.errorCode = extra.code
-  if (typeof extra.requestID === 'string') out.requestId = extra.requestID
+  const code = causeToken(extra.code)
+  if (code != null) out.errorCode = code
+  const requestId = causeToken(extra.requestID)
+  if (requestId != null) out.requestId = requestId
   return out
 }
 
