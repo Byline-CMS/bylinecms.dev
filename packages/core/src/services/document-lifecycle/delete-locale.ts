@@ -14,7 +14,7 @@ import { flattenFieldSetData } from '../../storage/storage-flatten.js'
 import { restoreFieldSetData } from '../../storage/storage-restore.js'
 import { getDefaultStatus } from '../../workflow/workflow.js'
 import { runCommittedDocumentHook } from './committed-hook.js'
-import { actorId, invokeHook } from './internals.js'
+import { actorId, asOriginalDocument, invokeHook } from './internals.js'
 import { commitContentVersionWithScheduleSuspension } from './publish-schedule-consistency.js'
 import { commitGuardedDocumentMutation, readDocumentForMutation } from './revision-guard.js'
 import type { DocumentLifecycleContext } from './context.js'
@@ -98,10 +98,15 @@ export async function deleteLocale(
 
       const hooks = await resolveHooks(definition)
       const deleteLocaleMarker = { locale: params.locale }
-      const originalData: Record<string, any> = targetRecord.fields ?? {}
+      // Hooks receive the previous version's envelope, as every other update
+      // flow passes it. Delete-locale computes no next field tree, so `data`
+      // is a copy of the values being removed: a hook that changes `data`
+      // must not change `originalData.fields` through a shared reference.
+      const originalData = asOriginalDocument(targetRecord)
+      const data: Record<string, any> = structuredClone(originalData.fields)
 
       await invokeHook(hooks?.beforeUpdate, {
-        data: originalData,
+        data,
         originalData,
         collectionPath,
         deleteLocale: deleteLocaleMarker,
@@ -173,7 +178,7 @@ export async function deleteLocale(
         },
         () =>
           invokeHook(hooks?.afterUpdate, {
-            data: originalData,
+            data,
             originalData,
             collectionPath,
             documentId: params.documentId,

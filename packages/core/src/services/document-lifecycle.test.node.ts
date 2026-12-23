@@ -1729,6 +1729,39 @@ describe('Document lifecycle service', () => {
       )
     })
 
+    it('passes update hooks the previous envelope and a separate copy of its fields when deleting a locale', async () => {
+      const { db, getDocumentById } = createMockDb()
+      getDocumentById.mockResolvedValue({
+        document_version_id: 'ver-1',
+        document_id: 'doc-1',
+        path: 'current-path',
+        _availableVersionLocales: ['en', 'fr'],
+        fields: { title: 'Bonjour' },
+      })
+      const seen: { before?: any; after?: any } = {}
+      const beforeUpdate = vi.fn((context: any) => {
+        seen.before = { path: context.originalData.path, title: context.originalData.fields.title }
+        // A hook may change `data`; that must not reach `originalData`.
+        context.data.title = 'changed by hook'
+      })
+      const afterUpdate = vi.fn((context: any) => {
+        seen.after = { path: context.originalData.path, title: context.originalData.fields.title }
+      })
+      const definition = { ...minimalCollection, hooks: { beforeUpdate, afterUpdate } }
+
+      await deleteLocale(buildCtx(db, definition), {
+        expectedRevision: 1,
+        documentId: 'doc-1',
+        locale: 'fr',
+      })
+
+      expect(seen.before).toEqual({ path: 'current-path', title: 'Bonjour' })
+      expect(seen.after).toEqual({ path: 'current-path', title: 'Bonjour' })
+      const context = beforeUpdate.mock.calls[0]?.[0]
+      expect(context.data).not.toBe(context.originalData.fields)
+      expect(context.deleteLocale).toEqual({ locale: 'fr' })
+    })
+
     it('treats deleting a locale as a version-creating edit that suspends the schedule', async () => {
       const { db, deleteDocumentLocale, getDocumentById, suspendPublishSchedule, auditAppend } =
         createMockDb()
@@ -3862,6 +3895,33 @@ describe('Document lifecycle service', () => {
       expect(data.sku).toBe('SKU-FR') // non-localized: still target preserved
       expect(data.sections[0].heading).toBe('EN Heading') // overwritten
       expect(data.sections[0].order).toBe(9) // non-localized preserved
+    })
+
+    it('passes update hooks the target locale envelope as originalData', async () => {
+      const { mocks, targetFields } = setupSourceTarget()
+      const beforeUpdate = vi.fn()
+      const afterUpdate = vi.fn()
+      const ctx = buildCtx(mocks.db, {
+        ...mixedCollection,
+        hooks: { beforeUpdate, afterUpdate },
+      })
+
+      await copyToLocale(ctx, {
+        expectedRevision: 1,
+        documentId: 'doc-1',
+        sourceLocale: 'en',
+        targetLocale: 'fr',
+        overwrite: true,
+      })
+
+      for (const hook of [beforeUpdate, afterUpdate]) {
+        const context = hook.mock.calls[0]?.[0]
+        expect(context.originalData.path).toBe('hello')
+        expect(context.originalData.document_id).toBe('doc-1')
+        expect(context.originalData.fields).toEqual(targetFields)
+        expect(context.data).not.toBe(context.originalData.fields)
+        expect(context.copyToLocale).toEqual({ sourceLocale: 'en', targetLocale: 'fr' })
+      }
     })
 
     it('does not pass `path` — path is sticky on copy-to-locale', async () => {

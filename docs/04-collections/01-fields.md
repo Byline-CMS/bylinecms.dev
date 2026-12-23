@@ -638,25 +638,33 @@ const enforceSingleThumbnailSource = (
 
 export default defineHooks({
   beforeCreate: ({ data }) => enforceSingleThumbnailSource(data),
-  beforeUpdate: ({ data, originalData, copyToLocale, deleteLocale }) => {
-    // An ordinary save, a patch save and a restore pass the previous version's
-    // document envelope, with the field values under `fields`. Copy-to-locale
-    // and delete-locale pass the field values themselves.
-    const previousFields = copyToLocale || deleteLocale ? originalData : originalData.fields
-    enforceSingleThumbnailSource(data, previousFields)
+  beforeUpdate: ({ data, originalData }) => {
+    // `originalData` is the previous version's document envelope in every
+    // update operation. The previous field values are under `fields`.
+    enforceSingleThumbnailSource(data, originalData.fields)
   },
 })
 ```
 
-`data` is always the field tree of the next version, so `data.files` is the array. `originalData` does not have one shape across operations today:
+`data` is always the field tree of the next version, so `data.files` is the array. `originalData` is the previous version's document envelope, typed as `OriginalDocument`. It has the same shape in every operation that runs `beforeUpdate` and `afterUpdate`:
 
-| Operation that runs `beforeUpdate` | `originalData` |
+| Property | Meaning |
 |---|---|
-| Ordinary update, patch update, restore of a historical version | The previous version's document envelope. The field values are under `originalData.fields`, and `originalData.files` is `undefined`. The envelope also carries system attributes such as `path` and `document_version_id`. |
-| Copy-to-locale (`copyToLocale` is set on the context) | The target locale's previous field values, with no envelope. |
-| Delete-locale (`deleteLocale` is set on the context) | The field values of the locale being removed, with no envelope. `data` is the same object. |
+| `originalData.fields` | The previous field values. `originalData.files` is `undefined`; read `originalData.fields.files`. |
+| `originalData.path` | The document's path before the operation. |
+| `originalData.document_id`, `originalData.document_version_id`, `originalData.status` | System attributes of the previous version. |
 
-Branch on the `copyToLocale` and `deleteLocale` markers, as the example does, instead of testing whether `originalData.fields` exists: `fields` is not a reserved field name, so a collection may declare a field with that name.
+The envelope is read in the locale of the operation:
+
+| Operation that runs `beforeUpdate` | Locale of `originalData` |
+|---|---|
+| Ordinary update, patch update, restore of a historical version | The locale of the request. |
+| Copy-to-locale (`copyToLocale` is set on the context) | The target locale, before the copy. |
+| Delete-locale (`deleteLocale` is set on the context) | The locale being removed. `data` is a separate copy of `originalData.fields`, because this operation computes no next field tree. |
+
+`data` and `originalData.fields` are never the same object, so a hook can change `data` without changing the record of the previous version.
+
+Before version 7.2, copy-to-locale and delete-locale passed the field values themselves as `originalData`, with no envelope. A hook written for that shape must now read `originalData.fields`. Singleton save hooks are a separate contract and still receive field values; see [Singletons](./09-singletons.md).
 
 (`before*` hooks may mutate `data` in place by contract. If the collection-hook
 module imports server-only code, omit it from the schema and register its loader

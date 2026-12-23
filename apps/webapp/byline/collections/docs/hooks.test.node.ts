@@ -264,7 +264,7 @@ describe('public collection lifecycle hooks', () => {
         collectionPath,
         path: 'new-path',
         data: {},
-        originalData: { path: 'old-path' },
+        originalData: { path: 'old-path', fields: {} },
       })
 
       expect(cache.invalidateDocument).toHaveBeenCalledWith(collectionPath, 'new-path', options)
@@ -283,7 +283,7 @@ describe('public collection lifecycle hooks', () => {
         collectionPath: 'news',
         path: 'new-path',
         data: {},
-        originalData: { path: 'old-path' },
+        originalData: { path: 'old-path', fields: {} },
       })
     ).rejects.toBe(cacheFailure)
 
@@ -304,7 +304,7 @@ describe('public collection lifecycle hooks', () => {
         collectionPath: 'news-categories',
         path: 'category-1',
         data: {},
-        originalData: {},
+        originalData: { fields: {} },
       })
     ).rejects.toBe(categoryCacheFailure)
 
@@ -352,7 +352,7 @@ describe('public collection lifecycle hooks', () => {
       collectionPath: 'news',
       path: 'news',
       data: {},
-      originalData: { path: 'news' },
+      originalData: { path: 'news', fields: {} },
     })
 
     expect(search.indexDocument).toHaveBeenCalledTimes(2)

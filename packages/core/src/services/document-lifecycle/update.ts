@@ -19,6 +19,7 @@ import { normalizeNumericFields } from '../normalize-numeric-fields.js'
 import { runCommittedDocumentHook } from './committed-hook.js'
 import {
   applyRichTextEmbed,
+  asOriginalDocument,
   extractDocumentId,
   extractVersionId,
   invokeHook,
@@ -131,7 +132,7 @@ async function replaceFields(
       const observedPath = latest.path as string | undefined
       const observedSourceLocale = (latest.source_locale as string | undefined) ?? defaultLocale
 
-      const originalData: Record<string, any> = (latest as Record<string, any>) ?? {}
+      const originalData = asOriginalDocument(latest)
 
       normaliseDateFields(data)
       normalizeNumericFields(definition.fields, data)
@@ -287,7 +288,7 @@ export async function updateDocumentWithPatches(
       const observedPath = latest.path as string | undefined
       const observedSourceLocale = (latest.source_locale as string | undefined) ?? defaultLocale
 
-      const originalData = latest
+      const originalData = asOriginalDocument(latest)
 
       // 3. Apply patches (patches operate on flat field data, not the full envelope).
       const { doc: patchedDocument, errors } = applyPatches(

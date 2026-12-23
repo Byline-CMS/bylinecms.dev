@@ -13,7 +13,13 @@ import { withLogContext } from '../../lib/logger.js'
 import { validateDocumentFields } from '../../validation/document-fields.js'
 import { getDefaultStatus } from '../../workflow/workflow.js'
 import { runCommittedDocumentHook } from './committed-hook.js'
-import { applyRichTextEmbed, extractDocumentId, extractVersionId, invokeHook } from './internals.js'
+import {
+  applyRichTextEmbed,
+  asOriginalDocument,
+  extractDocumentId,
+  extractVersionId,
+  invokeHook,
+} from './internals.js'
 import { persistExistingDocumentVersion } from './persistence.js'
 import { commitGuardedDocumentMutation, readDocumentForMutation } from './revision-guard.js'
 import type { DocumentFieldIssue } from '../../validation/document-fields.js'
@@ -143,7 +149,7 @@ export async function restoreDocumentVersion(
 
       // 4. originalData for hooks: full reconstruction of the current
       //    version (locale-scoped, matching updateDocument's semantics).
-      const originalData: Record<string, any> = (latest as Record<string, any>) ?? {}
+      const originalData = asOriginalDocument(latest)
 
       const sourceFields = (source as Record<string, any>).fields ?? {}
       const restoreContext = { sourceVersionId: params.sourceVersionId }

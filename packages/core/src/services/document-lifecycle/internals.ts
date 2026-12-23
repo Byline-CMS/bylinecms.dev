@@ -18,6 +18,7 @@ import {
   type CollectionHookSlot,
   type IDbAdapter,
   normalizeCollectionHook,
+  type OriginalDocument,
   type RichTextEmbedFn,
   type RichTextPopulateFn,
 } from '../../@types/index.js'
@@ -147,6 +148,17 @@ export async function maybeAppendOrderKey(
     collection_id: ctx.collectionId,
   })
   return generateKeyBetween(last, null)
+}
+
+/**
+ * The stored document a mutation read, as the envelope update hooks receive
+ * in `originalData`. Every update flow passes this, so a hook reads previous
+ * field values from `originalData.fields` whatever the operation was.
+ */
+export function asOriginalDocument(record: Record<string, any>): OriginalDocument {
+  return record.fields != null && typeof record.fields === 'object'
+    ? (record as OriginalDocument)
+    : { ...record, fields: {} }
 }
 
 /** Extract `id` from the document object returned by `createDocumentVersion`. */

@@ -42,7 +42,7 @@ export default defineHooks({
     // side-effect failure" in docs/04-collections/index.md.
     await Promise.all([
       invalidateDocument('pages', path, {
-        prevPath: (originalData as { path?: string } | undefined)?.path,
+        prevPath: originalData.path,
       }),
       getSystemBylineClient().collection('pages').indexDocument(documentId),
     ])

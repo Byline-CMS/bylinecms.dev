@@ -46,7 +46,7 @@ export default defineHooks({
     // side-effect failure" in docs/04-collections/index.md.
     await Promise.all([
       invalidateDocument('news', path, {
-        prevPath: (originalData as { path?: string } | undefined)?.path,
+        prevPath: originalData.path,
         ...list,
       }),
       getSystemBylineClient().collection('news').indexDocument(documentId),

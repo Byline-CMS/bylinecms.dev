@@ -12,7 +12,12 @@ import { ERR_VALIDATION } from '../../lib/errors.js'
 import { withLogContext } from '../../lib/logger.js'
 import { getDefaultStatus } from '../../workflow/workflow.js'
 import { runCommittedDocumentHook } from './committed-hook.js'
-import { applyRichTextEmbed, extractVersionId, invokeHook } from './internals.js'
+import {
+  applyRichTextEmbed,
+  asOriginalDocument,
+  extractVersionId,
+  invokeHook,
+} from './internals.js'
 import { mergeLocaleData } from './merge-locale-data.js'
 import { persistExistingDocumentVersion, versionHasLocalizationMismatch } from './persistence.js'
 import { commitGuardedDocumentMutation, readDocumentForMutation } from './revision-guard.js'
@@ -123,9 +128,10 @@ export async function copyToLocale(
         params.overwrite
       )
 
-      // 4. Hooks see the target-locale view as originalData (consistent
-      //    with how updateDocument scopes originalData to the active
-      //    locale) and the merged payload as the next `data`.
+      // 4. Hooks see the target-locale envelope as originalData (the same
+      //    shape updateDocument passes, scoped to the target locale) and
+      //    the merged payload as the next `data`.
+      const originalData = asOriginalDocument(targetRecord)
       const hooks = await resolveHooks(definition)
       const copyToLocaleMarker = {
         sourceLocale: params.sourceLocale,
@@ -133,7 +139,7 @@ export async function copyToLocale(
       }
       await invokeHook(hooks?.beforeUpdate, {
         data: merged.data,
-        originalData: targetFields,
+        originalData,
         collectionPath,
         copyToLocale: copyToLocaleMarker,
       })
@@ -183,7 +189,7 @@ export async function copyToLocale(
         () =>
           invokeHook(hooks?.afterUpdate, {
             data: merged.data,
-            originalData: targetFields,
+            originalData,
             collectionPath,
             documentId: params.documentId,
             documentVersionId,

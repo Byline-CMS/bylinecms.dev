@@ -498,11 +498,37 @@ export interface AfterCreateContext {
 }
 
 /**
- * Context passed to `beforeUpdate` hooks — PUT, patch, restore, and
- * copy-to-locale flows.
+ * The previous version of a document, as `beforeUpdate` and `afterUpdate`
+ * receive it in `originalData`. It is the document envelope in every
+ * operation: the field values are under `fields`, and the system attributes
+ * sit beside them.
  *
- * `data` is the next version (mutable). `originalData` is the previous
- * version as reconstructed from storage.
+ * The envelope is read in the locale of the operation: the active locale
+ * for an update or a restore, the target locale for copy-to-locale, and the
+ * locale being removed for delete-locale.
+ */
+export interface OriginalDocument {
+  /** The previous field values. */
+  fields: Record<string, any>
+  /** The document's routing path before the operation. */
+  path?: string
+  document_id?: string
+  document_version_id?: string
+  status?: string
+  source_locale?: string
+  /** Other system attributes of the stored document. */
+  [attribute: string]: any
+}
+
+/**
+ * Context passed to `beforeUpdate` hooks — PUT, patch, restore,
+ * copy-to-locale and delete-locale flows.
+ *
+ * `data` is the next version's field values (mutable). `originalData` is
+ * the previous version's document envelope, in the same shape for every
+ * flow; read previous field values from `originalData.fields`. `data` and
+ * `originalData.fields` are never the same object, so changing `data` does
+ * not change the record of what came before.
  *
  * `restore` is set only when the update originates from a "make current"
  * action against a historical version. `copyToLocale` is set only when
@@ -513,7 +539,7 @@ export interface AfterCreateContext {
  */
 export interface BeforeUpdateContext {
   data: Record<string, any>
-  originalData: Record<string, any>
+  originalData: OriginalDocument
   collectionPath: string
   restore?: { sourceVersionId: string }
   copyToLocale?: { sourceLocale: string; targetLocale: string }
@@ -529,8 +555,8 @@ export interface BeforeUpdateContext {
  *
  * `path` is the document's canonical (source-locale) routing path after the
  * update — surfaced explicitly so cache-invalidation / CDN-purge / webhook
- * hooks need not dig it out of `originalData`. (Previously available only
- * implicitly via `originalData.path`.)
+ * hooks need not dig it out of `originalData`. The path before the update
+ * is `originalData.path`.
  *
  * `restore` mirrors `BeforeUpdateContext.restore` — present only when the
  * update was triggered by restoring a historical version.
@@ -539,7 +565,7 @@ export interface BeforeUpdateContext {
  */
 export interface AfterUpdateContext {
   data: Record<string, any>
-  originalData: Record<string, any>
+  originalData: OriginalDocument
   collectionPath: string
   documentId: string
   documentVersionId: string
