@@ -9,27 +9,42 @@ route file into a ~10-line re-export.
 
 ## Scope
 
-This package is **not** a thin glue layer. It contains the entire admin
-UI for TanStack Start hosts:
+This package is **not** a thin glue layer. It contains the admin shell,
+the admin pages, and the server transport for TanStack Start hosts. The
+document form runtime, the field widgets, and the account, permissions,
+and sign-in components come from `@byline/admin`. The directories under
+`src/` are:
 
-- `admin-shell/chrome/*` — app bar, menu drawer, breadcrumbs,
-  route-error boundaries, layout primitives
-- `admin-shell/{collections,admin-users,admin-roles,admin-permissions,admin-account}/*`
-  — per-area page containers built on `@byline/ui` primitives
+- `admin-shell/chrome/*` — app bar, menu drawer, breadcrumbs, dashboard,
+  sign-in page, route-error boundaries, layout primitives
+- `admin-shell/{collections,singletons,scheduled-publications,admin-users,admin-roles,admin-activity}/*`
+  — per-area page containers built on `@byline/ui` primitives and
+  `@byline/admin/react`
 - `routes/*` — TanStack Router file-route factories that compose the
-  shell + page containers
-- `server-fns/*` — TanStack Start server functions wrapping every
-  admin module command from `@byline/admin`
-- `auth/*` — request-scoped `RequestContext` resolution from session
-  cookies
-- `integrations/*` — `bylineFieldServices`, `bylineAdminServices`
-  bindings that adapt TanStack Start primitives onto the
-  framework-neutral contracts in `@byline/ui` and `@byline/client`
+  shell + page containers. The account and permissions routes render
+  components imported from `@byline/admin`
+- `server-fns/*` — TanStack Start server functions for collections,
+  singletons, preview, the admin modules from `@byline/admin`, auth,
+  admin interface locale, analytics, and the AI assistant
+- `integrations/*` — the `HostRequestBridge` registration that
+  `@byline/client/server` reads requests and cookies through, session
+  middleware and renewal, upload and analytics-agent serving, and the
+  `bylineFieldServices` / `bylineAdminServices` bindings that adapt
+  TanStack Start primitives onto the framework-neutral service contracts
+  in `@byline/admin`
+- `i18n/*` — admin interface locale resolution for a request, the locale
+  cookie, and `resolveServerTranslator()`
+- `vite/*` — build-time helpers exported from
+  `@byline/host-tanstack-start/vite`: `bylineClientHookBoundary()`,
+  `bylineAnalyticsDev()`, and `bylineNitroFeatures()`
+
+There is no `auth/` directory. Request-scoped session handling lives in
+`integrations/`, and the auth server functions live in `server-fns/auth/`.
 
 Porting Byline to a different framework (Next.js, Remix, etc.) means
-reimplementing the equivalents of `admin-shell/`, `routes/`, and
-`server-fns/` against that framework's router and server-action
-primitives. The framework-neutral packages (`@byline/core`,
+reimplementing the equivalents of `admin-shell/`, `routes/`,
+`server-fns/`, and `integrations/` against that framework's router and
+server-action primitives. The framework-neutral packages (`@byline/core`,
 `@byline/admin`, `@byline/client`, `@byline/auth`, `@byline/ui`) stay
 identical across hosts.
 

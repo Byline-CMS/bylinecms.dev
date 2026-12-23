@@ -56,24 +56,22 @@ migration stream — it ships its own numbered SQL files in
 `byline_search_migrations` table. There are three ways to apply them; pick per
 environment.
 
-### Portable-analysis cutover
+### Upgrading an installation that predates portable analysis
 
-The portable-analysis release replaces the original native PostgreSQL search
-schema directly. There is no in-place compatibility migration: search data is
-a disposable projection of published documents. Before deploying this version
-over an older `@byline/search-postgres` installation, drop only the three
-driver-owned tables, reapply `0001_init.sql`, and rebuild each searchable
-collection:
+You do not need to drop the search tables. An installation that applied
+`0001_init.sql` before portable lexical analysis landed is repaired in place by
+`0002_analyzer_fingerprint.sql`. That migration adds the `analyzer_fingerprint`
+column, makes `analyzer_fingerprint` and `search_vector` `NOT NULL`, and creates
+the `byline_search_index_metadata` table. It is idempotent and changes nothing
+on an installation whose `0001` already carried all three.
 
-```sql
-DROP TABLE IF EXISTS byline_search_index_metadata;
-DROP TABLE IF EXISTS byline_search_documents;
-DROP TABLE IF EXISTS byline_search_migrations;
-```
+`0002` deletes the rows in `byline_search_documents` that have no analyzer
+fingerprint or no search vector, because no current query can match them. This
+does not remove CMS documents: search data is a disposable projection of
+published versions. After the migration, run the normal `client.reindex()`
+workflow for each searchable collection so the index is reconstructed.
 
-This does not remove CMS documents. After applying the new schema, run the
-normal `client.reindex()` workflow so the portable index is reconstructed from
-published versions.
+Apply the migrations with any of the three methods below.
 
 ### 1. Run the SQL by hand (locked-down / managed Postgres)
 
@@ -104,7 +102,7 @@ bookkeeping is optional.
 import { migrate } from '@byline/search-postgres'
 
 const { applied } = await migrate(db.pool, { log: (m) => logger.info(m) })
-// applied: [1]  (empty when already up to date)
+// applied: [1, 2] on a new database  (empty when already up to date)
 ```
 
 Run it as a deploy/release step, before the app serves traffic. Idempotent and
@@ -128,7 +126,8 @@ provider.capabilities
 //   fullText: {
 //     nativeAnalysis: false, portableAnalysis: true,
 //     allTerms: true, anyTerms: true,
-//     minimumShouldMatch: true, phrase: true
+//     minimumShouldMatch: true, phrase: true,
+//     fieldScope: false
 //   } }
 ```
 

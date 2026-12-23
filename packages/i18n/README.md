@@ -12,7 +12,7 @@ For the full design — registration model, plugin extensibility surface, per-us
 pnpm add @byline/i18n
 ```
 
-The package bundles every official Byline admin translation as a JSON file under `src/admin/`. Today that's English (`en.json`) and French (`fr.json`); adding a new locale is a single-file PR. The `adminTranslations({ locales })` factory reads only the requested codes and assembles a bundle.
+The package bundles every official Byline admin translation as a JSON file under `src/admin/`. Today that's eight locales: English (`en`), French (`fr`), Spanish (`es`), German (`de`), Italian (`it`), Thai (`th`), Simplified Chinese (`zh-CN`), and Korean (`ko`). Adding a new locale means adding one JSON file and registering it in the bundle map in `src/admin/index.ts`. The `adminTranslations({ locales })` factory reads only the requested codes and assembles a bundle.
 
 ## Three entry points
 
