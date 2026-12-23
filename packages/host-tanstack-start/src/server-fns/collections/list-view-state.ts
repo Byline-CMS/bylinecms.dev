@@ -112,6 +112,11 @@ export interface ResolveListViewStateInput {
   orderable: boolean
   /** Field names valid as a sort column (collection fields + system columns). */
   sortableFields: string[]
+  /**
+   * Whether the collection can sort by a name taken from the URL. Omitted in
+   * tests that do not exercise it, in which case every name is accepted.
+   */
+  isSortable?: (name: string) => boolean
   configuredSort?: { order: string; desc: boolean }
 }
 
@@ -142,7 +147,13 @@ export function resolveListViewState(input: ResolveListViewStateInput): Resolved
   // Explicit URL params always win. Semantics preserved from the original
   // inline code: an omitted `desc` alongside an explicit `order` sorts
   // descending, and the meta echo passes the raw param values through.
-  if (params.order) {
+  //
+  // A URL can name anything. An order the collection cannot sort by is
+  // ignored here, so an outdated or hand-edited link falls through to the
+  // stored preference and the configured default. Without this the read
+  // would order by creation time while the header showed the bogus column,
+  // and under strict query validation it would fail.
+  if (params.order && (input.isSortable == null || input.isSortable(params.order))) {
     return {
       pageSize,
       sort: { [params.order]: params.desc === false ? 'asc' : 'desc' },

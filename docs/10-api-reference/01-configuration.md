@@ -195,6 +195,7 @@ interface ServerConfig<TAdminStore = unknown> extends BaseConfig {
   hooks?: ServerHooksConfig
   storage?: IStorageProvider
   slugifier?: SlugifierFn
+  queryValidation?: 'permissive' | 'strict'
   uploads?: { filenameSlugifier?: FilenameSlugifierFn }
   sessionProvider?: SessionProvider
   passwordSignIn?: PasswordSignInProtection
@@ -221,6 +222,7 @@ interface ServerConfig<TAdminStore = unknown> extends BaseConfig {
 | `hooks` | Optional | Server-only collection and upload hook registry attached after configuration validation. |
 | `storage` | Conditional | Installation-wide upload storage fallback. Required when an upload field has no `upload.storage` override. Its optional `download` method provides the bound reads that content-identity checks and the stored-file backfill use, and its optional `head` method is a cheap change probe; see [Content identity](../04-collections/10-stored-file-content-identity.md). |
 | `slugifier` | `slugify` | Authoritative document-path slugifier. Must be pure, synchronous, and identical to the client copy when customized. |
+| `queryValidation` | `'permissive'` | How client reads validate `where` and `sort`. `'strict'` throws `ERR_VALIDATION` for input the query parser would otherwise drop, such as a `where` key that names no field. Applies to every client created from this configuration unless the client overrides it. Becomes `'strict'` by default in version 8. See [Client SDK § Query validation](../05-reading-and-delivery/01-client-sdk.md#query-validation). |
 | `uploads.filenameSlugifier` | `slugifyFilename` | Server-only transformation for the human-readable base name of every uploaded file before hooks and provider key composition. |
 | `sessionProvider` | Optional in the type | Authentication session implementation. Admin sign-in, refresh, verification, and revocation require one. |
 | `passwordSignIn` | Required for host password sign-in | Shared admission limiter and trusted client-IP resolver. See [Password sign-in protection](../07-auth-and-security/01-authn-authz.md#password-sign-in-protection) for configuration and middleware requirements. |

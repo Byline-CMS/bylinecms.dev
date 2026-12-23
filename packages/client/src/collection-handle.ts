@@ -176,14 +176,20 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
       readCtx,
       options._bypassBeforeRead
     )
-    const parsedWhere = await parseWhere(where, this.definition, {
-      collections: this.client.collections,
-      resolveCollectionId: (path) => this.client.resolveCollectionId(path),
-      logger: this.client.logger,
-    })
+    const validation = { strict: this.client.queryValidation === 'strict' }
+    const parsedWhere = await parseWhere(
+      where,
+      this.definition,
+      {
+        collections: this.client.collections,
+        resolveCollectionId: (path) => this.client.resolveCollectionId(path),
+        logger: this.client.logger,
+      },
+      validation
+    )
     if (securityFilters) parsedWhere.filters.push(...securityFilters)
     const collectionId = await this.client.resolveCollectionId(this.definition.path)
-    const parsedSort = parseSort(sort, this.definition)
+    const parsedSort = parseSort(sort, this.definition, validation)
 
     const result = await this.client.db.queries.documents.findDocuments({
       collection_id: collectionId,
@@ -259,14 +265,20 @@ export class CollectionHandle<TFields extends Record<string, any> = Record<strin
       readCtx,
       options._bypassBeforeRead
     )
-    const parsedWhere = await parseWhere(where, this.definition, {
-      collections: this.client.collections,
-      resolveCollectionId: (path) => this.client.resolveCollectionId(path),
-      logger: this.client.logger,
-    })
+    const validation = { strict: this.client.queryValidation === 'strict' }
+    const parsedWhere = await parseWhere(
+      where,
+      this.definition,
+      {
+        collections: this.client.collections,
+        resolveCollectionId: (path) => this.client.resolveCollectionId(path),
+        logger: this.client.logger,
+      },
+      validation
+    )
     if (securityFilters) parsedWhere.filters.push(...securityFilters)
     const collectionId = await this.client.resolveCollectionId(this.definition.path)
-    const parsedSort = parseSort(sort, this.definition)
+    const parsedSort = parseSort(sort, this.definition, validation)
 
     const { result, observations } = await this.client.db.withReadSnapshot(async (queries) => {
       const result = await queries.documents.findDocuments({

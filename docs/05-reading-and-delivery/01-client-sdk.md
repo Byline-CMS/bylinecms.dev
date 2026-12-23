@@ -586,7 +586,32 @@ sort: { updatedAt: 'asc' }      // a document-level column
 | `orderKey` (or `order_key`) | The manual order of an `orderable: true` collection. Documents without a key sort last. |
 | No `sort`, or an empty object | `created_at` descending. |
 
-`status` is not a sort key. A key that is neither a document-level column nor a top-level field of the collection is not rejected: the read silently falls back to `created_at` descending and ignores the requested direction. Sorting by `path` is intentionally not supported either, because `path` lives in `byline_document_paths` and is locale-resolved per request; the SQL adapters order a `path` sort by `created_at` in the requested direction.
+`status` is not a sort key. With the default permissive [query validation](#query-validation), a key that is neither a document-level column nor a top-level field of the collection is not rejected: the read silently falls back to `created_at` descending and ignores the requested direction. Strict validation rejects it. Sorting by `path` is intentionally not supported either, because `path` lives in `byline_document_paths` and is locale-resolved per request; the SQL adapters order a `path` sort by `created_at` in the requested direction.
+
+### Query validation
+
+By default a read is permissive about input it cannot honour, and says nothing:
+
+- A `where` key that names no field is skipped, so a misspelt filter returns the whole collection.
+- An unknown `sort` key, and every sort key after the first, is ignored and the read orders by `created_at`.
+- `query` inside `$and`, `$or` or a relation sub-clause is dropped, as are a filter on a group, array or blocks field, a relation sub-clause whose target collection is not registered, and an empty `$or`.
+
+Set `queryValidation: 'strict'` to turn each of these into an `ERR_VALIDATION` error. You can set it on the server configuration, where every client created from that configuration uses it, or on `createBylineClient`, which overrides the configuration:
+
+```ts
+const client = createBylineClient({
+  config: getServerConfig(),
+  requestContext,
+  queryValidation: 'strict',
+})
+
+// Throws ERR_VALIDATION: invalid where clause for 'news': unknown field 'departmantId'
+await client.collection('news').find({ where: { departmantId: 'finance' } })
+```
+
+The error's `details` carry `collectionPath` and `reason`. A valid query that matches nothing still returns an empty result. Strict validation applies to `find`, `findOne` and `findForEdit`; it does not cover the `where` argument of a search, which goes to the search provider. `beforeRead` security predicates have their own, stricter rules and are validated whatever the setting is.
+
+The default is `'permissive'` in version 7, and `'strict'` becomes the default in version 8. Turn strict validation on now to find queries that depend on the permissive behaviour.
 
 ### Selective field loading
 

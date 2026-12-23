@@ -8,7 +8,7 @@
 
 import { ERR_VALIDATION } from '../lib/errors.js'
 import { fieldTypeToStore } from '../storage/field-store-map.js'
-import { DOCUMENT_SORT_COLUMNS } from './document-sort-columns.js'
+import { DOCUMENT_SORT_COLUMNS, resolveStorageSortColumn } from './document-sort-columns.js'
 import type {
   CombinatorFilter,
   DocumentColumnFilter,
@@ -94,6 +94,19 @@ export interface ParsedWhere {
   filters: DocumentFilter[]
 }
 
+/**
+ * How a caller's `where` and `sort` are validated. `strict` refuses input
+ * the parser cannot honour; without it such input is dropped, which is the
+ * permissive behaviour of earlier releases. Security predicates from
+ * `beforeRead` have their own rule set and do not use this option.
+ */
+/** How client reads validate a caller's `where` and `sort`. */
+export type QueryValidationMode = 'permissive' | 'strict'
+
+interface QueryValidationOptions {
+  strict?: boolean
+}
+
 export interface ParsedSort {
   /** Field-level sort descriptor (when sorting by a collection field). */
   fieldSort?: FieldSort & { localized: boolean }
@@ -131,9 +144,14 @@ export interface ParsedSort {
 export async function parseWhere(
   where: WhereClause | undefined,
   definition: CollectionDefinition,
-  ctx?: ParseContext
+  ctx?: ParseContext,
+  options: QueryValidationOptions = {}
 ): Promise<ParsedWhere> {
-  return parseWhereInternal(where, definition, ctx, { isNested: false, inCombinator: false })
+  return parseWhereInternal(where, definition, ctx, {
+    isNested: false,
+    inCombinator: false,
+    strict: options.strict === true,
+  })
 }
 
 /**
@@ -154,6 +172,7 @@ export async function parsePredicateFilters(
   const parsed = await parseWhereInternal(where, definition, ctx, {
     isNested: false,
     inCombinator: true,
+    strict: false,
   })
   return parsed.filters
 }
@@ -388,9 +407,16 @@ async function parseWhereInternal(
   where: WhereClause | undefined,
   definition: CollectionDefinition,
   ctx: ParseContext | undefined,
-  { isNested, inCombinator }: { isNested: boolean; inCombinator: boolean }
+  { isNested, inCombinator, strict }: { isNested: boolean; inCombinator: boolean; strict: boolean }
 ): Promise<ParsedWhere> {
   const result: ParsedWhere = { filters: [] }
+
+  // A clause the parser cannot honour. Permissive mode drops it, which is
+  // the long-standing behaviour; strict mode refuses the query, because a
+  // dropped clause widens the result without telling the caller.
+  const unsupported = (reason: string): void => {
+    if (strict) throw invalidWhere(definition.path, reason)
+  }
 
   if (!where) return result
 
@@ -429,8 +455,15 @@ async function parseWhereInternal(
         const childParsed = await parseWhereInternal(child, definition, ctx, {
           isNested,
           inCombinator: true,
+          strict,
         })
         childFilters.push(childParsed.filters)
+      }
+      if (key === '$or') {
+        if (childFilters.length === 0) unsupported('$or must contain at least one predicate')
+        if (childFilters.some((group) => group.length === 0)) {
+          unsupported('a $or child predicate contains no clause')
+        }
       }
 
       if (key === '$and') {
@@ -503,6 +536,7 @@ async function parseWhereInternal(
 
     if (key === 'query') {
       if (isNested) {
+        unsupported('`query` cannot be used inside a relation sub-clause')
         ctx?.logger?.debug(
           { collection: definition.path },
           'parse-where: dropping `query` inside a relation sub-clause — text search does not compose through a relation hop'
@@ -510,6 +544,7 @@ async function parseWhereInternal(
         continue
       }
       if (inCombinator) {
+        unsupported('`query` cannot be used inside $and or $or')
         ctx?.logger?.debug(
           { collection: definition.path },
           'parse-where: dropping `query` inside a combinator — text search does not compose with OR/AND'
@@ -518,6 +553,8 @@ async function parseWhereInternal(
       }
       if (typeof rawValue === 'string') {
         result.query = rawValue
+      } else {
+        unsupported('`query` must be a string')
       }
       continue
     }
@@ -570,7 +607,11 @@ async function parseWhereInternal(
 
     // --- Field-level keys --------------------------------------------------
     const field = definition.fields.find((f) => f.name === key)
-    if (!field) continue // Unknown field — skip silently
+    if (!field) {
+      // Unknown field. Permissive mode skips it silently.
+      unsupported(`unknown field '${key}'`)
+      continue
+    }
 
     // Relation field with a quantifier object (`$some` / `$every` / `$none`)
     // or a plain-object sub-clause → cross-collection filter(s).
@@ -589,12 +630,14 @@ async function parseWhereInternal(
         // No way to resolve the target without a ParseContext. Direct
         // callers of `parseWhere` (tests, tooling) can legitimately hit
         // this path; CollectionHandle always provides one.
+        unsupported(`relation sub-clause on '${key}' needs a parse context`)
         continue
       }
 
       const relation = field as { targetCollection?: string; hasMany?: boolean }
       const targetPath = relation.targetCollection
       if (!targetPath) {
+        unsupported(`relation field '${key}' has no target collection`)
         ctx.logger?.debug(
           { fieldName: key, collection: definition.path },
           'parse-where: dropping nested relation sub-clause — relation field has no targetCollection'
@@ -604,6 +647,7 @@ async function parseWhereInternal(
 
       const targetDef = ctx.collections.find((c) => c.path === targetPath)
       if (!targetDef) {
+        unsupported(`target collection '${targetPath}' of '${key}' is not registered`)
         ctx.logger?.debug(
           { fieldName: key, targetPath, collection: definition.path },
           'parse-where: dropping nested relation sub-clause — target collection not registered'
@@ -627,6 +671,7 @@ async function parseWhereInternal(
         const nested = await parseWhereInternal(sub, targetDef, ctx, {
           isNested: true,
           inCombinator: false,
+          strict,
         })
 
         // Splice nested filters straight in. The nested parse runs with
@@ -649,7 +694,11 @@ async function parseWhereInternal(
     }
 
     const storeInfo = fieldTypeToStore[field.type]
-    if (!storeInfo) continue // Structure fields can't be filtered directly
+    if (!storeInfo) {
+      // Structure fields can't be filtered directly.
+      unsupported(`field '${key}' cannot be used as a filter`)
+      continue
+    }
 
     for (const parsed of normaliseToOperators(rawValue, definition.path, key)) {
       result.filters.push({
@@ -671,40 +720,56 @@ async function parseWhereInternal(
 /**
  * Parse a client API `sort` spec into either a field-level sort descriptor
  * or a document-level order column.
+ *
+ * In permissive mode, the default, only the first key is used and a key the
+ * collection cannot sort by falls back to creation order. In strict mode
+ * those cases throw `ERR_VALIDATION`.
  */
 export function parseSort(
   sort: SortSpec | undefined,
-  definition: CollectionDefinition
+  definition: CollectionDefinition,
+  options: QueryValidationOptions = {}
 ): ParsedSort {
-  if (!sort) {
-    return { orderBy: 'created_at', orderDirection: 'desc' }
+  const fallback: ParsedSort = { orderBy: 'created_at', orderDirection: 'desc' }
+  const unsupported = (reason: string): ParsedSort => {
+    if (options.strict === true) throw invalidSort(definition.path, reason)
+    return fallback
   }
 
+  if (!sort) return fallback
+
   const entries = Object.entries(sort)
-  if (entries.length === 0) {
-    return { orderBy: 'created_at', orderDirection: 'desc' }
+  if (entries.length === 0) return fallback
+  if (entries.length > 1 && options.strict === true) {
+    throw invalidSort(
+      definition.path,
+      `sort accepts one key; received ${entries.map(([name]) => `'${name}'`).join(', ')}`
+    )
   }
 
   const [fieldName, direction] = entries[0]!
+  if (options.strict === true && direction !== 'asc' && direction !== 'desc') {
+    throw invalidSort(definition.path, `direction for '${fieldName}' must be 'asc' or 'desc'`)
+  }
 
   // Check if it's a document-level column
   const docColumn = Object.hasOwn(DOCUMENT_SORT_COLUMNS, fieldName)
     ? DOCUMENT_SORT_COLUMNS[fieldName]
     : undefined
   if (docColumn) {
+    // `path` is a known name that storage cannot order by.
+    if (options.strict === true && resolveStorageSortColumn(docColumn) !== docColumn) {
+      throw invalidSort(definition.path, `documents cannot be sorted by '${fieldName}'`)
+    }
     return { orderBy: docColumn, orderDirection: direction }
   }
 
   // Check if it's a collection field
   const field = definition.fields.find((f) => f.name === fieldName)
-  if (!field) {
-    return { orderBy: 'created_at', orderDirection: 'desc' }
-  }
+  if (!field) return unsupported(`unknown field '${fieldName}'`)
 
   const storeInfo = fieldTypeToStore[field.type]
-  if (!storeInfo) {
-    return { orderBy: 'created_at', orderDirection: 'desc' }
-  }
+  if (!storeInfo) return unsupported(`field '${fieldName}' cannot be sorted`)
 
   return {
     fieldSort: {
@@ -714,6 +779,20 @@ export function parseSort(
       direction,
       localized: isLocalized(field),
     },
+  }
+}
+
+/**
+ * Whether the collection can sort by this name: a sortable document column
+ * or a top-level field with a value store. A host uses this to discard a
+ * sort taken from a URL before it reaches a read.
+ */
+export function isSortableName(definition: CollectionDefinition, name: string): boolean {
+  try {
+    parseSort({ [name]: 'asc' }, definition, { strict: true })
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -836,6 +915,13 @@ function normaliseToOperators(
     operator: op as FieldFilterOperator,
     value: val as NormalisedOperator['value'],
   }))
+}
+
+function invalidSort(collectionPath: string, reason: string) {
+  return ERR_VALIDATION({
+    message: `invalid sort for '${collectionPath}': ${reason}`,
+    details: { collectionPath, reason },
+  })
 }
 
 function invalidWhere(collectionPath: string, reason: string) {

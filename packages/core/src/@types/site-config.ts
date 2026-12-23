@@ -12,6 +12,7 @@ import type {
   SessionProvider,
 } from '@byline/auth'
 
+import type { QueryValidationMode } from '../query/parse-where.js'
 import type { RecurringTaskDefinition } from '../scheduler/types.js'
 import type { SlugifierFn } from '../utils/slugify.js'
 import type { FilenameSlugifierFn } from '../utils/slugify-filename.js'
@@ -379,6 +380,20 @@ export interface ServerConfig<TAdminStore = unknown> extends BaseConfig {
    * `defineAdminConfig`. See {@link AdminConfig.slugifier}.
    */
   slugifier?: SlugifierFn
+  /**
+   * How client reads validate a caller's `where` and `sort`.
+   *
+   * `'permissive'`, the default, drops input the query parser cannot
+   * honour: a `where` key that names no field is skipped and an unknown
+   * `sort` key orders by creation time. `'strict'` throws `ERR_VALIDATION`
+   * for such input, so a misspelt filter fails instead of returning the
+   * whole collection. Every client created from this configuration uses the
+   * setting unless `createBylineClient` overrides it. `beforeRead` security
+   * predicates are always validated, whatever this is set to.
+   *
+   * Strict becomes the default in the next major version.
+   */
+  queryValidation?: QueryValidationMode
   /**
    * Installation-wide upload defaults.
    *

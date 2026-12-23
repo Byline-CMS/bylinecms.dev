@@ -13,6 +13,7 @@ import type {
   CollectionRegistry,
   IDbAdapter,
   IStorageProvider,
+  QueryValidationMode,
   RichTextPopulateFn,
   RichTextToTextFn,
   SearchProvider,
@@ -76,6 +77,8 @@ export class BylineClient<
   readonly logger: BylineLogger
   readonly defaultLocale: string
   readonly slugifier: SlugifierFn | undefined
+  /** How `find`, `findOne` and `findForEdit` validate `where` and `sort`. */
+  readonly queryValidation: QueryValidationMode
   readonly richTextPopulate: RichTextPopulateFn | undefined
   /**
    * The registered `SearchProvider` (`ServerConfig.search`), if any.
@@ -118,6 +121,7 @@ export class BylineClient<
     this.logger = resolveLogger(config.logger)
     this.defaultLocale = config.defaultLocale ?? fromConfig?.i18n?.content?.defaultLocale ?? 'en'
     this.slugifier = config.slugifier ?? fromConfig?.slugifier
+    this.queryValidation = config.queryValidation ?? fromConfig?.queryValidation ?? 'permissive'
     this.richTextPopulate =
       config.richTextPopulate ?? fromConfig?.fields?.richText?.populate ?? undefined
     this.searchProvider = config.search ?? fromConfig?.search ?? undefined

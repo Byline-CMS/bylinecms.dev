@@ -18,6 +18,7 @@ import {
   getCollectionSchemasForPath,
   getLogger,
   getServerConfig,
+  isSortableName,
   type PopulateSpec,
   type QueryPredicate,
   type RelationProjections,
@@ -138,6 +139,7 @@ export const getCollectionDocuments = createServerFn({ method: 'GET' })
       preference,
       orderable: config.definition.orderable === true,
       sortableFields: sortableFieldNames(config.definition.fields),
+      isSortable: (name) => isSortableName(config.definition, name),
       configuredSort,
     })
     const pageSize = viewState.pageSize

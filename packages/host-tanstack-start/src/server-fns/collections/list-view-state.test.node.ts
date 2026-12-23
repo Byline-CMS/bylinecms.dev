@@ -43,6 +43,32 @@ describe('resolveListViewState', () => {
     })
   })
 
+  it('ignores a URL order the collection cannot sort by and falls through', () => {
+    const isSortable = (name: string) => name === 'title' || name === 'summary'
+    const result = resolveListViewState({
+      ...base,
+      isSortable,
+      params: { order: 'no-such-field', desc: false },
+      preference: { order: 'summary', desc: true },
+    })
+    expect(result).toEqual({
+      pageSize: 15,
+      sort: { summary: 'desc' },
+      metaOrder: 'summary',
+      metaDesc: true,
+    })
+
+    // With nothing to fall through to, the read gets no sort at all.
+    expect(resolveListViewState({ ...base, isSortable, params: { order: 'path' } })).toEqual({
+      pageSize: 15,
+    })
+
+    // A sortable URL order still wins.
+    expect(
+      resolveListViewState({ ...base, isSortable, params: { order: 'title', desc: false } }).sort
+    ).toEqual({ title: 'asc' })
+  })
+
   it('preserves the pre-existing "omitted desc means descending" param semantics', () => {
     const result = resolveListViewState({ ...base, params: { order: 'title' } })
     expect(result.sort).toEqual({ title: 'desc' })

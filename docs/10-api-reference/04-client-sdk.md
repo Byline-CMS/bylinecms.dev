@@ -65,6 +65,7 @@ declare module '@byline/client' {
 | `logger` | Registered core logger, then silent logger | Structured lifecycle logger. |
 | `defaultLocale` | Configured content default, then `en` | Implicit locale for reads, writes, paths, and indexing. |
 | `slugifier` | `config.slugifier`, then `slugify` | Document-path slugifier used by lifecycle writes. |
+| `queryValidation` | `config.queryValidation`, then `'permissive'` | `'strict'` makes `find`, `findOne` and `findForEdit` throw `ERR_VALIDATION` for a `where` or `sort` the parser would otherwise drop. See [Client SDK § Query validation](../05-reading-and-delivery/01-client-sdk.md#query-validation). |
 | `richTextPopulate` | `config.fields.richText.populate` | Read-time rich-text relation refresher. |
 | `requestContext` | Required in practice | Static `RequestContext` or per-operation factory. Omission makes operations fail with `ERR_UNAUTHENTICATED`. |
 
@@ -80,6 +81,7 @@ An explicit disaggregated property wins over the same value from `config`. This 
 | `logger` | `BylineLogger` | Resolved lifecycle logger. |
 | `defaultLocale` | `string` | Default content locale. |
 | `slugifier` | `SlugifierFn \| undefined` | Custom path slugifier, or undefined when lifecycle code should use the built-in default. |
+| `queryValidation` | `'permissive' \| 'strict'` | The resolved query validation mode. |
 | `richTextPopulate` | `RichTextPopulateFn \| undefined` | Resolved read-time rich-text adapter. |
 | `searchProvider` | `SearchProvider \| undefined` | Resolved search driver. The query method is named `search()`. |
 | `richTextToText` | `RichTextToTextFn \| undefined` | Resolved search-index text extractor. |
@@ -463,7 +465,7 @@ type SortSpec = Record<string, SortDirection>
 sort: { publishedOn: 'desc' }
 ```
 
-`SortSpec` is the only accepted sort form; the types reject strings and arrays. The key is a top-level collection field or one of the document-level columns `createdAt`, `updatedAt`, and `orderKey`. Only the first key of the object is used. `status` and `path` are not sortable. An unrecognised key is not rejected: the read falls back to `created_at` descending. [Client SDK](../05-reading-and-delivery/01-client-sdk.md#sorting) describes the ordering and tiebreak rules for each kind of key.
+`SortSpec` is the only accepted sort form; the types reject strings and arrays. The key is a top-level collection field or one of the document-level columns `createdAt`, `updatedAt`, and `orderKey`. Only the first key of the object is used. `status` and `path` are not sortable. With permissive query validation, the default, an unrecognised key is not rejected: the read falls back to `created_at` descending. With `queryValidation: 'strict'` an unrecognised key, `path`, a second key or an invalid direction throws `ERR_VALIDATION`. [Client SDK](../05-reading-and-delivery/01-client-sdk.md#sorting) describes the ordering and tiebreak rules for each kind of key.
 
 ## Missing-locale policy
 

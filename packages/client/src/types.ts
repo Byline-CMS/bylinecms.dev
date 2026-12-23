@@ -18,6 +18,7 @@ import type {
   PopulateSpec,
   PredicateValue,
   QueryPredicate,
+  QueryValidationMode,
   ReadContext,
   ReadMode,
   RichTextPopulateFn,
@@ -126,6 +127,14 @@ export interface BylineClientConfig {
    * omitted, the lifecycle uses the default `slugify` from `@byline/core`.
    */
   slugifier?: SlugifierFn
+  /**
+   * How reads validate a caller's `where` and `sort`. `'strict'` throws
+   * `ERR_VALIDATION` for a `where` key that names no field, an unsupported
+   * `sort` key, more than one sort key, and the other inputs the parser
+   * would otherwise drop. Overrides `config.queryValidation`. Defaults to
+   * `'permissive'`.
+   */
+  queryValidation?: QueryValidationMode
   /**
    * Optional richtext server-side populate function. Threaded into
    * `populateDocuments` so populated targets get their rich-text leaves

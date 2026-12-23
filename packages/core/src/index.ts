@@ -108,6 +108,7 @@ export {
   resolveStorageSortColumn,
 } from './query/document-sort-columns.js'
 export {
+  isSortableName,
   mergePredicates,
   type ParseContext,
   type ParsedSort,
@@ -115,6 +116,7 @@ export {
   parsePredicateFilters,
   parseSort,
   parseWhere,
+  type QueryValidationMode,
 } from './query/parse-where.js'
 export {
   defineRecurringTask,

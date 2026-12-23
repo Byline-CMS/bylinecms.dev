@@ -9,7 +9,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { defineCollection, defineWorkflow } from '../@types/collection-types.js'
-import { mergePredicates, parsePredicateFilters, parseSort, parseWhere } from './parse-where.js'
+import {
+  isSortableName,
+  mergePredicates,
+  parsePredicateFilters,
+  parseSort,
+  parseWhere,
+} from './parse-where.js'
 import type { CollectionDefinition } from '../@types/collection-types.js'
 
 const testCollection = defineCollection({
@@ -1254,5 +1260,157 @@ describe('parseWhere — multi-operator objects', () => {
     await expect(
       parsePredicateFilters(predicate as never, testCollection, ctx, { strict: true })
     ).rejects.toThrow(message)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Strict validation
+// ---------------------------------------------------------------------------
+
+describe('strict query validation', () => {
+  const strict = { strict: true }
+  const structured = defineCollection({
+    path: 'test-structured',
+    labels: { singular: 'Structured', plural: 'Structured' },
+    workflow: defineWorkflow({
+      draft: { label: 'Draft', verb: 'Revert to Draft' },
+      published: { label: 'Published', verb: 'Publish' },
+    }),
+    fields: [
+      { name: 'title', type: 'text', label: 'Title' },
+      { name: 'meta', type: 'group', label: 'Meta', fields: [{ name: 'note', type: 'text' }] },
+      { name: 'orphan', type: 'relation', label: 'Orphan', targetCollection: 'not-registered' },
+    ],
+  })
+
+  // Each case is dropped in permissive mode and refused in strict mode.
+  const dropped: Array<[string, Record<string, unknown>, RegExp, CollectionDefinition?]> = [
+    ['an unknown field', { departmantId: 'finance' }, /unknown field 'departmantId'/],
+    ['an unknown field inside $or', { $or: [{ nope: 1 }, { views: 1 }] }, /unknown field 'nope'/],
+    [
+      'an unknown field inside a relation sub-clause',
+      { category: { nope: 1 } },
+      /'test-categories': unknown field 'nope'/,
+    ],
+    ['a structure field', { meta: 'x' }, /field 'meta' cannot be used as a filter/, structured],
+    ['a non-string query', { query: 5 }, /`query` must be a string/],
+    [
+      'query inside a combinator',
+      { $or: [{ query: 'a' }, { views: 1 }] },
+      /`query` cannot be used inside \$and or \$or/,
+    ],
+    [
+      'query inside a relation sub-clause',
+      { category: { query: 'a' } },
+      /`query` cannot be used inside a relation sub-clause/,
+    ],
+    [
+      'an unregistered relation target',
+      { orphan: { title: 'a' } },
+      /target collection 'not-registered' of 'orphan' is not registered/,
+      structured,
+    ],
+    ['an empty $or', { $or: [] }, /\$or must contain at least one predicate/],
+    [
+      'an empty $or child',
+      { $or: [{}, { views: 1 }] },
+      /a \$or child predicate contains no clause/,
+    ],
+  ]
+
+  for (const [name, where, message, definition] of dropped) {
+    it(`refuses ${name}, which permissive mode drops`, async () => {
+      const target = definition ?? testCollection
+      await expect(parseWhere(where as any, target, ctx)).resolves.toBeDefined()
+      await expect(parseWhere(where as any, target, ctx, strict)).rejects.toMatchObject({
+        code: 'ERR_VALIDATION',
+        message: expect.stringMatching(message),
+      })
+    })
+  }
+
+  it('refuses a relation sub-clause when there is no parse context', async () => {
+    await expect(
+      parseWhere({ category: { name: 'a' } } as any, testCollection, undefined, strict)
+    ).rejects.toThrow(/needs a parse context/)
+  })
+
+  it('accepts every valid form and compiles it exactly as permissive mode does', async () => {
+    const valid: Record<string, unknown>[] = [
+      {},
+      { title: 'a', views: { $gte: 1, $lt: 9 } },
+      { status: 'published', path: { $contains: 'news' }, query: 'hello' },
+      { id: { $in: [] } },
+      { $or: [{ views: 1 }, { $and: [{ featured: true }, { status: 'draft' }] }] },
+      { category: { slug: 'news', status: 'published' } },
+      { tags: { $some: { name: 'a' }, $none: { slug: 'b' } } },
+      { category: { parent: { slug: 'root' } } },
+    ]
+    for (const where of valid) {
+      expect(await parseWhere(where as any, testCollection, ctx, strict)).toEqual(
+        await parseWhere(where as any, testCollection, ctx)
+      )
+    }
+    expect(await parseWhere(undefined, testCollection, ctx, strict)).toEqual({ filters: [] })
+  })
+
+  it('never applies to security predicates, which keep their own rules', async () => {
+    // `query` is valid for a caller in strict mode and invalid in a security predicate.
+    await expect(parseWhere({ query: 'a' }, testCollection, ctx, strict)).resolves.toMatchObject({
+      query: 'a',
+    })
+    await expect(
+      parsePredicateFilters({ query: 'a' } as any, testCollection, ctx, { strict: true })
+    ).rejects.toThrow(/invalid beforeRead predicate/)
+  })
+
+  describe('sort', () => {
+    const refused: Array<[string, Record<string, unknown>, RegExp, CollectionDefinition?]> = [
+      [
+        'an unknown field',
+        { nope: 'asc' },
+        /invalid sort for 'test-articles': unknown field 'nope'/,
+      ],
+      ['an inherited property name', { constructor: 'asc' }, /unknown field 'constructor'/],
+      ['path', { path: 'asc' }, /documents cannot be sorted by 'path'/],
+      ['a structure field', { meta: 'asc' }, /field 'meta' cannot be sorted/, structured],
+      [
+        'two keys',
+        { title: 'asc', views: 'desc' },
+        /sort accepts one key; received 'title', 'views'/,
+      ],
+      ['an invalid direction', { title: 'up' }, /direction for 'title' must be 'asc' or 'desc'/],
+    ]
+    for (const [name, sort, message, definition] of refused) {
+      it(`refuses ${name}, which permissive mode accepts`, () => {
+        const target = definition ?? testCollection
+        expect(() => parseSort(sort as any, target)).not.toThrow()
+        expect(() => parseSort(sort as any, target, strict)).toThrow(message)
+      })
+    }
+
+    it('accepts fields, document columns and no sort, as permissive mode does', () => {
+      for (const sort of [
+        undefined,
+        {},
+        { title: 'asc' },
+        { createdAt: 'desc' },
+        { updated_at: 'asc' },
+        { orderKey: 'asc' },
+      ]) {
+        expect(parseSort(sort as any, testCollection, strict)).toEqual(
+          parseSort(sort as any, testCollection)
+        )
+      }
+    })
+
+    it('reports whether a collection can sort by a name', () => {
+      expect(isSortableName(testCollection, 'title')).toBe(true)
+      expect(isSortableName(testCollection, 'updatedAt')).toBe(true)
+      expect(isSortableName(testCollection, 'order_key')).toBe(true)
+      expect(isSortableName(testCollection, 'path')).toBe(false)
+      expect(isSortableName(testCollection, 'nope')).toBe(false)
+      expect(isSortableName(structured, 'meta')).toBe(false)
+    })
   })
 })

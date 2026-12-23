@@ -70,6 +70,7 @@ const serverConfigKeys = completeKeys<ServerConfig>()([
   'hooks',
   'storage',
   'slugifier',
+  'queryValidation',
   'uploads',
   'sessionProvider',
   'passwordSignIn',
@@ -229,6 +230,7 @@ const bylineClientConfigKeys = completeKeys<BylineClientConfig>()([
   'logger',
   'defaultLocale',
   'slugifier',
+  'queryValidation',
   'richTextPopulate',
   'requestContext',
 ])
@@ -240,6 +242,7 @@ const bylineClientKeys = completeKeys<BylineClient>()([
   'logger',
   'defaultLocale',
   'slugifier',
+  'queryValidation',
   'richTextPopulate',
   'searchProvider',
   'richTextToText',
