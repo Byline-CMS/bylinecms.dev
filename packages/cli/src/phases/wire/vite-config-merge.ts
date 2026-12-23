@@ -148,6 +148,49 @@ function classifyManagedValue(
   return marked ? 'customized' : 'host'
 }
 
+/** The helper each managed value calls, for the keys whose value calls one. */
+const HELPER_FOR_KEY: Partial<Record<ManagedKey, { module: string; name: string }>> = {
+  css: { module: LAYER_ORDER_MODULE, name: LAYER_ORDER_HELPER },
+  'nitro.features': { module: NITRO_FEATURES_MODULE, name: NITRO_FEATURES_HELPER },
+}
+
+function nameTakenNote(key: ManagedKey, helper: { module: string; name: string }): string {
+  return `${managedLabel(key)} was not set: this file already uses the name \`${helper.name}\` for something else, so Byline cannot import \`${helper.name}\` from ${helper.module}. Import it under another name and set ${managedLabel(key)} yourself`
+}
+
+/**
+ * Whether `name` is declared in the file as anything other than a plain value
+ * import of `name` from `moduleSpecifier`. That covers a namespace or default
+ * import called `name`, a type-only import of it, an import of something else
+ * under that alias, the same name from another module, and a top-level
+ * variable, function or class.
+ */
+function nameIsTakenByAnotherBinding(
+  source: SourceFile,
+  moduleSpecifier: string,
+  name: string
+): boolean {
+  for (const declaration of source.getImportDeclarations()) {
+    const fromModule = declaration.getModuleSpecifierValue() === moduleSpecifier
+    if (declaration.getDefaultImport()?.getText() === name) return true
+    if (declaration.getNamespaceImport()?.getText() === name) return true
+    for (const named of declaration.getNamedImports()) {
+      const local = named.getAliasNode()?.getText() ?? named.getName()
+      if (local !== name) continue
+      const isTheHelperAsAValue =
+        fromModule &&
+        named.getName() === name &&
+        named.getAliasNode() == null &&
+        !named.isTypeOnly() &&
+        !declaration.isTypeOnly()
+      if (!isTheHelperAsAValue) return true
+    }
+  }
+  return (
+    declaresName(source, name) || source.getFunction(name) != null || source.getClass(name) != null
+  )
+}
+
 /**
  * Whether a `css` value registers the layer-order plugin: a call to it among
  * the elements of `postcss.plugins`. The check reads the syntax tree, so a
@@ -373,7 +416,20 @@ export function analyzeUserConfig(userSource: string, canonical: CanonicalPieces
     toAdd: string[],
     toReplace: string[]
   ) => {
-    switch (classifyManagedValue(key, property, canonical.fingerprints.get(key))) {
+    const state = classifyManagedValue(key, property, canonical.fingerprints.get(key))
+    // Byline's value for these keys calls a helper by its own name. If the
+    // file already uses that name for something else, importing the helper
+    // would declare it twice, so the key is left for the developer.
+    const helper = HELPER_FOR_KEY[key]
+    if (
+      helper &&
+      (state === 'missing' || state === 'known') &&
+      nameIsTakenByAnotherBinding(source, helper.module, helper.name)
+    ) {
+      unplaced.push(nameTakenNote(key, helper))
+      return
+    }
+    switch (state) {
       case 'missing':
         toAdd.push(baseKey(key))
         break

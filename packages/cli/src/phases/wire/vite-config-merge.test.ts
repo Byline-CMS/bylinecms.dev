@@ -357,6 +357,35 @@ describe('merging into a host config', () => {
     })
   }
 
+  for (const [label, occupied] of [
+    ['a namespace import', "import * as bylineLayerOrder from '@byline/ui/css-layers'"],
+    ['a type import', "import type { bylineLayerOrder } from '@byline/ui/css-layers'"],
+    ['an import from another module', "import { bylineLayerOrder } from './my-layers'"],
+    ['an alias for something else', "import { other as bylineLayerOrder } from './my-layers'"],
+    ['a default import', "import bylineLayerOrder from './my-layers'"],
+    ['a local function', 'function bylineLayerOrder() { return null }'],
+    ['a local constant', 'const bylineLayerOrder = () => null'],
+  ] as const) {
+    it(`leaves css to the developer when the plugin's name is already ${label}`, () => {
+      const host = `${occupied}\n${STOCK_STARTER}`
+      const analysis = analyzeUserConfig(host, canonical)
+      if (analysis.kind !== 'mergeable') throw new Error('expected mergeable')
+
+      const unplaced = analysis.plan.unplaced.join(' ')
+      expect(unplaced).toContain('`css` was not set')
+      expect(unplaced).toContain('already uses the name `bylineLayerOrder`')
+      expect(analysis.plan.changes.join(' ')).not.toContain('css')
+
+      const merged = analysis.plan.apply()
+      // The host's binding is kept as written, and no second one is added.
+      expect(merged).toContain(occupied)
+      expect(merged.match(/\bbylineLayerOrder\b/g)).toHaveLength(1)
+      expect(merged).not.toMatch(/^\s*css:/m)
+      // Everything else was still merged.
+      expect(merged).toContain('features: bylineNitroFeatures()')
+    })
+  }
+
   it('asks for a hand merge, and does not refuse the config, when only a host value is left', () => {
     const withCss = STOCK_STARTER.replace(
       'const config = defineConfig({',
