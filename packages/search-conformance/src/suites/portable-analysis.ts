@@ -96,6 +96,31 @@ export function portableAnalysisSuite(hooks: SearchConformanceHooks): void {
       expect(result.hits[0]?.score).toBeGreaterThan(0)
     })
 
+    it('keeps the Han-gram fallback from satisfying the other terms of a mixed-script query', async () => {
+      await provider.upsert(
+        searchDocument('数据库搜索 guide', { documentId: 'portable-mixed-guide', locale: 'zh' })
+      )
+      await provider.upsert(
+        searchDocument('数据库搜索 manual', { documentId: 'portable-mixed-manual', locale: 'zh' })
+      )
+      const search = async (matching: { operator: 'all' | 'any'; minimumShouldMatch?: number }) => {
+        const result = await provider.search({
+          query: '据库搜 guide',
+          collectionPath: 'search-conformance',
+          locale: 'zh',
+          matching,
+        })
+        return result.hits.map((hit) => hit.documentId).sort()
+      }
+
+      // Both documents contain the Han substring. Only one contains `guide`.
+      expect(await search({ operator: 'all' })).toEqual(['portable-mixed-guide'])
+      expect(await search({ operator: 'any' })).toEqual([
+        'portable-mixed-guide',
+        'portable-mixed-manual',
+      ])
+    })
+
     it('indexes exact-preserving language expansions symmetrically', async () => {
       const expander: SearchTokenExpander = {
         fingerprint: 'search-conformance-english1',

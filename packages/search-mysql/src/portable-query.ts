@@ -18,12 +18,25 @@ export interface PortableMySqlQuery {
   conceptQueries: string[]
   /** Alternative quoted Boolean-mode queries for each required phrase. */
   phraseQueries: string[][]
-  /** Ordered Han-gram fallback phrases. */
-  gramQueries: string[]
+  /**
+   * The concepts in query order, grouped where a Han-gram fallback applies.
+   * A group with a `gramQuery` matches when its concepts match under the
+   * query's operator, or when the ordered gram phrase does. The fallback is
+   * scoped to the concepts the gram sequence overlaps, so it cannot satisfy
+   * the rest of the query on their behalf.
+   */
+  conceptGroups: PortableMySqlConceptGroup[]
   /** Flat optional-term query used only for weighted relevance scoring. */
   rankingQuery: string
   operator: 'all' | 'any'
   minimumShouldMatch?: number
+}
+
+interface PortableMySqlConceptGroup {
+  /** Indexes into `conceptQueries`, contiguous and in query order. */
+  conceptIndexes: number[]
+  /** Ordered Han-gram fallback phrase for these concepts, when one applies. */
+  gramQuery?: string
 }
 
 /** Translate a portable plan into parser-safe MySQL Boolean-mode inputs. */
@@ -41,9 +54,6 @@ export function buildPortableMySqlQuery(plan: PortableQueryPlan): PortableMySqlQ
     return phraseStreamVariants(concepts as QueryConcept[])
   })
 
-  const gramQueries = plan.gramSequences
-    .map((sequence) => quotedPhrase(orderedTerms(sequence)))
-    .filter((query) => query.length > 0)
   const rankingQuery = [
     ...conceptTerms.flat(),
     ...plan.gramSequences.flatMap((sequence) => orderedTerms(sequence)),
@@ -54,13 +64,65 @@ export function buildPortableMySqlQuery(plan: PortableQueryPlan): PortableMySqlQ
   return {
     conceptQueries: conceptTerms.map((terms) => terms.join(' ')),
     phraseQueries,
-    gramQueries,
+    conceptGroups: groupCrossConceptGrams(plan),
     rankingQuery,
     operator: plan.matching.operator,
     ...(plan.matching.minimumShouldMatch != null
       ? { minimumShouldMatch: plan.matching.minimumShouldMatch }
       : {}),
   }
+}
+
+/**
+ * Group the concepts a gram sequence spans, so its fallback phrase stands in
+ * for those concepts only. This follows the PostgreSQL translation: a sequence
+ * that overlaps fewer than two concepts, or concepts that are not contiguous,
+ * adds no group, because each concept already carries its own gram phrase.
+ */
+function groupCrossConceptGrams(plan: PortableQueryPlan): PortableMySqlConceptGroup[] {
+  const replacements = new Map<number, { gramQuery: string; through: number }>()
+
+  for (const sequence of plan.gramSequences) {
+    if (sequence.length === 0) continue
+    const start = Math.min(...sequence.map((token) => token.normalizedStart))
+    const end = Math.max(...sequence.map((token) => token.normalizedEnd))
+    const indexes = plan.concepts
+      .filter((concept) => conceptOverlaps(concept, start, end))
+      .map((concept) => concept.index)
+
+    if (indexes.length < 2) continue
+    const first = indexes[0]
+    const last = indexes.at(-1)
+    if (first == null || last == null || last - first + 1 !== indexes.length) continue
+
+    const gramQuery = quotedPhrase(orderedTerms(sequence))
+    if (gramQuery.length === 0) continue
+    replacements.set(first, { gramQuery, through: last })
+  }
+
+  const groups: PortableMySqlConceptGroup[] = []
+  for (let index = 0; index < plan.concepts.length; index++) {
+    const replacement = replacements.get(index)
+    if (replacement != null) {
+      const conceptIndexes: number[] = []
+      for (let member = index; member <= replacement.through; member++) conceptIndexes.push(member)
+      groups.push({ conceptIndexes, gramQuery: replacement.gramQuery })
+      index = replacement.through
+      continue
+    }
+    if (
+      [...replacements.entries()].some(([start, entry]) => index > start && index <= entry.through)
+    ) {
+      continue
+    }
+    groups.push({ conceptIndexes: [index] })
+  }
+  return groups
+}
+
+function conceptOverlaps(concept: QueryConcept, start: number, end: number): boolean {
+  const source = [...concept.exactTokens, ...concept.identifierTokens]
+  return source.some((token) => token.normalizedStart < end && token.normalizedEnd > start)
 }
 
 function conceptAlternatives(concept: QueryConcept): string[] {

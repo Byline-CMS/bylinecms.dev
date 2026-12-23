@@ -326,18 +326,24 @@ function buildLexicalPredicate(query: PortableMySqlQuery): {
     return 'MATCH(d.search_text) AGAINST (? IN BOOLEAN MODE) > 0'
   }
 
-  const concepts = query.conceptQueries.map(match)
-  let conceptSql: string
-  if (query.minimumShouldMatch != null) {
-    params.push(query.minimumShouldMatch)
-    conceptSql = `(${concepts.map((sql) => `IF(${sql}, 1, 0)`).join(' + ')}) >= ?`
-  } else {
-    const operator = query.operator === 'all' ? ' AND ' : ' OR '
-    conceptSql = `(${concepts.join(operator)})`
-  }
+  // Each group is its concepts joined by the query's operator, with the
+  // Han-gram fallback as an alternative to that group alone. The fallback used
+  // to be an alternative to the whole clause, which let one matching gram
+  // phrase satisfy `operator: 'all'` for every other term in the query.
+  const operator = query.operator === 'all' ? ' AND ' : ' OR '
+  const groups = query.conceptGroups.map((group) => {
+    const members = group.conceptIndexes.map((index) => match(query.conceptQueries[index] ?? ''))
+    const joined = members.length === 1 ? (members[0] as string) : `(${members.join(operator)})`
+    return group.gramQuery == null ? joined : `(${joined} OR ${match(group.gramQuery)})`
+  })
+  let conceptSql = `(${groups.join(operator)})`
 
-  if (query.gramQueries.length > 0) {
-    conceptSql = `(${conceptSql} OR ${query.gramQueries.map(match).join(' OR ')})`
+  // The minimum is an additional condition counted over the concepts
+  // themselves, as in the PostgreSQL provider. A gram fallback does not count.
+  if (query.minimumShouldMatch != null) {
+    const counted = query.conceptQueries.map((concept) => `IF(${match(concept)}, 1, 0)`)
+    params.push(query.minimumShouldMatch)
+    conceptSql = `(${conceptSql} AND (${counted.join(' + ')}) >= ?)`
   }
 
   const clauses = [conceptSql]
