@@ -7,7 +7,7 @@
  */
 
 /**
- * Guards the `keyv` hold in `pnpm-workspace.yaml` (`updateConfig.ignoreDependencies`).
+ * Guards the `keyv` hold in `pnpm-workspace.yaml` (`update.ignoreDeps`).
  *
  * The webapp constructs the `Keyv` instance that `cache-manager` and
  * `cacheable` consume (see `cache-manager.ts`), so the webapp's `keyv` must
@@ -84,7 +84,7 @@ describe('keyv compatibility', () => {
         satisfiesCaret(keyv.version, range as string),
         `${consumer}@${pkg.version} requires keyv ${range}, but keyv@${keyv.version} is installed. ` +
           'If keyv was bumped ahead of it, revert the bump. If the requirement moved to a new ' +
-          'major, remove keyv from updateConfig.ignoreDependencies in pnpm-workspace.yaml and ' +
+          'major, remove keyv from update.ignoreDeps in pnpm-workspace.yaml and ' +
           'upgrade keyv in apps/webapp/package.json.'
       ).toBe(true)
     })
