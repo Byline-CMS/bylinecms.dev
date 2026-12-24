@@ -40,7 +40,8 @@
     "test:node": "vitest run --mode=node"
   },
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./dist/modules/auth/reflect-metadata-first.js"
   ],
   "exports": {
     ".": {
@@ -207,6 +208,7 @@
     "clsx": "^2.1.1",
     "jose": "^6.3.1",
     "react-diff-viewer-continued": "^4.4.0",
+    "reflect-metadata": "^0.2.2",
     "uuid": "^14.0.3",
     "zod": "^4.6.7"
   },

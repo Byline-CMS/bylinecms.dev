@@ -491,6 +491,9 @@ importers:
       react-diff-viewer-continued:
         specifier: ^4.4.0
         version: 4.4.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@5.5.0)
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
       uuid:
         specifier: ^14.0.3
         version: 14.0.3

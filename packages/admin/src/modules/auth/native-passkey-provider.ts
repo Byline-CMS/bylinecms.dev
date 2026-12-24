@@ -5,6 +5,10 @@
  * Copyright (c) Infonomic Company Limited
  */
 
+// Keep this import first. It must be evaluated before `@simplewebauthn/server`;
+// see the module for why.
+import './reflect-metadata-first.js'
+
 import { createHash, randomBytes } from 'node:crypto'
 
 import {
