@@ -1095,8 +1095,7 @@ export interface AdaptGeneratedValueTarget {
  * the caller may translate.
  */
 export type AdaptGeneratedValueResult =
-  | { status: 'ok'; value: unknown }
-  | { status: 'refused'; reason: string }
+  { status: 'ok'; value: unknown } | { status: 'refused'; reason: string }
 
 /**
  * Adapts a value produced outside the editor (for example by a form

@@ -100,10 +100,7 @@ export interface StoredObjectHead {
  * - `missing` — no object exists at the path.
  */
 export type StoragePreconditionReason =
-  | 'changed'
-  | 'unsupported-kind'
-  | 'unestablishable'
-  | 'missing'
+  'changed' | 'unsupported-kind' | 'unestablishable' | 'missing'
 
 /**
  * Options passed to `IStorageProvider.upload()` describing the file being

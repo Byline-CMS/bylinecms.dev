@@ -260,10 +260,7 @@ export type SourceIdentityProblem = 'missing-hash' | 'missing-object' | 'hash-mi
  * @provisional
  */
 export type SourceUnavailableReason =
-  | 'download-unsupported'
-  | 'provider-mismatch'
-  | 'read-failed'
-  | 'aborted'
+  'download-unsupported' | 'provider-mismatch' | 'read-failed' | 'aborted'
 
 /**
  * Why a read that expected a validator fell back to one unconditional read. A
@@ -341,11 +338,7 @@ export type ExtractionWorkDecision =
  * @provisional
  */
 export type PromotionRefusalReason =
-  | 'hash-changed'
-  | 'version-changed'
-  | 'access-changed'
-  | 'artifact-mismatch'
-  | 'claim-lost'
+  'hash-changed' | 'version-changed' | 'access-changed' | 'artifact-mismatch' | 'claim-lost'
 
 /**
  * Was the source verified, and was extraction reused, completed, unavailable,

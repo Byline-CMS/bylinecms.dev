@@ -57,10 +57,4 @@ export const TEXT_TYPE_TO_FORMAT: Record<TextFormatType | string, number> = {
 }
 
 export type TextFormatType =
-  | 'bold'
-  | 'underline'
-  | 'strikethrough'
-  | 'italic'
-  | 'code'
-  | 'subscript'
-  | 'superscript'
+  'bold' | 'underline' | 'strikethrough' | 'italic' | 'code' | 'subscript' | 'superscript'

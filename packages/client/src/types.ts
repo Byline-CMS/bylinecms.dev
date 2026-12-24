@@ -912,8 +912,7 @@ export interface EditableDocument<F = Record<string, any>> extends ClientDocumen
   scheduledPublication: DocumentPublishScheduleInfo | null
 }
 export type EditableSingleton<F = Record<string, any>> =
-  | { state: 'empty' }
-  | { state: 'document'; document: Omit<EditableDocument<F>, 'path'> }
+  { state: 'empty' } | { state: 'document'; document: Omit<EditableDocument<F>, 'path'> }
 export interface EditableFindResult<F = Record<string, any>> {
   docs: EditableDocument<F>[]
   meta: FindResult<F>['meta']

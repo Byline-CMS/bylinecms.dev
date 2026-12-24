@@ -22,10 +22,7 @@ import type { DocumentLifecycleContext } from './context.js'
 
 type AdapterVersionWrite = Parameters<IDocumentCommands['createDocumentVersion']>[0]
 type LifecycleOwnedWriteKeys =
-  | 'collectionId'
-  | 'collectionVersion'
-  | 'collectionConfig'
-  | 'createdBy'
+  'collectionId' | 'collectionVersion' | 'collectionConfig' | 'createdBy'
 
 type InitialDocumentVersionWrite = Omit<
   AdapterVersionWrite,

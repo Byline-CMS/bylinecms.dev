@@ -55,8 +55,7 @@ export interface DeleteDocumentCommittedWithSideEffectFailuresResult
 }
 
 export type DeleteDocumentResult =
-  | DeleteDocumentCommittedResult
-  | DeleteDocumentCommittedWithSideEffectFailuresResult
+  DeleteDocumentCommittedResult | DeleteDocumentCommittedWithSideEffectFailuresResult
 
 function readErrorCode(error: unknown): string | undefined {
   try {

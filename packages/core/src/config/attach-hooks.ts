@@ -14,10 +14,7 @@ import type {
 } from '../@types/index.js'
 
 type DocumentHookValue =
-  | CollectionHooks
-  | CollectionHooksLoader
-  | SingletonHooks
-  | SingletonHooksLoader
+  CollectionHooks | CollectionHooksLoader | SingletonHooks | SingletonHooksLoader
 type UploadHookValue = UploadHooks | UploadHooksLoader
 type UploadField = ImageField | FileField
 

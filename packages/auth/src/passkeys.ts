@@ -70,8 +70,7 @@ export interface PasskeySession {
 
 /** Enrollment is always self-service. Removal may target an authorized recovery account. */
 export type PasskeyManagementAction =
-  | { purpose: 'enroll' }
-  | { purpose: 'remove'; targetUserId: string; credentialRecordId: string }
+  { purpose: 'enroll' } | { purpose: 'remove'; targetUserId: string; credentialRecordId: string }
 
 export interface PasskeyManagementGrant {
   /** Single-use, purpose-bound bearer authorization; not a login or OAuth consent token. */

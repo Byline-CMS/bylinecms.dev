@@ -141,16 +141,7 @@ function dropDownActiveClass(active: boolean): string {
 }
 
 export type BlockFormat =
-  | 'paragraph'
-  | 'h1'
-  | 'h2'
-  | 'h3'
-  | 'h4'
-  | 'bullet'
-  | 'number'
-  | 'check'
-  | 'quote'
-  | 'code'
+  'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'bullet' | 'number' | 'check' | 'quote' | 'code'
 
 /**
  * Block formats this editor can actually produce. Paragraph is always

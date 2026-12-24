@@ -93,11 +93,7 @@ export interface BlockSetLabelPatch extends BasePatch {
 }
 
 export type BlockPatch =
-  | BlockAddPatch
-  | BlockMovePatch
-  | BlockRemovePatch
-  | BlockUpdateFieldPatch
-  | BlockSetLabelPatch
+  BlockAddPatch | BlockMovePatch | BlockRemovePatch | BlockUpdateFieldPatch | BlockSetLabelPatch
 
 export type DocumentPatch = FieldPatch | ArrayPatch | BlockPatch
 

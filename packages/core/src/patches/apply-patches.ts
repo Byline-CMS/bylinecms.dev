@@ -126,8 +126,7 @@ export function resolveFieldForPath(
  *   that item carries: the array's own, or the block's, chosen by its `_type`.
  */
 type PatchTarget =
-  | { kind: 'field'; field: Field }
-  | { kind: 'item'; list: Field; fields: readonly Field[] }
+  { kind: 'field'; field: Field } | { kind: 'item'; list: Field; fields: readonly Field[] }
 
 function ownValue(container: unknown, key: string | number): unknown {
   return container != null && typeof container === 'object' && Object.hasOwn(container, key)

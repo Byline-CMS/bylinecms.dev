@@ -156,12 +156,7 @@ export interface AnalyticsStore {
 }
 
 export type AnalyticsDropReason =
-  | 'origin'
-  | 'admin-path'
-  | 'bot'
-  | 'prefetch'
-  | 'client-ip'
-  | 'dedupe'
+  'origin' | 'admin-path' | 'bot' | 'prefetch' | 'client-ip' | 'dedupe'
 
 export type AnalyticsRejectReason = 'method' | 'body-size' | 'malformed'
 

@@ -85,8 +85,7 @@ export type LogLevelWithSilent = LogLevel | 'silent'
 export type LogData = Record<string, unknown>
 
 type LogFnArgs =
-  | [message: string, ...args: unknown[]]
-  | [data: LogData, message?: string, ...args: unknown[]]
+  [message: string, ...args: unknown[]] | [data: LogData, message?: string, ...args: unknown[]]
 
 export interface BylineLogger {
   log(level: LogLevel, ...args: LogFnArgs): void

@@ -12,10 +12,7 @@ import type { AuditCapability } from './audit.js'
 import type { DocumentLifecycleContext } from './context.js'
 
 export type PublishScheduleInvalidationReason =
-  | 'content_edited'
-  | 'status_changed'
-  | 'unpublished'
-  | 'soft_deleted'
+  'content_edited' | 'status_changed' | 'unpublished' | 'soft_deleted'
 
 /** Bounded, JSON-safe audit projection; execution errors never enter audit. */
 export function publishScheduleAuditValue(

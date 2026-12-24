@@ -52,8 +52,7 @@ export type DocumentStaleDetails =
     }
 
 export type DocumentRevisionValidationDetails =
-  | { reason: 'missing_document_revision' }
-  | { reason: 'invalid_document_revision' }
+  { reason: 'missing_document_revision' } | { reason: 'invalid_document_revision' }
 
 /** Adapter-internal inputs. Lifecycle services authorize these targets before locking. */
 export interface DocumentRevisionTarget extends DocumentWritePrecondition {

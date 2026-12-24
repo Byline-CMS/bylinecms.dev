@@ -45,8 +45,7 @@ import { v4 as uuidv4 } from 'uuid'
  * forwarded as S3 user-metadata (`x-amz-meta-*` headers).
  */
 export type S3MetadataSupplier =
-  | Record<string, string>
-  | ((options: UploadFileOptions) => Record<string, string> | undefined)
+  Record<string, string> | ((options: UploadFileOptions) => Record<string, string> | undefined)
 
 export interface S3StorageConfig {
   /** S3 bucket name. */

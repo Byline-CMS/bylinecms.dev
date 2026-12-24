@@ -13,13 +13,7 @@ export type LogicalTokenKind = 'exact' | 'stem' | 'lemma' | 'normalized' | 'iden
 
 /** Domain category attached to an identifier token for diagnostics and tuning. */
 export type SearchIdentifierKind =
-  | 'url'
-  | 'email'
-  | 'mention'
-  | 'hashtag'
-  | 'sku'
-  | 'version'
-  | 'technical'
+  'url' | 'email' | 'mention' | 'hashtag' | 'sku' | 'version' | 'technical'
 
 /**
  * One logical term produced by portable analysis. All offsets use UTF-16

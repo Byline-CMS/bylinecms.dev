@@ -105,15 +105,7 @@ export interface ReadContext {
 
 /** Operators supported by field-level WHERE clauses. */
 export type FieldFilterOperator =
-  | '$eq'
-  | '$ne'
-  | '$gt'
-  | '$gte'
-  | '$lt'
-  | '$lte'
-  | '$contains'
-  | '$in'
-  | '$nin'
+  '$eq' | '$ne' | '$gt' | '$gte' | '$lt' | '$lte' | '$contains' | '$in' | '$nin'
 
 /**
  * A single field-level filter, pre-resolved to the correct EAV store table
@@ -715,9 +707,7 @@ export type DocumentPublishScheduleState = 'armed' | 'needs_reconfirm'
 
 /** Why an armed schedule stopped being executable. */
 type DocumentPublishScheduleSuspendedReason =
-  | 'content_edited'
-  | 'document_metadata_changed'
-  | 'upgrade_invalidated'
+  'content_edited' | 'document_metadata_changed' | 'upgrade_invalidated'
 
 /**
  * Adapter-neutral representation of `byline_document_publish_schedules`.

@@ -100,12 +100,7 @@ export interface UpdateAdminUserInput {
 }
 
 export type AdminUserListOrder =
-  | 'given_name'
-  | 'family_name'
-  | 'email'
-  | 'username'
-  | 'created_at'
-  | 'updated_at'
+  'given_name' | 'family_name' | 'email' | 'username' | 'created_at' | 'updated_at'
 
 export interface ListAdminUsersOptions {
   /** 1-based page number. */

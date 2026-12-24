@@ -45,8 +45,7 @@ export interface SingletonAbilityResourceDescriptor {
 }
 
 export type CollectionAbilityResource =
-  | MultiCollectionDefinition
-  | CollectionAbilityResourceDescriptor
+  MultiCollectionDefinition | CollectionAbilityResourceDescriptor
 export type SingletonAbilityResource = SingletonDefinition | SingletonAbilityResourceDescriptor
 export type DocumentAbilityResource = CollectionAbilityResource | SingletonAbilityResource
 

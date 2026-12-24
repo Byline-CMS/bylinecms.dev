@@ -48,8 +48,7 @@ export interface FormatterProps<T = any> {
  * directly inside the cell renderer.
  */
 export type ColumnFormatter<T = any> =
-  | ((value: any, record: T) => any)
-  | { component: (props: FormatterProps<T>) => any }
+  ((value: any, record: T) => any) | { component: (props: FormatterProps<T>) => any }
 
 /**
  * Column definition for collection list views.

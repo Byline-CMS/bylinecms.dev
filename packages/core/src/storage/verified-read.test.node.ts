@@ -36,9 +36,7 @@ const SAVED = { kind: 'test-etag', value: 'saved' }
 const CURRENT = { kind: 'test-etag', value: 'current' }
 
 type Step =
-  | { reject: unknown }
-  | { none: true }
-  | { read: Partial<StoredObjectRead> & { bytes?: Buffer } }
+  { reject: unknown } | { none: true } | { read: Partial<StoredObjectRead> & { bytes?: Buffer } }
 
 const precondition = (reason: string) =>
   ERR_STORAGE_PRECONDITION({ message: `precondition: ${reason}`, details: { reason } })
