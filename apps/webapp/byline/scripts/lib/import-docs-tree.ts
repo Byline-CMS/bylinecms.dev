@@ -92,7 +92,9 @@ export async function placeTreeFromDirectories(
     .filter(
       (result): result is ImportedTreeDocument & { documentId: string } => result.documentId != null
     )
-    .toSorted((a, b) => (a.filePath < b.filePath ? -1 : a.filePath > b.filePath ? 1 : 0))
+    // `filter` returns a new array, so sorting it in place leaves `results`
+    // alone. `toSorted` would need a newer `lib` than a host may compile with.
+    .sort((a, b) => (a.filePath < b.filePath ? -1 : a.filePath > b.filePath ? 1 : 0))
   const idByFile = new Map(placeable.map((result) => [result.filePath, result.documentId]))
 
   const ROOT_GROUP = '__root__'

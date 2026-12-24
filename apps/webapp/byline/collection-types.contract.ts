@@ -81,3 +81,18 @@ type GeneratedSingletonAllLocalesKeysMatchRuntimeRegistry = Assert<
 type GeneratedSingletonAllLocalesFieldsMatchRuntimeRegistry = Assert<
   Exact<SingletonFieldsAllLocalesByPath, InferredSingletonFieldsAllLocalesByPath>
 >
+
+/**
+ * Names every assertion above. A project that compiles with `noUnusedLocals`
+ * would otherwise report each of them as unused.
+ */
+export type GeneratedTypesMatchRuntimeRegistry = [
+  GeneratedKeysMatchRuntimeRegistry,
+  GeneratedFieldsMatchRuntimeRegistry,
+  GeneratedAllLocalesKeysMatchRuntimeRegistry,
+  GeneratedAllLocalesFieldsMatchRuntimeRegistry,
+  GeneratedSingletonKeysMatchRuntimeRegistry,
+  GeneratedSingletonFieldsMatchRuntimeRegistry,
+  GeneratedSingletonAllLocalesKeysMatchRuntimeRegistry,
+  GeneratedSingletonAllLocalesFieldsMatchRuntimeRegistry,
+]
