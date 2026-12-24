@@ -36,6 +36,7 @@
     "typecheck": "tsc --noEmit",
     "test:sign-in-transport": "node tests/sign-in-start/run.mjs",
     "test:built-server-status": "node tests/built-server-status/run.mjs",
+    "test:production-start": "pnpm run build && node tests/production-start/run.mjs",
     "preview:css-contract": "vite build --config vite.css-layers.config.ts && vite preview --config vite.css-layers.config.ts"
   },
   "dependencies": {

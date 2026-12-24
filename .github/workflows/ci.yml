@@ -243,6 +243,13 @@ jobs:
       - if: matrix.suite == 'utc'
         run: pnpm --filter @byline/cli check:storage-release
 
+      # Builds the reference application for production, starts it against the
+      # test database and requests two pages. A failure that exists only in the
+      # bundled server makes every request answer 500, and no other step starts
+      # the full production build.
+      - if: matrix.suite == 'utc'
+        run: pnpm --filter @byline/webapp test:production-start
+
       # Temporal regression guard. Both adapters anchor `date` values to UTC
       # midnight deliberately, so the same stored value names the same calendar
       # day regardless of which host serves it. The runner defaults to TZ=UTC,
