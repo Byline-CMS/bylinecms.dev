@@ -5,8 +5,8 @@
  * Copyright (c) Infonomic Company Limited
  */
 
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
@@ -50,10 +50,27 @@ describe('the reflect-metadata polyfill order', () => {
     expect(manifest.dependencies['reflect-metadata']).toBeDefined()
   })
 
-  it('is imported nowhere else that reaches @simplewebauthn/server first', () => {
-    // Only the passkey provider may import the server library. Another importer
-    // would need the same first import.
-    const provider = read('./native-passkey-provider.ts')
-    expect(provider.match(/from '@simplewebauthn\/server'/g)?.length).toBe(1)
+  it('is the only production module that imports @simplewebauthn/server at run time', () => {
+    // Another importer could be evaluated before the passkey provider, and it
+    // would need the same first import. A type-only import is erased and does
+    // not count. This reads the admin package's source only: a second package
+    // that imported the library would need the same arrangement of its own.
+    const importers = sourceFiles(resolve(here, '../..'))
+      .filter((file) => !/\.(test|stories)\.|\.test\.node\./.test(file))
+      .filter((file) =>
+        /^import\s+(?!type\b)[^'"]*from\s+['"]@simplewebauthn\/server['"]|^import\s+['"]@simplewebauthn\/server['"]|import\(\s*['"]@simplewebauthn\/server['"]\s*\)|require\(\s*['"]@simplewebauthn\/server['"]\s*\)/m.test(
+          readFileSync(file, 'utf8')
+        )
+      )
+      .map((file) => relative(here, file).split('\\').join('/'))
+    expect(importers).toEqual(['native-passkey-provider.ts'])
   })
 })
+
+function sourceFiles(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name)
+    if (entry.isDirectory()) return sourceFiles(path)
+    return /\.tsx?$/.test(entry.name) ? [path] : []
+  })
+}
