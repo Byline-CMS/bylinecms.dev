@@ -1,5 +1,17 @@
 # @byline/storage-local
 
+## 7.2.0
+
+### Minor Changes
+
+- package review stabilisation: hardened patch paths, stored file locations, filters, locale defaults, accessibility and hooks; added opt-in strict query validation in **`@byline/client`**
+  fixed a production build that answered every request with an error (**`@byline/admin`**) and brought the **`@byline/cli`** templates level with the reference application, including the CSS layer-order plugin
+
+### Patch Changes
+
+- Updated dependencies
+  - @byline/core@7.2.0
+
 ## 7.1.3
 
 ### Patch Changes
