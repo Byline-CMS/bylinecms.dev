@@ -1,6 +1,6 @@
 # CLI template drift
 
-Status: checkpoints 1 to 4 are implemented and reviewed. Checkpoint 5, the clean install, has not been run and waits for the owner's authorisation. Plan for a coordinated run, 24 December 2026.
+Status: all five checkpoints are implemented. Checkpoints 1 to 4 are reviewed and approved; checkpoint 5, the clean install, was authorised and run on 24 December 2026 and is recorded under [Clean install record](#clean-install-record--24-december-2026). Plan for a coordinated run, 24 December 2026.
 
 This document plans the CLI work that [the package review](./2026-12-23-package-review.md) left under phase 6: bring the files the CLI installs into a host back into line with the reference application, and make the remaining differences deliberate and recorded. It is to ship with the 7.2 release.
 
@@ -51,7 +51,7 @@ The document-head statement is the second half of the contract. The CLI does not
 
 A workspace hides first-install failures, because `@byline/*` resolve through links. Before release, pack the packages, install them into a new TanStack Start application outside the repository, run `byline init`, build, start the application, sign in and open a collection.
 
-This needs a new scratch database and a network install, so it waits for the owner's authorisation. It is recorded here so that the release does not go out without it.
+This needs a new scratch database and a network install, so it waited for the owner's authorisation. The owner gave it on 24 December 2026; the run is recorded under [Clean install record](#clean-install-record--24-december-2026).
 
 ## Verification
 
@@ -67,13 +67,53 @@ This needs a new scratch database and a network install, so it waits for the own
 | 2. The `nitro` version | `0e88cc6b` | Approved. The pin is `3.0.26122300` and a test ties it to the reference application's version. |
 | 3. The documentation importer | `a0bfe509`, `05d60f87` | Approved. Eleven files are byte-equal copies of the reference application's. |
 | 4. The remaining unreviewed templates | `4e35d8b0` | Approved. The manifest has 84 `exact`, 52 `forked` and 11 `template-only` entries, and none `unreviewed`. |
-| 5. Clean install | — | Not run. |
+| 5. Clean install | `d061f34f`, `9fb68670` and the follow-up to review | Run. It found a production failure and a typecheck failure, both fixed. See the record below. |
 
-The full gate set passed on `4e35d8b0`: build, `byline:generate:check`, `docs:check`, typecheck, knip, `knip:exports`, `test:scripts`, `check:package-contents`, `check:adapter-install`, `pnpm test` and `pnpm test:integration`.
+Before checkpoint 5, the full gate set passed on `4e35d8b0`: build, `byline:generate:check`, `docs:check`, typecheck, knip, `knip:exports`, `test:scripts`, `check:package-contents`, `check:adapter-install`, `pnpm test` and `pnpm test:integration`.
 
 Findings that this work did not act on:
 
 - On `nitro` `3.0.26122300` the built-server status check passes without the workaround in `bylineNitroFeatures()`: `test:built-server-status --expect-regression` now fails. The workaround can probably be removed under issue #112. A host that keeps an older `nitro` still needs it.
 - The scaffolded `docs/hooks.ts` and `media/schema.ts` log document and upload payloads on every write, as worked examples. The reviewer recommends that a scaffolded host does not log them by default.
 - The scaffolded importer reads image files and fetches image URLs named in the Markdown it imports. The documentation does not yet say that import sources must be trusted.
-- Nothing checks that the two scaffolded `generated/collection-types.ts` files are current for the scaffolded schemas. The clean install should run `byline:generate:check` in the installed host.
+- Nothing in the repository checks that the two scaffolded `generated/collection-types.ts` files are current for the scaffolded schemas. The clean install ran `byline:generate:check` for the examples scaffold, and it was current. The minimal scaffold was not installed.
+
+## Clean install record — 24 December 2026
+
+**Authorisation.** The implementer asked the owner: "Do you authorise checkpoint 5: packing the packages, creating a new TanStack Start app outside the repository with a network install, and creating one new scratch Postgres database for it on your local server?" The owner answered in conversation: "Yes - please attempt checkpoint 5". The implementer recorded this for the reviewer as a decision in reply to the reviewer's question `20261223T225643Z-reviewer-question-4f2036f3d64d`. The installer also created one new database login for that database. The authorisation named the database and not the login; the implementer chose a new login so that an existing one was not changed, and reported it.
+
+**Where the packages came from.** All 23 publishable packages were packed with `pnpm pack` from the working tree at `319d6a93`. The host application and a separate directory holding the CLI both mapped every `@byline/*` name to its tarball through pnpm `overrides`, so no `@byline/*` package came from the registry. The implementer confirmed by installed path that the packages in the host, and the storage adapter the CLI uses to create the database, were the tarballs.
+
+After the fixes below, `@byline/admin` and `@byline/cli` were packed again from the working tree that became `d061f34f` and `9fb68670`, over the earlier tarballs, and `pnpm install` in the host picked up the new `@byline/admin`. The two corrected scaffold files were copied into the host from the CLI's template directory, where they are byte-equal to the reference application's. The installer was not run a second time. The later change to the test file does not affect a packed package.
+
+**The host.** A new application from `@tanstack/cli create` (React, Nitro adapter, pnpm, default starter), outside the repository. It declared its own `nitro` `3.0.261211-rc`, resolved Vite 8.4.5, and compiled with `noUnusedLocals` and an ES2022 `lib`.
+
+**The install.** The packed CLI ran `byline init --apply -y --database postgres` with the example collections and the importer selected, against a new PostgreSQL 18.4 database. Three things differ from a developer typing the answers:
+
+- The database name, the login name and the importer choice were set in `.byline-install.json` beforehand, because `-y` accepts each prompt's default.
+- The installer was stopped and resumed three times while the implementer corrected the script that answered its prompts. Resuming skipped the completed phases each time.
+- A first attempt selected the default database and login names. It was stopped at its password prompt, before it changed anything, and no database had been created.
+
+**What passed.**
+
+- Every installer phase reported done and the installer exited 0. The Vite configuration merge ran against the real TanStack configuration and added the layer-order plugin and the Nitro features helper. The installer printed the note about `BYLINE_LAYER_ORDER` in `__root.tsx`. The host kept its own `nitro` version.
+- `pnpm byline:generate:check` in the host reported the generated types current.
+- `pnpm build` succeeded.
+- In Chrome against the development server, with no console errors: the sign-in page, signing in as the seeded administrator, the dashboard, the list of 15 seeded documents, and a document's editor with the rich-text editor on its Content tab. The Byline layer-order statement was present in the page's style sheets.
+- The scaffolded importer imported a two-page guide with a local image and no `publishedOn`: 2 created, none failed, 1 image ingested into the media collection.
+
+**What failed, and the fixes.**
+
+1. *The production server answered every request with status 500.* The error was "tsyringe requires a reflect polyfill", raised while the bundled server module was evaluated. The reference application's production build at `319d6a93` failed in the same way when started against the scratch database, so this was not a defect of the installer. `@simplewebauthn/server` reaches `tsyringe` through `@peculiar/x509`. `tsyringe` needs the `reflect-metadata` polyfill before it is evaluated. The polyfill is a CommonJS package, and in the bundle its call was placed after the ES modules of the module that imported it. `d061f34f` adds a module to `@byline/admin` that imports only the polyfill, and the passkey provider imports that module first. The update that introduced the failure was not identified: rebuilding the host with Vite 8.4.1 and Rolldown 1.3.4 did not remove it.
+2. *The host did not typecheck.* The importer used `Array.prototype.toSorted`, which an ES2022 `lib` lacks; checkpoint 3 had brought this into the templates. The type contract file declared eight assertion types that `noUnusedLocals` reported as unused; this predates this work. `9fb68670` corrects both in the reference application and the templates.
+
+**After the fixes.** `tsc --noEmit` in the host reported no errors. The host's production build answered `/` with 200 and redirected `/admin` to sign-in. In Chrome against the production build, with no console errors: the documents list with the two imported pages, and the imported page's editor showing the ingested image. The reference application's production build answered `/` with 200. `test:built-server-status` still passed.
+
+**Gates after the fixes.** The full gate set passed again on the working tree that includes both fixes and the strengthened test: build, `byline:generate:check`, `docs:check`, typecheck, knip, `knip:exports`, `test:scripts`, `check:package-contents`, `check:adapter-install`, `pnpm test` and `pnpm test:integration`. Root `pnpm lint` was not run.
+
+**Limits.**
+
+- Not installed: a MySQL host, the minimal scaffold without examples, a host managed by npm, Yarn or Bun, and a host that declares no `nitro`. The new `nitro` version the installer writes was therefore not exercised by an install.
+- Only Chrome was used.
+- No test starts a production build and requests a page. `test:built-server-status` did not catch the failure, because its bundle does not contain `tsyringe`. The new test in `@byline/admin` checks the import arrangement and not the behaviour of a bundle. A step in CI that starts the reference application's production build and requests a page would catch this class of failure; it needs a database in that job.
+- The scratch database `byline_scratch_dev` and its login `byline_scratch` were left in place for the owner to remove.
